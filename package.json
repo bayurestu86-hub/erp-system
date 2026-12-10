@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "devDependencies": {
+    "datatables.net-fixedheader": "4.0.6",
+    "datatables.net-fixedheader-bs5": "4.0.6"
+  }
+}

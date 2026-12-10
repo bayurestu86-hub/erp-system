@@ -1,0 +1,51 @@
+<?php
+
+/**
+ * Route modul Warehouse. Ditemukan otomatis oleh CodeIgniter.
+ * Untuk membatasi role: ['filter' => 'auth:admin,manager'].
+ *
+ * @var \CodeIgniter\Router\RouteCollection $routes
+ */
+$routes->group('warehouse', [
+    'namespace' => 'Modules\Warehouse\Controllers',
+    'filter'    => 'auth',
+], static function ($routes) {
+    $routes->get('/', 'Home::index');
+    $routes->group('chemical-warehouses', ['filter' => 'auth:admin'], static function ($routes) {
+        $routes->get('/', 'ChemicalWarehouses::index');
+        $routes->post('datatable', 'ChemicalWarehouses::datatable');
+        $routes->post('store', 'ChemicalWarehouses::store');
+        $routes->post('update/(:num)', 'ChemicalWarehouses::update/$1');
+        $routes->post('delete/(:num)', 'ChemicalWarehouses::delete/$1');
+        $routes->get('(:num)/stock', 'ChemicalWarehouses::stock/$1');
+        $routes->post('(:num)/stock/datatable', 'ChemicalWarehouses::stockDatatable/$1');
+        $routes->post('(:num)/movements/datatable', 'ChemicalWarehouses::movementDatatable/$1');
+        $routes->post('(:num)/movements/store', 'ChemicalWarehouses::recordMovement/$1');
+        $routes->get('(:num)/movements/(:num)', 'ChemicalWarehouses::getMovement/$1/$2');
+        $routes->post('(:num)/movements/(:num)', 'ChemicalWarehouses::updateMovement/$1/$2');
+        $routes->post('(:num)/movements/(:num)/delete', 'ChemicalWarehouses::deleteMovement/$1/$2');
+        $routes->post('(:num)/opening-balances/store', 'ChemicalWarehouses::saveOpeningBalance/$1');
+        $routes->get('(:num)/config', 'ChemicalWarehouses::getConfig/$1');
+        $routes->post('(:num)/config', 'ChemicalWarehouses::saveConfig/$1');
+    });
+    $routes->group('chemicals', ['filter' => 'auth:admin'], static function ($routes) {
+        $routes->get('/', 'Chemicals::index');
+        $routes->post('datatable', 'Chemicals::datatable');
+        $routes->get('conversions', 'Chemicals::conversions');
+        $routes->post('conversions/store', 'Chemicals::storeConversion');
+        $routes->post('conversions/update/(:num)', 'Chemicals::updateConversion/$1');
+        $routes->post('conversions/delete/(:num)', 'Chemicals::deleteConversion/$1');
+        $routes->get('import', 'Chemicals::import');
+        $routes->post('import/upload', 'Chemicals::uploadImport');
+        $routes->post('import/validate', 'Chemicals::validateImportSheet');
+        $routes->post('import/start', 'Chemicals::startImport');
+        $routes->post('import/batch', 'Chemicals::processImportBatch');
+        $routes->post('import/commit', 'Chemicals::commitImport');
+        $routes->post('import/discard', 'Chemicals::discardImport');
+        $routes->post('store', 'Chemicals::store');
+        $routes->post('update/(:num)', 'Chemicals::update/$1');
+        $routes->post('delete/(:num)', 'Chemicals::delete/$1');
+    });
+});
+
+$routes->get('chemical-master', static fn () => redirect()->to('/warehouse/chemicals'), ['filter' => 'auth:admin']);

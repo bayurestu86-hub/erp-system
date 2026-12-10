@@ -1,0 +1,43 @@
+.erp-calculator-dialog {
+  max-width: 22rem;
+}
+
+.erp-calculator-display {
+  min-height: 5rem;
+  padding: .75rem 1rem;
+  text-align: right;
+  background: var(--falcon-tertiary-bg, #f9fafd);
+  border: 1px solid var(--falcon-border-color, #d8e2ef);
+  border-radius: .5rem;
+}
+
+.erp-calculator-expression {
+  min-height: 1.25rem;
+  color: var(--falcon-secondary-color, #748194);
+  font-size: .75rem;
+}
+
+.erp-calculator-value {
+  display: block;
+  overflow: hidden;
+  color: var(--falcon-body-color, #5e6e82);
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.erp-calculator-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.erp-calculator-keys .btn {
+  min-height: 2.75rem;
+}
+
+.erp-calculator-keys [data-calc-action="apply"] {
+  grid-column: span 2;
+}
