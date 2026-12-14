@@ -71,11 +71,28 @@ $linkClass = static fn (bool $active): string => 'nav-link' . ($active ? ' activ
                                     </div>
                                 </a>
                                 <ul class="nav collapse<?= $open ? ' show' : '' ?>" id="<?= $id ?>">
-                                    <?php foreach ($module['children'] as $child): ?>
+                                    <?php foreach ($module['children'] as $childIndex => $child): ?>
                                         <li class="nav-item">
-                                            <a class="<?= $linkClass(ModuleManager::isActive($child['url'] ?? null, $current)) ?>" href="<?= site_url((string) $child['url']) ?>" data-nav-url="<?= esc(trim((string) $child['url'], '/')) ?>">
-                                                <div class="d-flex align-items-center"><span class="nav-link-text ps-1"><?= esc($child['title']) ?></span></div>
-                                            </a>
+                                            <?php if (! empty($child['children'])):
+                                                $childOpen = ModuleManager::childrenHaveActiveUrl($child['children'], $current);
+                                                $childId = 'nav-' . strtolower($module['name']) . '-' . $childIndex; ?>
+                                                <a class="nav-link dropdown-indicator<?= $childOpen ? '' : ' collapsed' ?>" href="#<?= esc($childId, 'attr') ?>" role="button" data-bs-toggle="collapse" aria-expanded="<?= $childOpen ? 'true' : 'false' ?>" aria-controls="<?= esc($childId, 'attr') ?>">
+                                                    <div class="d-flex align-items-center"><span class="nav-link-text ps-1"><?= esc($child['title']) ?></span></div>
+                                                </a>
+                                                <ul class="nav collapse<?= $childOpen ? ' show' : '' ?>" id="<?= esc($childId, 'attr') ?>">
+                                                    <?php foreach ($child['children'] as $grandchild): ?>
+                                                        <li class="nav-item">
+                                                            <a class="<?= $linkClass(ModuleManager::isActive($grandchild['url'] ?? null, $current)) ?>" href="<?= site_url((string) ($grandchild['url'] ?? '')) ?>" data-nav-url="<?= esc(trim((string) ($grandchild['url'] ?? ''), '/')) ?>">
+                                                                <div class="d-flex align-items-center"><span class="nav-link-text ps-1"><?= esc($grandchild['title']) ?></span></div>
+                                                            </a>
+                                                        </li>
+                                                    <?php endforeach; ?>
+                                                </ul>
+                                            <?php else: ?>
+                                                <a class="<?= $linkClass(ModuleManager::isActive($child['url'] ?? null, $current)) ?>" href="<?= site_url((string) ($child['url'] ?? '')) ?>" data-nav-url="<?= esc(trim((string) ($child['url'] ?? ''), '/')) ?>">
+                                                    <div class="d-flex align-items-center"><span class="nav-link-text ps-1"><?= esc($child['title']) ?></span></div>
+                                                </a>
+                                            <?php endif; ?>
                                         </li>
                                     <?php endforeach; ?>
                                 </ul>

@@ -112,8 +112,21 @@ class ModuleManager
             return true;
         }
 
-        foreach ($module['children'] as $child) {
+        return self::childrenHaveActiveUrl($module['children'], $currentPath);
+    }
+
+    /**
+     * Whether any submenu item or descendant matches the current path.
+     *
+     * @param list<array> $children
+     */
+    public static function childrenHaveActiveUrl(array $children, string $currentPath): bool
+    {
+        foreach ($children as $child) {
             if (self::isActive($child['url'] ?? null, $currentPath)) {
+                return true;
+            }
+            if (self::childrenHaveActiveUrl($child['children'] ?? [], $currentPath)) {
                 return true;
             }
         }

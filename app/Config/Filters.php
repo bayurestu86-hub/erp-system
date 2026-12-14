@@ -82,6 +82,7 @@ class Filters extends BaseFilters
                     'accounting/periods/datatable',
                     'warehouse/chemicals/datatable',
                     'warehouse/chemical-warehouses/datatable',
+                    'warehouse/finishing-formulations/datatable',
                     'warehouse/chemical-warehouses/*/stock/datatable',
                     'warehouse/chemical-warehouses/*/movements/datatable',
                 ],

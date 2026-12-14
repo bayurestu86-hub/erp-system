@@ -144,6 +144,19 @@ dan dua angka desimal. Secara default nilai dikirim sebagai angka desimal
 standar; field yang memakai `data-calculator-locale-format="true"` dikirim
 dengan format Indonesia agar pemisah ribuan tidak tertukar dengan desimal.
 
+Master formulasi finishing tersedia di `/warehouse/finishing-formulations` dan
+terpisah dari formulasi dyeing. Formula memiliki Part No unik, Group Name yang
+dapat dipakai ulang, Process Name, Segment, Version manual, Last Used, status,
+Tag, komposisi bahan kimia beserta dosis/satuannya, dan dokumen PDF/gambar
+hingga 10 MB. Group Name, Process Name, Segment, dan Tag memakai pilihan
+Select2 yang dapat menerima nilai baru. Process Name juga menyediakan pilihan
+metode lama seperti Coating, Dipping, SG, SRT, RF, dan Spray. Tabel dapat
+menampilkan semua versi atau versi aktif yang dikelompokkan berdasarkan Group
+Name. Setiap edit menyimpan snapshot versi sebelumnya beserta resep dan
+dokumennya; Last Used akan terisi ketika integrasi pemakaian tersedia.
+Pengelolaan ini adalah master mandiri, belum terintegrasi dengan transaksi
+produksi atau stok.
+
 ## Akuntansi
 
 Modul `Accounting` mengelola periode akuntansi di `/accounting/periods`.

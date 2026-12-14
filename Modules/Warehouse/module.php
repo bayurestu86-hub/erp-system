@@ -15,5 +15,12 @@ return [
         ['title' => 'Ringkasan', 'url' => 'warehouse'],
         ['title' => 'Gudang Kimia', 'url' => 'warehouse/chemical-warehouses'],
         ['title' => 'Master Kimia', 'url' => 'warehouse/chemicals'],
+        [
+            'title' => 'Master Formulasi',
+            'children' => [
+                ['title' => 'Dyeing', 'url' => 'warehouse/dyeing-formulations'],
+                ['title' => 'Finishing', 'url' => 'warehouse/finishing-formulations'],
+            ],
+        ],
     ],
 ];

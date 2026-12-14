@@ -23,6 +23,8 @@ $lock = [
     <link href="<?= base_url('falcon/vendors/flatpickr/flatpickr.min.css') ?>" rel="stylesheet">
     <link href="<?= base_url('falcon/vendors/datatables.net-bs5/dataTables.bootstrap5.min.css') ?>" rel="stylesheet">
     <link href="<?= base_url('falcon/vendors/datatables.net-fixedheader/fixedHeader.bootstrap5.min.css') ?>" rel="stylesheet">
+    <link href="<?= base_url('falcon/vendors/select2/select2.min.css') ?>" rel="stylesheet">
+    <link href="<?= base_url('falcon/vendors/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css') ?>" rel="stylesheet">
     <link href="<?= base_url('assets/css/erp-calculator.css') ?>" rel="stylesheet">
     <?= $this->renderSection('head') ?>
 </head>
@@ -67,6 +69,7 @@ $lock = [
     </script>
 
     <script src="<?= base_url('falcon/vendors/jquery/jquery.min.js') ?>"></script>
+    <script src="<?= base_url('falcon/vendors/select2/select2.min.js') ?>"></script>
     <script src="<?= base_url('falcon/vendors/popper/popper.min.js') ?>"></script>
     <script src="<?= base_url('falcon/vendors/bootstrap/bootstrap.min.js') ?>"></script>
     <script src="<?= base_url('falcon/vendors/choices/choices.min.js') ?>"></script>
