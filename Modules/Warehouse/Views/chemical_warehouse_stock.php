@@ -25,15 +25,15 @@
             </button>
             <?php if ($openingEditable && $periodContext['selected']['status'] === 'open' && $warehouse['status'] === 'active'): ?>
                 <a class="btn btn-falcon-default btn-sm" data-full href="<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/opening-balances/import') ?>">
-                    <span class="fas fa-file-import me-1"></span>Import Saldo Awal
+                    <span class="fas fa-file-import me-1"></span>Import Saldo
                 </a>
                 <button class="btn btn-falcon-default btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#chemicalOpeningBalanceModal">
-                    <span class="fas fa-balance-scale me-1"></span>Catat Saldo Awal
+                    <span class="fas fa-balance-scale me-1"></span>Saldo Awal
                 </button>
             <?php endif; ?>
             <?php if ($warehouse['status'] === 'active' && $periodContext['mode'] === 'period' && $periodContext['selected']['status'] === 'open'): ?>
                 <button class="btn btn-falcon-primary btn-sm" type="button" id="toggleChemicalStockMovementForm" aria-expanded="<?= $reopenForm === 'movement' ? 'true' : 'false' ?>" aria-controls="chemicalStockMovementForm">
-                    <span class="fas fa-exchange-alt me-1" aria-hidden="true"></span><span id="toggleChemicalStockMovementFormLabel"><?= $reopenForm === 'movement' ? 'Tutup Form Transaksi' : 'Catat Transaksi Stok' ?></span>
+                    <span class="fas fa-exchange-alt me-1" aria-hidden="true"></span><span id="toggleChemicalStockMovementFormLabel"><?= $reopenForm === 'movement' ? 'Tutup Form' : 'Catat Stok' ?></span>
                 </button>
             <?php endif; ?>
         </div>
@@ -152,7 +152,7 @@
 
 <div class="card mb-3 <?= $reopenForm === 'movement' ? '' : 'd-none' ?>" id="chemicalStockMovementForm" data-create-action="<?= esc(site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/store'), 'attr') ?>" data-movement-url="<?= esc(site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements'), 'attr') ?>">
     <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
-        <h6 class="mb-0" id="chemicalStockMovementFormTitle">Catat Transaksi Stok</h6>
+        <h6 class="mb-0" id="chemicalStockMovementFormTitle">Catat Stok</h6>
         <div class="d-flex gap-2">
             <button class="btn btn-falcon-default btn-sm d-none" type="button" id="cancelChemicalStockMovementEdit">Batal Edit</button>
             <button class="btn btn-falcon-default btn-sm" type="button" id="closeChemicalStockMovementForm" aria-label="Tutup form">
@@ -428,7 +428,7 @@
                     </div>
                     <div class="modal-footer">
                         <button class="btn btn-falcon-default" type="button" data-bs-dismiss="modal">Batal</button>
-                        <button class="btn btn-primary" type="submit"><span class="fas fa-save me-1"></span>Simpan Saldo Awal</button>
+                        <button class="btn btn-primary" type="submit"><span class="fas fa-save me-1"></span>Simpan Saldo</button>
                     </div>
                 </form>
             </div>
@@ -536,7 +536,7 @@
         if (!movementForm || !movementFormToggle) { return; }
         movementForm.classList.toggle('d-none', !isOpen);
         movementFormToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        movementFormToggleLabel.textContent = isOpen ? 'Tutup Form Transaksi' : 'Catat Transaksi Stok';
+        movementFormToggleLabel.textContent = isOpen ? 'Tutup Form' : 'Catat Stok';
         if (isOpen) { movementForm.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     }
     if (movementForm && stockPageHeader) {
@@ -820,7 +820,7 @@
         movementFormElement.action = isEditing
             ? movementForm.dataset.movementUrl + '/' + encodeURIComponent(movement.id)
             : movementForm.dataset.createAction;
-        formTitle.textContent = isEditing ? 'Edit Transaksi Stok' : 'Catat Transaksi Stok';
+        formTitle.textContent = isEditing ? 'Edit Stok' : 'Catat Stok';
         submitButton.innerHTML = isEditing
             ? '<span class="fas fa-save me-1"></span>Simpan Perubahan'
             : '<span class="fas fa-save me-1"></span>Simpan Transaksi';
@@ -984,7 +984,7 @@
         if (movementFormToggle) {
             movementForm.classList.remove('d-none');
             movementFormToggle.setAttribute('aria-expanded', 'true');
-            movementFormToggleLabel.textContent = 'Tutup Form Transaksi';
+            movementFormToggleLabel.textContent = 'Tutup Form';
         }
         movementForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
         quantityInput.focus({ preventScroll: true });
@@ -1290,14 +1290,14 @@
                             if (['opening', 'opening_allocate'].includes(row.movement_type)) {
                                 return '';
                             }
-                            var editBtn = '<button type="button" class="btn btn-falcon-warning btn-sm" data-edit-movement="'+value+'" title="Edit transaksi">' +
+                            var editBtn = '<button type="button" class="btn btn-falcon-default btn-sm" data-edit-movement="'+value+'" aria-label="Ubah transaksi">' +
                                 '<span class="fas fa-edit"></span>' +
                                 '</button>';
                             var csrfToken = '<?= csrf_token() ?>';
                             var csrfHash = '<?= csrf_hash() ?>';
                             var deleteForm = '<form method="POST" action="<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements') ?>/'+value+'/delete" style="display:inline;" onsubmit="return confirm(\'Yakin ingin menghapus transaksi ini?\');">' +
                                 '<input type="hidden" name="' + csrfToken + '" value="' + csrfHash + '">' +
-                                '<button type="submit" class="btn btn-falcon-danger btn-sm" title="Hapus transaksi">' +
+                                '<button type="submit" class="btn btn-falcon-default btn-sm text-danger" aria-label="Hapus transaksi">' +
                                 '<span class="fas fa-trash-alt"></span>' +
                                 '</button>' +
                                 '</form>';

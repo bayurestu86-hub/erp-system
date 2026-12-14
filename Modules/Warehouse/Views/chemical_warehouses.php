@@ -111,9 +111,9 @@
                     render: function (data, type, row) {
                         var id = Number(row.id);
                         return '<div class="d-inline-flex flex-nowrap align-items-center gap-2" role="group" aria-label="Aksi gudang">'
-                            + '<a class="btn btn-link btn-sm p-0 text-primary" href="<?= site_url('warehouse/chemical-warehouses') ?>/' + id + '/stock" title="Lihat stok" aria-label="Lihat stok gudang">'
+                            + '<a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/chemical-warehouses') ?>/' + id + '/stock" aria-label="Lihat stok gudang">'
                             + '<span class="fas fa-boxes"></span></a>'
-                            + '<button class="btn btn-link btn-sm p-0 text-600" type="button" title="Ubah" aria-label="Ubah gudang"'
+                            + '<button class="btn btn-falcon-default btn-sm" type="button" aria-label="Ubah gudang"'
                             + ' data-bs-toggle="modal" data-bs-target="#chemicalWarehouseModal" data-mode="edit" data-id="' + id + '"'
                             + ' data-code="' + escapeHtml(row.code) + '" data-name="' + escapeHtml(row.name) + '"'
                             + ' data-location="' + escapeHtml(row.location) + '" data-description="' + escapeHtml(row.description) + '"'
@@ -121,7 +121,7 @@
                             + '<form class="d-inline-flex m-0" action="<?= site_url('warehouse/chemical-warehouses/delete') ?>/' + id + '" method="POST"'
                             + ' onsubmit="return confirm(&quot;Hapus gudang kimia ini?&quot;)">'
                             + '<input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">'
-                            + '<button class="btn btn-link btn-sm p-0 text-danger" type="submit" title="Hapus" aria-label="Hapus gudang">'
+                            + '<button class="btn btn-falcon-default btn-sm text-danger" type="submit" aria-label="Hapus gudang">'
                             + '<span class="fas fa-trash-alt"></span></button></form></div>';
                     }
                 }

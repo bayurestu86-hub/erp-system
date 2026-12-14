@@ -20,7 +20,7 @@
                 <span class="fas fa-boxes text-primary fs-4 mb-2"></span>
                 <h6>Gudang Kimia</h6>
                 <p class="fs-10 text-600">Kelola lokasi penyimpanan dan pantau stok serta riwayat transaksinya.</p>
-                <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/chemical-warehouses') ?>">Buka Gudang Kimia</a>
+                <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/chemical-warehouses') ?>">Gudang Kimia</a>
             </div>
         </div>
     </div>
@@ -30,7 +30,7 @@
                 <span class="fas fa-flask text-primary fs-4 mb-2"></span>
                 <h6>Master Kimia</h6>
                 <p class="fs-10 text-600">Kelola identitas, tag penggunaan, dan supplier bahan kimia.</p>
-                <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/chemicals') ?>">Buka Master Kimia</a>
+                <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/chemicals') ?>">Master Kimia</a>
             </div>
         </div>
     </div>

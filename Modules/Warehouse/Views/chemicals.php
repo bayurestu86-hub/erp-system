@@ -9,9 +9,9 @@
                 <p class="fs-10 mb-0">Daftar bahan kimia untuk proses dyeing dan finishing</p>
             </div>
             <div class="col-sm-auto">
-                <a class="btn btn-falcon-default btn-sm me-1" href="<?= site_url('warehouse/chemicals/conversions') ?>">
-                    <span class="fas fa-balance-scale me-1"></span>Konfigurasi Converter KG
-                </a>
+                <button class="btn btn-falcon-default btn-sm me-1" type="button" data-bs-toggle="modal" data-bs-target="#chemicalConversionModal">
+                    <span class="fas fa-balance-scale me-1"></span>Converter KG
+                </button>
                 <a class="btn btn-falcon-default btn-sm me-1" data-full href="<?= site_url('warehouse/chemicals/import') ?>">
                     <span class="fas fa-file-import me-1"></span>Import
                 </a>
@@ -25,7 +25,7 @@
 
 <div class="alert alert-info border-0" role="note">
     <span class="fas fa-info-circle me-2"></span>
-    Master ini menyimpan identitas dan penggunaan kimia. Konversi satuan diatur secara global di menu Converter KG. Saldo per lokasi dikelola pada <a href="<?= site_url('warehouse/chemical-warehouses') ?>">Gudang Kimia</a>; lot/kedaluwarsa dan harga pembelian belum dicatat.
+    Master ini menyimpan identitas dan penggunaan kimia. Faktor konversi satuan dapat diatur melalui tombol Converter KG. Saldo per lokasi dikelola pada <a href="<?= site_url('warehouse/chemical-warehouses') ?>">Gudang Kimia</a>; lot/kedaluwarsa dan harga pembelian belum dicatat.
 </div>
 
 <div class="card">
@@ -94,6 +94,82 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" id="chemicalConversionModal" tabindex="-1" aria-labelledby="chemicalConversionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="chemicalConversionModalLabel">Konfigurasi Converter ke KG</h5>
+                <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <p class="fs-10 text-700 mb-3">
+                    Atur faktor KG untuk setiap satuan. Faktor berlaku sama untuk semua bahan kimia; satuan yang belum diatur menggunakan faktor 1.
+                    Contoh: 1 KG = 1 dan 1 G = 0.001.
+                </p>
+                <form action="<?= site_url('warehouse/chemicals/conversions/store') ?>" method="POST" class="row g-2 align-items-end mb-4">
+                    <?= csrf_field() ?>
+                    <div class="col-sm-4">
+                        <label class="form-label" for="conversionUnit">Satuan</label>
+                        <input class="form-control text-uppercase" id="conversionUnit" name="unit" maxlength="20" placeholder="KG, G, L..." required>
+                    </div>
+                    <div class="col-sm-5">
+                        <label class="form-label" for="conversionFactor">KG per 1 satuan</label>
+                        <input class="form-control" id="conversionFactor" name="kg_factor" type="number" min="0.000000001" max="999999999" step="0.000000001" value="1" required>
+                    </div>
+                    <div class="col-sm-3">
+                        <button class="btn btn-primary w-100" type="submit"><span class="fas fa-save me-1"></span>Simpan</button>
+                    </div>
+                </form>
+
+                <h6 class="mb-2">Faktor Konversi Tersimpan</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped align-middle text-nowrap mb-0">
+                        <thead>
+                            <tr>
+                                <th>Satuan</th>
+                                <th>KG per 1 satuan</th>
+                                <th class="text-end">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="chemicalConversionRows">
+                            <?php foreach ($conversions as $conversion): ?>
+                                <?php $conversionFormId = 'conversion-' . (int) $conversion['id']; ?>
+                                <tr>
+                                    <td>
+                                        <form id="<?= esc($conversionFormId, 'attr') ?>" action="<?= site_url('warehouse/chemicals/conversions/update/' . $conversion['id']) ?>" method="POST">
+                                            <?= csrf_field() ?>
+                                            <input class="form-control form-control-sm text-uppercase" name="unit" value="<?= esc($conversion['unit'], 'attr') ?>" maxlength="20" required aria-label="Satuan">
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <input class="form-control form-control-sm" form="<?= esc($conversionFormId, 'attr') ?>" name="kg_factor" type="number" min="0.000000001" max="999999999" step="0.000000001" value="<?= esc(rtrim(rtrim(number_format((float) $conversion['kg_factor'], 9, '.', ''), '0'), '.'), 'attr') ?>" required aria-label="KG per 1 satuan">
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex gap-2">
+                                            <button class="btn btn-falcon-primary btn-sm" type="submit" form="<?= esc($conversionFormId, 'attr') ?>">Simpan</button>
+                                            <form action="<?= site_url('warehouse/chemicals/conversions/delete/' . $conversion['id']) ?>" method="POST" onsubmit="return confirm('Hapus faktor konversi ini?')">
+                                                <?= csrf_field() ?>
+                                                <button class="btn btn-falcon-default btn-sm text-danger" type="submit" aria-label="Hapus konversi"><span class="fas fa-trash-alt"></span></button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if ($conversions === []): ?>
+                                <tr><td class="text-center text-700" colspan="3">Belum ada faktor khusus. Semua satuan menggunakan faktor default 1.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="alert alert-danger mt-3 mb-0 d-none" id="chemicalConversionLoadError" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-falcon-default" type="button" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -138,17 +214,17 @@
                     render: function (data, type, row) {
                         var id = Number(row.id);
                         return '<div class="d-inline-flex flex-nowrap align-items-center gap-2" role="group" aria-label="Aksi kimia">'
-                            + '<button class="btn btn-link btn-sm p-0 text-600" type="button" title="Ubah" aria-label="Ubah kimia"'
+                            + '<button class="btn btn-falcon-default btn-sm" type="button" aria-label="Ubah kimia"'
                             + ' data-bs-toggle="modal" data-bs-target="#chemicalModal" data-mode="edit"'
                             + ' data-id="' + id + '" data-part-no="' + escapeHtml(row.part_no) + '"'
                             + ' data-trade-name="' + escapeHtml(row.trade_name) + '"'
                             + ' data-usage-tags="' + escapeHtml(row.usage_tags) + '" data-supplier="' + escapeHtml(row.supplier) + '">'
-                            + '<span class="fas fa-edit"></span></button>'
+                            + '<span class="fas fa-edit" aria-hidden="true"></span></button>'
                             + '<form class="d-inline-flex m-0" action="<?= site_url('warehouse/chemicals/delete') ?>/' + id + '" method="POST"'
                             + ' onsubmit="return confirm(&quot;Hapus data kimia ini?&quot;)">'
                             + '<input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">'
-                            + '<button class="btn btn-link btn-sm p-0 text-danger" type="submit" title="Hapus" aria-label="Hapus kimia">'
-                            + '<span class="fas fa-trash-alt"></span></button></form></div>';
+                            + '<button class="btn btn-falcon-default btn-sm text-danger" type="submit" aria-label="Hapus kimia">'
+                            + '<span class="fas fa-trash-alt" aria-hidden="true"></span></button></form></div>';
                     }
                 }
             ],
@@ -169,6 +245,85 @@
                 paginate: { first: '«', previous: '‹', next: '›', last: '»' }
             }
         });
+    }
+
+    var conversionModal = document.getElementById('chemicalConversionModal');
+    if (conversionModal) {
+        var conversionRows = document.getElementById('chemicalConversionRows');
+        var conversionLoadError = document.getElementById('chemicalConversionLoadError');
+        var conversionRequest = 0;
+        var csrfTokenName = '<?= csrf_token() ?>';
+        var csrfHash = '<?= csrf_hash() ?>';
+        var formatConversionFactor = function (value) {
+            var factor = Number(value);
+            return Number.isFinite(factor) ? factor.toFixed(9).replace(/\.?0+$/, '') : '';
+        };
+        conversionModal.addEventListener('show.bs.modal', function () {
+            var requestId = ++conversionRequest;
+            conversionLoadError.classList.add('d-none');
+
+            fetch('<?= site_url('warehouse/chemicals/conversions/data') ?>', {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' }
+            }).then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Daftar faktor konversi gagal dimuat.');
+                }
+                return response.json();
+            }).then(function (data) {
+                if (requestId !== conversionRequest) { return; }
+                if (!data || !Array.isArray(data.conversions)) {
+                    throw new Error('Data faktor konversi tidak valid.');
+                }
+
+                if (data.csrfTokenName && data.csrfHash) {
+                    csrfTokenName = data.csrfTokenName;
+                    csrfHash = data.csrfHash;
+                    document.querySelectorAll('#chemicalConversionModal input[name="<?= csrf_token() ?>"]').forEach(function (input) {
+                        input.name = csrfTokenName;
+                        input.value = csrfHash;
+                    });
+                }
+
+                if (data.conversions.length === 0) {
+                    conversionRows.innerHTML = '<tr><td class="text-center text-700" colspan="3">Belum ada faktor khusus. Semua satuan menggunakan faktor default 1.</td></tr>';
+                    return;
+                }
+
+                conversionRows.innerHTML = data.conversions.map(function (conversion) {
+                    var id = Number(conversion.id);
+                    if (!Number.isSafeInteger(id) || id < 1) {
+                        throw new Error('Data faktor konversi tidak valid.');
+                    }
+                    var formId = 'conversion-' + id;
+                    var unit = escapeHtml(conversion.unit);
+                    var factor = escapeHtml(formatConversionFactor(conversion.kg_factor));
+                    var updateUrl = '<?= site_url('warehouse/chemicals/conversions/update') ?>/' + id;
+                    var deleteUrl = '<?= site_url('warehouse/chemicals/conversions/delete') ?>/' + id;
+
+                    return '<tr><td><form id="' + formId + '" action="' + updateUrl + '" method="POST">'
+                        + '<input type="hidden" name="' + escapeHtml(csrfTokenName) + '" value="' + escapeHtml(csrfHash) + '">'
+                        + '<input class="form-control form-control-sm text-uppercase" name="unit" value="' + unit + '" maxlength="20" required aria-label="Satuan">'
+                        + '</form></td><td><input class="form-control form-control-sm" form="' + formId + '" name="kg_factor" type="number" min="0.000000001" max="999999999" step="0.000000001" value="' + factor + '" required aria-label="KG per 1 satuan">'
+                        + '</td><td class="text-end"><div class="d-inline-flex gap-2"><button class="btn btn-falcon-primary btn-sm" type="submit" form="' + formId + '">Simpan</button>'
+                        + '<form action="' + deleteUrl + '" method="POST" onsubmit="return confirm(&quot;Hapus faktor konversi ini?&quot;)">'
+                        + '<input type="hidden" name="' + escapeHtml(csrfTokenName) + '" value="' + escapeHtml(csrfHash) + '">'
+                        + '<button class="btn btn-falcon-default btn-sm text-danger" type="submit" aria-label="Hapus konversi"><span class="fas fa-trash-alt"></span></button>'
+                        + '</form></div></td></tr>';
+                }).join('');
+            }).catch(function (error) {
+                if (requestId !== conversionRequest) { return; }
+                conversionLoadError.textContent = error instanceof Error ? error.message : 'Daftar faktor konversi gagal dimuat.';
+                conversionLoadError.classList.remove('d-none');
+            });
+        });
+    }
+    if (conversionModal && new URLSearchParams(window.location.search).get('open') === 'conversions' && window.bootstrap) {
+        var currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.delete('open');
+        window.history.replaceState(window.history.state, '', currentUrl.pathname + currentUrl.search + currentUrl.hash);
+        window.bootstrap.Modal.getOrCreateInstance(conversionModal).show();
     }
 
     var modal = document.getElementById('chemicalModal');

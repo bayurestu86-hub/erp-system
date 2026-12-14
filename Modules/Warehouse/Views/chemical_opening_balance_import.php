@@ -27,7 +27,7 @@ $fieldLabels = [
             </p>
         </div>
         <a class="btn btn-falcon-default btn-sm" data-full href="<?= $stockUrl ?>">
-            <span class="fas fa-arrow-left me-1"></span>Kembali ke Stok
+            <span class="fas fa-arrow-left me-1"></span>Stok
         </a>
     </div>
 </div>
@@ -193,7 +193,7 @@ $fieldLabels = [
                             <button class="btn btn-falcon-default btn-sm" type="button" id="chemicalOpeningImportSelectPage">Pilih halaman</button>
                             <button class="btn btn-falcon-default btn-sm" type="button" id="chemicalOpeningImportClearPage">Kosongkan halaman</button>
                             <button class="btn btn-falcon-warning btn-sm" type="button" id="chemicalOpeningImportRemoveDuplicates">
-                                <span class="fas fa-broom me-1"></span>Hapus duplikat dari pilihan
+                                <span class="fas fa-broom me-1"></span>Hapus Duplikat
                             </button>
                         </div>
                     </div>
@@ -243,7 +243,7 @@ $fieldLabels = [
                     <span class="fas fa-file-import me-1"></span>Mulai import
                 </button>
                 <button class="btn btn-falcon-default ms-1" type="button" id="chemicalOpeningImportBackToPreview">
-                    Kembali ke preview
+                    Preview
                 </button>
                 <button class="btn btn-falcon-default ms-1" type="button" id="chemicalOpeningImportDiscard">
                     Batalkan preview
@@ -1163,7 +1163,7 @@ $fieldLabels = [
                                         return '<td><span class="text-600">' + escapeHtml(value) + '</span></td>';
                                     }
                                     return '<td><div class="d-flex align-items-center gap-1"><span class="chemical-opening-import-cell-value flex-grow-1">' +
-                                        escapeHtml(value) + '</span><button class="btn btn-link btn-sm p-0 text-600 chemical-opening-import-edit" type="button"' +
+                                        escapeHtml(value) + '</span><button class="btn btn-falcon-default btn-sm chemical-opening-import-edit" type="button"' +
                                         ' data-edit-row="' + rowNumber + '" data-edit-field="' + field + '" aria-label="Ubah ' + escapeHtml(field) + ' baris ' + rowNumber + '">' +
                                         '<span class="fas fa-pencil-alt"></span></button></div></td>';
                                 }).join('');

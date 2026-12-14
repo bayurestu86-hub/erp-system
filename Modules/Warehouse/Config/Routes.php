@@ -40,6 +40,7 @@ $routes->group('warehouse', [
         $routes->get('/', 'Chemicals::index');
         $routes->post('datatable', 'Chemicals::datatable');
         $routes->get('conversions', 'Chemicals::conversions');
+        $routes->get('conversions/data', 'Chemicals::conversionsData');
         $routes->post('conversions/store', 'Chemicals::storeConversion');
         $routes->post('conversions/update/(:num)', 'Chemicals::updateConversion/$1');
         $routes->post('conversions/delete/(:num)', 'Chemicals::deleteConversion/$1');

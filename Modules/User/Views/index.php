@@ -99,11 +99,11 @@ $(function () {
                 data: null, orderable: false, searchable: false, className: 'text-end text-nowrap',
                 render: (d, t, row) => `
                     <div class="d-inline-flex flex-nowrap align-items-center gap-2" role="group" aria-label="Aksi pengguna">
-                        <a href="<?= base_url('user/edit/') ?>${row.id}" class="btn btn-link btn-sm p-0 text-600" title="Ubah" aria-label="Ubah pengguna"><span class="fas fa-edit"></span></a>
+                        <a href="<?= base_url('user/edit/') ?>${row.id}" class="btn btn-falcon-default btn-sm" aria-label="Ubah pengguna"><span class="fas fa-edit"></span></a>
                         <form action="<?= base_url('user/delete/') ?>${row.id}" method="post" class="m-0"
                               onsubmit="return confirm('Yakin ingin menghapus pengguna ini?')">
                             <input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">
-                            <button type="submit" class="btn btn-link btn-sm p-0 text-danger" title="Hapus" aria-label="Hapus pengguna">
+                            <button type="submit" class="btn btn-falcon-default btn-sm text-danger" aria-label="Hapus pengguna">
                                 <span class="fas fa-trash-alt"></span>
                             </button>
                         </form>

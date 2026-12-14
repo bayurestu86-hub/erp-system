@@ -87,10 +87,10 @@ Form saldo awal gudang mencatat Available saja. Stok awal formulasi/Allocated
 dicatat terpisah dari form tersebut; On Hand merupakan Available ditambah
 Allocated. Saldo Available dan allocated yang masih terbuka dibawa ke periode
 berikutnya. Ringkasan total saldo ditampilkan dalam KG menggunakan faktor
-konversi global per satuan di menu Konfigurasi Converter KG; setiap satuan
+konversi global per satuan di menu Converter KG; setiap satuan
 memakai faktor yang sama untuk semua bahan kimia. Satuan yang belum
 dikonfigurasi menggunakan faktor 1 KG per satuan.
-Saldo awal juga dapat diimpor dari tombol **Import Saldo Awal** pada halaman
+Saldo awal juga dapat diimpor dari tombol **Import Saldo** pada halaman
 stok gudang. Wizard Falcon menerima XLS, XLSX, atau CSV hingga 5 MB, 5.000
 baris data, dan 40 kolom dengan progres unggah byte, validasi sheet dengan
 indikator proses, langkah pemetaan kolom dan preview (pencarian, pengurutan,

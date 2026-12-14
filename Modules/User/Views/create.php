@@ -11,7 +11,7 @@
             </div>
             <div class="col-sm-auto">
                 <a class="btn btn-falcon-default btn-sm" href="<?= base_url('user') ?>">
-                    <span class="fas fa-arrow-left me-1"></span>Kembali ke Pengguna
+                    <span class="fas fa-arrow-left me-1"></span>Pengguna
                 </a>
             </div>
         </div>

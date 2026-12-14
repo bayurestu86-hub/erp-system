@@ -30,32 +30,41 @@ class Chemicals extends BaseController
 
     public function index()
     {
+        $conversions = $this->chemicals->db->table('chemical_unit_conversions')
+            ->select('id, unit, kg_factor')
+            ->orderBy('unit', 'ASC')
+            ->get()
+            ->getResultArray();
+
         return $this->render('Modules\Warehouse\Views\chemicals', [
-            'title'     => 'Master Kimia',
-            'suppliers' => $this->chemicals->distinctSuppliers(),
-            'usageTags' => $this->chemicals->distinctUsageTags(),
+            'title'       => 'Master Kimia',
+            'suppliers'   => $this->chemicals->distinctSuppliers(),
+            'usageTags'   => $this->chemicals->distinctUsageTags(),
+            'conversions' => $conversions,
         ]);
     }
 
     public function conversions()
     {
-        $conversions = $this->chemicals->db->table('chemical_unit_conversions conversions')
-            ->select('conversions.id, conversions.unit, conversions.kg_factor')
-            ->orderBy('conversions.unit', 'ASC')
+        return redirect()->to('/warehouse/chemicals?open=conversions');
+    }
+
+    public function conversionsData()
+    {
+        $conversions = $this->chemicals->db->table('chemical_unit_conversions')
+            ->select('id, unit, kg_factor')
+            ->orderBy('unit', 'ASC')
             ->get()
             ->getResultArray();
 
-        return $this->render('Modules\Warehouse\Views\chemical_unit_conversions', [
-            'title'       => 'Konfigurasi Converter KG',
-            'conversions' => $conversions,
-        ]);
+        return $this->jsonResponse(['conversions' => $conversions]);
     }
 
     public function storeConversion()
     {
         $conversion = $this->validatedConversion();
         if ($conversion === null) {
-            return redirect()->back()->withInput()->with('error', 'Isi bahan kimia, satuan, dan faktor konversi yang valid.');
+            return redirect()->to('/warehouse/chemicals?open=conversions')->withInput()->with('error', 'Isi satuan dan faktor konversi yang valid.');
         }
 
         $db = $this->chemicals->db;
@@ -73,36 +82,36 @@ class Chemicals extends BaseController
                 ->update(['kg_factor' => $conversion['kg_factor'], 'updated_at' => $conversion['updated_at']]);
         }
         if (! $saved) {
-            return redirect()->back()->withInput()->with('error', 'Faktor konversi gagal disimpan.');
+            return redirect()->to('/warehouse/chemicals?open=conversions')->withInput()->with('error', 'Faktor konversi gagal disimpan.');
         }
 
-        return redirect()->to('/warehouse/chemicals/conversions')->with('success', 'Faktor konversi berhasil disimpan.');
+        return redirect()->to('/warehouse/chemicals?open=conversions')->with('success', 'Faktor konversi berhasil disimpan.');
     }
 
     public function updateConversion(int $id)
     {
         $db = $this->chemicals->db;
         if ($db->table('chemical_unit_conversions')->where('id', $id)->countAllResults() === 0) {
-            return redirect()->to('/warehouse/chemicals/conversions')->with('error', 'Konfigurasi konversi tidak ditemukan.');
+            return redirect()->to('/warehouse/chemicals?open=conversions')->with('error', 'Konfigurasi konversi tidak ditemukan.');
         }
         $conversion = $this->validatedConversion();
         if ($conversion === null) {
-            return redirect()->back()->withInput()->with('error', 'Isi bahan kimia, satuan, dan faktor konversi yang valid.');
+            return redirect()->to('/warehouse/chemicals?open=conversions')->withInput()->with('error', 'Isi satuan dan faktor konversi yang valid.');
         }
         $duplicate = $db->table('chemical_unit_conversions')
             ->where('unit', $conversion['unit'])
             ->where('id !=', $id)
             ->countAllResults() > 0;
         if ($duplicate) {
-            return redirect()->back()->with('error', 'Konversi untuk bahan kimia dan satuan tersebut sudah ada.');
+            return redirect()->to('/warehouse/chemicals?open=conversions')->with('error', 'Konversi untuk satuan tersebut sudah ada.');
         }
 
         $conversion['updated_at'] = date('Y-m-d H:i:s');
         if (! $db->table('chemical_unit_conversions')->where('id', $id)->update($conversion)) {
-            return redirect()->back()->with('error', 'Faktor konversi gagal diperbarui.');
+            return redirect()->to('/warehouse/chemicals?open=conversions')->with('error', 'Faktor konversi gagal diperbarui.');
         }
 
-        return redirect()->to('/warehouse/chemicals/conversions')->with('success', 'Faktor konversi berhasil diperbarui.');
+        return redirect()->to('/warehouse/chemicals?open=conversions')->with('success', 'Faktor konversi berhasil diperbarui.');
     }
 
     public function deleteConversion(int $id)
@@ -110,13 +119,13 @@ class Chemicals extends BaseController
         $db = $this->chemicals->db;
         $conversion = $db->table('chemical_unit_conversions')->where('id', $id)->get()->getRowArray();
         if ($conversion === null) {
-            return redirect()->to('/warehouse/chemicals/conversions')->with('error', 'Konfigurasi konversi tidak ditemukan.');
+            return redirect()->to('/warehouse/chemicals?open=conversions')->with('error', 'Konfigurasi konversi tidak ditemukan.');
         }
         if (! $db->table('chemical_unit_conversions')->where('id', $id)->delete()) {
-            return redirect()->to('/warehouse/chemicals/conversions')->with('error', 'Faktor konversi gagal dihapus.');
+            return redirect()->to('/warehouse/chemicals?open=conversions')->with('error', 'Faktor konversi gagal dihapus.');
         }
 
-        return redirect()->to('/warehouse/chemicals/conversions')->with('success', 'Faktor konversi dihapus; satuan ini kembali memakai faktor default 1.');
+        return redirect()->to('/warehouse/chemicals?open=conversions')->with('success', 'Faktor konversi dihapus; satuan ini kembali memakai faktor default 1.');
     }
 
     public function datatable()

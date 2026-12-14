@@ -8,7 +8,7 @@
             <p class="fs-10 mb-0">Atur satu faktor KG untuk setiap satuan. Faktor berlaku sama untuk semua bahan kimia; konversi yang belum diatur menggunakan faktor 1.</p>
         </div>
         <a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/chemicals') ?>">
-            <span class="fas fa-arrow-left me-1"></span>Kembali ke Master Kimia
+            <span class="fas fa-arrow-left me-1"></span>Master Kimia
         </a>
     </div>
 </div>

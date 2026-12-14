@@ -8,7 +8,7 @@
             <p class="fs-10 mb-0">Unggah file, pilih sheet, petakan kolom, dan import baris terpilih.</p>
         </div>
         <a class="btn btn-falcon-default btn-sm" data-full href="<?= site_url('warehouse/chemicals') ?>">
-            <span class="fas fa-arrow-left me-1"></span>Kembali ke Master Kimia
+            <span class="fas fa-arrow-left me-1"></span>Master Kimia
         </a>
     </div>
 </div>
@@ -162,7 +162,7 @@
                             <button class="btn btn-falcon-default btn-sm" type="button" id="chemicalImportSelectPage">Pilih halaman</button>
                             <button class="btn btn-falcon-default btn-sm" type="button" id="chemicalImportClearPage">Kosongkan halaman</button>
                             <button class="btn btn-falcon-warning btn-sm" type="button" id="chemicalImportRemoveDuplicates">
-                                <span class="fas fa-broom me-1"></span>Hapus duplikat dari pilihan
+                                <span class="fas fa-broom me-1"></span>Hapus Duplikat
                             </button>
                         </div>
                     </div>
@@ -203,7 +203,7 @@
                     <span class="fas fa-file-import me-1"></span>Mulai import
                 </button>
                 <button class="btn btn-falcon-default ms-1" type="button" id="chemicalImportBackToPreview">
-                    Kembali ke preview
+                    Preview
                 </button>
                 <button class="btn btn-falcon-default ms-1" type="button" id="chemicalImportDiscard">
                     Batalkan preview
@@ -794,7 +794,7 @@
                             var cells = fields.map(function(field) {
                                 var value = fieldValue(item.row, item.number, field, mapping);
                                 return '<td><div class="d-flex align-items-center gap-1"><span class="chemical-import-cell-value flex-grow-1">' +
-                                    formatCell(value, field) + '</span><button class="btn btn-link btn-sm p-0 text-600 chemical-import-edit" type="button"' +
+                                    formatCell(value, field) + '</span><button class="btn btn-falcon-default btn-sm chemical-import-edit" type="button"' +
                                     ' data-edit-row="' + item.number + '" data-edit-field="' + field + '" aria-label="Ubah ' + escapeHtml(field) + ' baris ' + item.number + '">' +
                                     '<span class="fas fa-pencil-alt"></span></button></div></td>';
                             }).join('');
