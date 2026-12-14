@@ -83,7 +83,7 @@ $lock = [
     <script src="<?= base_url('falcon/vendors/datatables.net-fixedheader/fixedHeader.bootstrap5.min.js') ?>"></script>
     <script src="<?= base_url('falcon/vendors/flatpickr/flatpickr.min.js') ?>"></script>
     <script src="<?= base_url('falcon/assets/js/theme.js') ?>"></script>
-    <script src="<?= base_url('assets/js/erp-calculator.js') ?>"></script>
+    <script src="<?= base_url('assets/js/erp-calculator.js?v=' . filemtime(FCPATH . 'assets/js/erp-calculator.js')) ?>"></script>
 
     <script src="<?= base_url('assets/js/erp-nav.js') ?>"></script>
     <script src="<?= base_url('assets/js/erp-lock.js') ?>"></script>

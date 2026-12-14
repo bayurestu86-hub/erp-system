@@ -51,7 +51,7 @@
 <div class="modal fade" id="chemicalModal" tabindex="-1" aria-labelledby="chemicalModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form id="chemicalForm" action="<?= site_url('warehouse/chemicals/store') ?>" method="POST" data-full>
+            <form id="chemicalForm" action="<?= site_url('warehouse/chemicals/store') ?>" method="POST">
                 <?= csrf_field() ?>
                 <div class="modal-header">
                     <h5 class="modal-title" id="chemicalModalLabel">Tambah Kimia</h5>
@@ -144,7 +144,7 @@
                             + ' data-trade-name="' + escapeHtml(row.trade_name) + '"'
                             + ' data-usage-tags="' + escapeHtml(row.usage_tags) + '" data-supplier="' + escapeHtml(row.supplier) + '">'
                             + '<span class="fas fa-edit"></span></button>'
-                            + '<form class="d-inline-flex m-0" action="<?= site_url('warehouse/chemicals/delete') ?>/' + id + '" method="POST" data-full'
+                            + '<form class="d-inline-flex m-0" action="<?= site_url('warehouse/chemicals/delete') ?>/' + id + '" method="POST"'
                             + ' onsubmit="return confirm(&quot;Hapus data kimia ini?&quot;)">'
                             + '<input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">'
                             + '<button class="btn btn-link btn-sm p-0 text-danger" type="submit" title="Hapus" aria-label="Hapus kimia">'

@@ -25,6 +25,14 @@ $routes->group('warehouse', [
         $routes->post('(:num)/movements/(:num)', 'ChemicalWarehouses::updateMovement/$1/$2');
         $routes->post('(:num)/movements/(:num)/delete', 'ChemicalWarehouses::deleteMovement/$1/$2');
         $routes->post('(:num)/opening-balances/store', 'ChemicalWarehouses::saveOpeningBalance/$1');
+        $routes->get('(:num)/opening-balances/import', 'ChemicalWarehouses::openingBalanceImport/$1');
+        $routes->post('(:num)/opening-balances/import/upload', 'ChemicalWarehouses::uploadOpeningBalanceImport/$1');
+        $routes->post('(:num)/opening-balances/import/validate', 'ChemicalWarehouses::validateOpeningBalanceImportSheet/$1');
+        $routes->post('(:num)/opening-balances/import/sheet', 'ChemicalWarehouses::validateOpeningBalanceImportSheet/$1');
+        $routes->post('(:num)/opening-balances/import/start', 'ChemicalWarehouses::startOpeningBalanceImport/$1');
+        $routes->post('(:num)/opening-balances/import/batch', 'ChemicalWarehouses::processOpeningBalanceImportBatch/$1');
+        $routes->post('(:num)/opening-balances/import/commit', 'ChemicalWarehouses::commitOpeningBalanceImport/$1');
+        $routes->post('(:num)/opening-balances/import/discard', 'ChemicalWarehouses::discardOpeningBalanceImport/$1');
         $routes->get('(:num)/config', 'ChemicalWarehouses::getConfig/$1');
         $routes->post('(:num)/config', 'ChemicalWarehouses::saveConfig/$1');
     });

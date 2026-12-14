@@ -16,5 +16,5 @@ $routes->group('user', [
     $routes->post('store', 'User::store');
     $routes->get('edit/(:num)', 'User::edit/$1');
     $routes->post('update/(:num)', 'User::update/$1');
-    $routes->get('delete/(:num)', 'User::delete/$1');
+    $routes->post('delete/(:num)', 'User::delete/$1');
 });

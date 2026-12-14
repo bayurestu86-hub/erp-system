@@ -128,7 +128,7 @@ class AccountingPeriods extends BaseController
             return redirect()->to('/accounting/periods')->with('error', 'Periode akuntansi tidak ditemukan.');
         }
 
-        $data = $this->validatedPeriod();
+        $data = $this->validatedPeriod($id);
         if ($data === null) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
@@ -197,16 +197,21 @@ class AccountingPeriods extends BaseController
         return redirect()->to('/accounting/periods')->with('success', 'Periode akuntansi berhasil dihapus.');
     }
 
-    private function validatedPeriod(): ?array
+    private function validatedPeriod(?int $id = null): ?array
     {
+        $validationData = $this->request->getPost();
+        $validationData['name'] = trim((string) ($validationData['name'] ?? ''));
+        $uniqueNameRule = $id === null
+            ? 'is_unique[accounting_periods.name]'
+            : 'is_unique[accounting_periods.name,id,' . $id . ']';
         $rules = [
-            'name'       => 'required|min_length[2]|max_length[100]',
+            'name'       => 'required|min_length[2]|max_length[100]|' . $uniqueNameRule,
             'start_date' => 'required|valid_date[Y-m-d]',
             'end_date'   => 'required|valid_date[Y-m-d]',
             'status'     => 'required|in_list[open,closed,locked]',
         ];
 
-        if (! $this->validate($rules)) {
+        if (! $this->validateData($validationData, $rules)) {
             return null;
         }
 
@@ -219,7 +224,7 @@ class AccountingPeriods extends BaseController
         }
 
         return [
-            'name'       => trim((string) $this->request->getPost('name')),
+            'name'       => $validationData['name'],
             'start_date' => $startDate,
             'end_date'   => $endDate,
             'status'     => (string) $this->request->getPost('status'),

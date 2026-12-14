@@ -24,6 +24,9 @@
                 <span class="fas fa-cog me-1"></span>Konfigurasi
             </button>
             <?php if ($openingEditable && $periodContext['selected']['status'] === 'open' && $warehouse['status'] === 'active'): ?>
+                <a class="btn btn-falcon-default btn-sm" data-full href="<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/opening-balances/import') ?>">
+                    <span class="fas fa-file-import me-1"></span>Import Saldo Awal
+                </a>
                 <button class="btn btn-falcon-default btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#chemicalOpeningBalanceModal">
                     <span class="fas fa-balance-scale me-1"></span>Catat Saldo Awal
                 </button>
@@ -147,18 +150,21 @@
     </div>
 </div>
 
-<div class="card mb-3 <?= $reopenForm === 'movement' ? '' : 'd-none' ?>" id="chemicalStockMovementForm">
+<div class="card mb-3 <?= $reopenForm === 'movement' ? '' : 'd-none' ?>" id="chemicalStockMovementForm" data-create-action="<?= esc(site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/store'), 'attr') ?>" data-movement-url="<?= esc(site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements'), 'attr') ?>">
     <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
         <h6 class="mb-0" id="chemicalStockMovementFormTitle">Catat Transaksi Stok</h6>
-        <button class="btn btn-falcon-default btn-sm" type="button" id="closeChemicalStockMovementForm" aria-label="Tutup form">
-            <span class="fas fa-times me-1" aria-hidden="true"></span>Tutup
-        </button>
+        <div class="d-flex gap-2">
+            <button class="btn btn-falcon-default btn-sm d-none" type="button" id="cancelChemicalStockMovementEdit">Batal Edit</button>
+            <button class="btn btn-falcon-default btn-sm" type="button" id="closeChemicalStockMovementForm" aria-label="Tutup form">
+                <span class="fas fa-times me-1" aria-hidden="true"></span>Tutup
+            </button>
+        </div>
     </div>
-    <form action="<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/store') ?>" method="POST" data-full>
+    <form action="<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/store') ?>" method="POST">
         <?= csrf_field() ?>
         <div class="card-body">
                     <div class="chemical-movement-meta mb-3">
-                        <div class="chemical-movement-meta-item">
+                        <div class="chemical-movement-meta-item" id="chemicalStockTransactionDateGroup">
                             <label class="form-label" for="chemicalStockTransactionDate">Tanggal Transaksi</label>
                             <input class="form-control" id="chemicalStockTransactionDate" name="transaction_date" type="text" inputmode="none" autocomplete="off" placeholder="Pilih tanggal" data-min-date="<?= esc($periodContext['selected']['start_date'] ?? '') ?>" data-max-date="<?= esc($periodContext['selected']['end_date'] ?? '') ?>" value="<?= esc($transactionDateDefault) ?>" required>
                         </div>
@@ -200,6 +206,8 @@
                                 <option value="">Pilih tujuan</option>
                                 <option value="loan">Pinjaman</option>
                                 <option value="sample">Sample</option>
+                                <option value="Diminta">Diminta</option>
+                                <option value="Diberikan">Diberikan</option>
                             </select>
                         </div>
                         <div class="chemical-movement-meta-item d-none" id="chemicalStockAdjustmentReasonGroup">
@@ -293,7 +301,7 @@
                             </td>
                             <td>
                                 <div class="input-group input-group-sm">
-                                    <input class="form-control" name="items[__INDEX__][quantity]" type="text" inputmode="decimal" maxlength="24" data-calculator data-calculator-precision="3" required disabled placeholder="0,000" data-min-value="0.001">
+                                    <input class="form-control" name="items[__INDEX__][quantity]" type="text" inputmode="decimal" maxlength="24" data-calculator data-calculator-precision="3" data-calculator-locale-format="true" required disabled placeholder="0,000" data-min-value="0.001">
                                     <button class="btn btn-falcon-default" type="button" data-calculator-trigger aria-label="Buka kalkulator jumlah" title="Kalkulator" disabled>
                                         <span class="fas fa-calculator" aria-hidden="true"></span>
                                     </button>
@@ -313,6 +321,8 @@
                                     <option value="">Pilih kategori</option>
                                     <option value="Produksi">Produksi</option>
                                     <option value="Litbang">Litbang</option>
+                                    <option value="Diminta">Diminta</option>
+                                    <option value="Diberikan">Diberikan</option>
                                 </select>
                             </td>
                             <td>
@@ -334,8 +344,8 @@
                         <label class="form-label" for="chemicalStockNote">Catatan</label>
                         <textarea class="form-control" id="chemicalStockNote" name="note" rows="2" maxlength="2000"></textarea>
                     </div>
-                    <div class="form-text mt-2">Satu batch (maksimal 100 kimia) menggunakan jenis transaksi, tanggal, referensi, dan catatan yang sama. Semua baris disimpan bersama; jika satu baris gagal, seluruh batch dibatalkan. On Hand = Available + Allocated.</div>
-                    <div class="form-check form-switch mt-3">
+                    <div class="form-text mt-2" id="chemicalStockBatchHelp">Satu batch (maksimal 100 kimia) menggunakan jenis transaksi, tanggal, referensi, dan catatan yang sama. Semua baris disimpan bersama; jika satu baris gagal, seluruh batch dibatalkan. On Hand = Available + Allocated.</div>
+                    <div class="form-check form-switch mt-3" id="chemicalStockReopenFormGroup">
                         <input class="form-check-input" id="chemicalStockReopenForm" name="reopen_form" type="checkbox" value="1">
                         <label class="form-check-label" for="chemicalStockReopenForm">Tampilkan kembali form kosong setelah simpan</label>
                     </div>
@@ -343,7 +353,7 @@
         <div class="card-footer d-flex justify-content-end gap-2">
             <button class="btn btn-falcon-default" type="button" id="cancelChemicalStockMovementForm">Batal</button>
             <button class="btn btn-falcon-secondary" type="button" id="clearChemicalStockMovementForm"><span class="fas fa-eraser me-1"></span>Kosongkan Form</button>
-            <button class="btn btn-primary" type="submit"><span class="fas fa-save me-1"></span>Simpan Transaksi</button>
+            <button class="btn btn-primary" type="submit" id="submitChemicalStockMovement"><span class="fas fa-save me-1"></span>Simpan Transaksi</button>
         </div>
     </form>
 </div>
@@ -352,7 +362,7 @@
     <div class="modal fade" id="chemicalOpeningBalanceModal" tabindex="-1" aria-labelledby="chemicalOpeningBalanceModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <form action="<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/opening-balances/store') ?>" method="POST" data-full>
+                <form action="<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/opening-balances/store') ?>" method="POST">
                     <?= csrf_field() ?>
                     <div class="modal-header">
                         <h5 class="modal-title" id="chemicalOpeningBalanceModalLabel">Catat Saldo Awal</h5>
@@ -426,100 +436,6 @@
     </div>
 <?php endif; ?>
 
-<!-- Modal Edit Transaksi -->
-<?php if ($periodContext['mode'] === 'period' && $periodContext['selected'] !== null && $periodContext['selected']['status'] === 'open'): ?>
-<div class="modal fade" id="editMovementModal" tabindex="-1" aria-labelledby="editMovementModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="editMovementModalLabel">Edit Transaksi</h5>
-                <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form id="editMovementForm" method="POST">
-                <?= csrf_field() ?>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Bahan Kimia</label>
-                        <input type="text" class="form-control" id="editMovementChemical" disabled>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Jenis Transaksi</label>
-                        <input type="text" class="form-control" id="editMovementType" disabled>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Jumlah <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" id="editMovementQuantity" name="quantity" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Referensi</label>
-                        <input type="text" class="form-control" id="editMovementReference" name="reference" maxlength="100">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Kategori</label>
-                        <input type="text" class="form-control" id="editMovementCategory" name="usage_category" maxlength="100">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Expired Date</label>
-                        <input type="text" class="form-control" id="editMovementExpiredDate" name="expired_date" inputmode="none" autocomplete="off">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Batch Number</label>
-                        <input type="text" class="form-control" id="editMovementBatchNumber" name="batch_number" maxlength="100">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Catatan</label>
-                        <textarea class="form-control" id="editMovementNote" name="note" rows="2" maxlength="2000"></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-falcon-default" type="button" data-bs-dismiss="modal">Batal</button>
-                    <button class="btn btn-primary" type="submit"><span class="fas fa-save me-1"></span>Simpan Perubahan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    var editModal = new bootstrap.Modal(document.getElementById('editMovementModal'));
-    document.addEventListener('click', function(e) {
-        var editBtn = e.target.closest('[data-edit-movement]');
-        if (!editBtn) return;
-        
-        var movementId = editBtn.dataset.editMovement;
-        fetch('<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements') ?>/'+movementId)
-            .then(r => r.json())
-            .then(data => {
-                if (data.success) {
-                    var m = data.movement;
-                    document.getElementById('editMovementForm').action = '<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements') ?>/'+m.id;
-                    document.getElementById('editMovementChemical').value = m.part_no + ' - ' + m.trade_name;
-                    document.getElementById('editMovementType').value = m.movement_type;
-                    document.getElementById('editMovementQuantity').value = m.quantity;
-                    document.getElementById('editMovementReference').value = m.reference || '';
-                    document.getElementById('editMovementCategory').value = m.usage_category || '';
-                    document.getElementById('editMovementExpiredDate').value = m.expired_date || '';
-                    document.getElementById('editMovementBatchNumber').value = m.batch_number || '';
-                    document.getElementById('editMovementNote').value = m.note || '';
-                    
-                    if (window.flatpickr) {
-                        window.flatpickr('#editMovementExpiredDate', {
-                            dateFormat: 'Y-m-d',
-                            altInput: true,
-                            altFormat: 'd/m/Y',
-                            allowInput: true
-                        });
-                    }
-                    
-                    editModal.show();
-                }
-            });
-    });
-});
-</script>
-<?php endif; ?>
-
 <!-- Modal Konfigurasi Gudang Kimia -->
 <div class="modal fade" id="chemicalWarehouseConfigModal" tabindex="-1" aria-labelledby="chemicalWarehouseConfigModalLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -576,36 +492,19 @@ document.addEventListener('DOMContentLoaded', function() {
                     submitButton.innerHTML = originalText;
                     
                     if (data.success) {
-                        showAlert(data.message, 'success');
+                        window.ERPToast.success(data.message);
                         bootstrap.Modal.getInstance(configModal).hide();
-                        setTimeout(function () { location.reload(); }, 1500);
                     } else {
-                        showAlert(data.message || 'Gagal menyimpan konfigurasi', 'danger');
+                        window.ERPToast.error(data.message || 'Gagal menyimpan konfigurasi');
                     }
                 })
                 .catch(function (error) { 
                     console.error('Error:', error);
                     submitButton.disabled = false;
                     submitButton.innerHTML = originalText;
-                    showAlert('Terjadi kesalahan saat menyimpan konfigurasi', 'danger');
+                    window.ERPToast.error('Terjadi kesalahan saat menyimpan konfigurasi');
                 });
         });
-    }
-
-    function showAlert(message, type) {
-        var alertHtml = '<div class="alert alert-' + type + ' alert-dismissible fade show" role="alert">' +
-            '<span class="fas fa-' + (type === 'success' ? 'check-circle' : 'exclamation-circle') + ' me-2"></span>' +
-            message +
-            '<button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button>' +
-            '</div>';
-        var alertContainer = document.querySelector('[id="chemicalWarehouseStockPageHeader"]');
-        if (alertContainer) {
-            alertContainer.insertAdjacentHTML('afterend', alertHtml);
-            setTimeout(function () {
-                var alert = document.querySelector('[class*="alert-' + type + '"]');
-                if (alert) { alert.remove(); }
-            }, 5000);
-        }
     }
 })();
 </script>
@@ -723,6 +622,10 @@ document.addEventListener('DOMContentLoaded', function() {
     var transactionDateInput = document.getElementById('chemicalStockTransactionDate');
     var referenceInput = document.getElementById('chemicalStockReference');
     var quantityLabel = document.getElementById('chemicalStockQuantityLabel');
+    var movementFormElement = movementForm ? movementForm.querySelector('form') : null;
+    var movementEditButtons = [
+        document.getElementById('cancelChemicalStockMovementEdit')
+    ];
     function quantityToMilli(value, isAvailable) {
         var normalized = String(value || '').trim().replace(/\s/g, '');
         if (!normalized) { return null; }
@@ -740,6 +643,12 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!/^\d{1,15}(?:\.\d{1,3})?$/.test(normalized)) { return null; }
         var quantity = Number(normalized);
         return Number.isFinite(quantity) ? Math.round(quantity * 1000) : null;
+    }
+    function quantityForInput(value) {
+        var match = String(value || '').trim().match(/^(\d+)(?:\.(\d{1,3}))?$/);
+        if (!match) { return String(value || '').trim(); }
+        var decimals = (match[2] || '').replace(/0+$/, '');
+        return match[1] + (decimals ? ',' + decimals : '');
     }
     function validateMovementQuantities() {
         if (!movementItemsBody || !movementType) { return true; }
@@ -843,7 +752,6 @@ document.addEventListener('DOMContentLoaded', function() {
         var isTransfer = type === 'transfer_in' || type === 'transfer_out';
         var isExternal = type === 'external_in' || type === 'external_out';
         var isAdjustment = type === 'adjust_in' || type === 'adjust_out';
-        var requiresReference = isExternal || type === 'allocate' || type === 'release';
         counterpartGroup.classList.toggle('d-none', !isTransfer);
         counterpartSelect.required = isTransfer;
         purposeGroup.classList.toggle('d-none', !isExternal);
@@ -854,7 +762,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (window.ERPChoices) { window.ERPChoices.setDisabled(adjustmentReasonSelect, !isAdjustment); }
         else { adjustmentReasonSelect.disabled = !isAdjustment; }
         adjustmentReasonSelect.required = isAdjustment;
-        referenceInput.required = requiresReference;
+        referenceInput.required = false;
         quantityLabel.textContent = type === 'adjust_in' || type === 'adjust_out'
             ? 'Bahan Kimia dan Selisih Penyesuaian'
             : 'Bahan Kimia dan Jumlah';
@@ -895,6 +803,220 @@ document.addEventListener('DOMContentLoaded', function() {
         syncQuantityAvailability();
         validateMovementQuantities();
     }
+    function setMovementEditMode(isEditing, movement) {
+        if (!movementForm || !movementFormElement || !movementItemsBody) { return; }
+        var typeGroup = document.getElementById('chemicalStockMovementTypeGroup');
+        var dateGroup = document.getElementById('chemicalStockTransactionDateGroup');
+        var addItemButton = document.getElementById('addChemicalMovementItem');
+        var clearButton = document.getElementById('clearChemicalStockMovementForm');
+        var batchHelp = document.getElementById('chemicalStockBatchHelp');
+        var reopenGroup = document.getElementById('chemicalStockReopenFormGroup');
+        var submitButton = document.getElementById('submitChemicalStockMovement');
+        var formTitle = document.getElementById('chemicalStockMovementFormTitle');
+        var closeButton = document.getElementById('closeChemicalStockMovementForm');
+        var cancelFormButton = document.getElementById('cancelChemicalStockMovementForm');
+
+        movementForm.dataset.editing = isEditing ? 'true' : 'false';
+        movementFormElement.action = isEditing
+            ? movementForm.dataset.movementUrl + '/' + encodeURIComponent(movement.id)
+            : movementForm.dataset.createAction;
+        formTitle.textContent = isEditing ? 'Edit Transaksi Stok' : 'Catat Transaksi Stok';
+        submitButton.innerHTML = isEditing
+            ? '<span class="fas fa-save me-1"></span>Simpan Perubahan'
+            : '<span class="fas fa-save me-1"></span>Simpan Transaksi';
+
+        [addItemButton, clearButton, batchHelp, reopenGroup, closeButton, cancelFormButton].forEach(function (element) {
+            if (element) { element.classList.toggle('d-none', isEditing); }
+        });
+        movementEditButtons.forEach(function (button) {
+            if (button) { button.classList.toggle('d-none', !isEditing); }
+        });
+        typeGroup.classList.remove('d-none');
+        dateGroup.classList.remove('d-none');
+        movementType.disabled = isEditing;
+        transactionDateInput.disabled = isEditing;
+        if (window.ERPChoices) { window.ERPChoices.setDisabled(counterpartSelect, isEditing); }
+        else { counterpartSelect.disabled = isEditing; }
+        if (transactionDateInput._flatpickr) {
+            if (isEditing) { transactionDateInput._flatpickr._input.disabled = true; }
+            else { transactionDateInput._flatpickr._input.disabled = false; }
+        }
+
+        var row = movementItemsBody.querySelector('tr');
+        if (row) {
+            var chemicalSelect = row.querySelector('[name$="[chemical_id]"]');
+            var quantityInput = row.querySelector('[name$="[quantity]"]');
+            var unitSelect = row.querySelector('[name$="[unit]"]');
+            var categorySelect = row.querySelector('[name$="[usage_category]"]');
+            var removeButton = row.querySelector('[data-remove-movement-item]');
+            chemicalSelect.disabled = isEditing;
+            unitSelect.disabled = isEditing;
+            categorySelect.required = !isEditing;
+            if (window.ERPChoices) {
+                window.ERPChoices.setDisabled(chemicalSelect, isEditing);
+                window.ERPChoices.setDisabled(unitSelect, isEditing);
+            }
+            if (removeButton) { removeButton.classList.toggle('d-none', isEditing); }
+            quantityInput.disabled = false;
+            row.querySelector('[data-calculator-trigger]').disabled = false;
+        }
+    }
+
+    function resetMovementEdit() {
+        if (!movementFormElement || !movementItemsBody) { return; }
+        movementFormElement.reset();
+        movementItemsBody.querySelectorAll('tr').forEach(function (row) {
+            row.querySelectorAll('input').forEach(function (input) {
+                if (input._flatpickr) { input._flatpickr.destroy(); }
+            });
+        });
+        movementItemsBody.replaceChildren();
+        movementItemIndex = 0;
+        addMovementItem();
+        if (window.ERPChoices) {
+            window.ERPChoices.setValues(movementType, 'big_warehouse_in');
+            window.ERPChoices.setValues(counterpartSelect, '');
+            window.ERPChoices.setValues(purposeSelect, '');
+            window.ERPChoices.setValues(adjustmentReasonSelect, '');
+        }
+        if (transactionDateInput._flatpickr) {
+            transactionDateInput._flatpickr.setDate(transactionDateInput.defaultValue || '', false, 'Y-m-d');
+        }
+        setMovementEditMode(false);
+        syncMovementFields();
+        validateMovementQuantities();
+    }
+
+    function editMovement(movement) {
+        if (!movementForm || !movementItemsBody || !movementFormElement) { return; }
+        var rows = Array.prototype.slice.call(movementItemsBody.querySelectorAll('tr'));
+        rows.slice(1).forEach(function (row) {
+            row.querySelectorAll('input').forEach(function (input) {
+                if (input._flatpickr) { input._flatpickr.destroy(); }
+            });
+            row.remove();
+        });
+        var row = movementItemsBody.querySelector('tr');
+        if (!row) {
+            addMovementItem();
+            row = movementItemsBody.querySelector('tr');
+        }
+
+        var chemicalSelect = row.querySelector('[name$="[chemical_id]"]');
+        var quantityInput = row.querySelector('[name$="[quantity]"]');
+        var unitSelect = row.querySelector('[name$="[unit]"]');
+        var categorySelect = row.querySelector('[name$="[usage_category]"]');
+        var expiryInput = row.querySelector('[name$="[expired_date]"]');
+        var batchInput = row.querySelector('[name$="[batch_number]"]');
+        if (!chemicalSelect.dataset.originalAvailableMap) {
+            chemicalSelect.dataset.originalAvailableMap = chemicalSelect.dataset.availableMap || '{}';
+        }
+        chemicalSelect.dataset.availableMap = chemicalSelect.dataset.originalAvailableMap;
+        chemicalSelect.disabled = false;
+        unitSelect.disabled = false;
+        if (window.ERPChoices) {
+            window.ERPChoices.setDisabled(chemicalSelect, false);
+            window.ERPChoices.setDisabled(unitSelect, false);
+            window.ERPChoices.setValues(chemicalSelect, String(movement.chemical_id));
+            window.ERPChoices.setValues(unitSelect, movement.unit);
+            window.ERPChoices.setChoice(categorySelect, movement.usage_category || '');
+            window.ERPChoices.setValues(categorySelect, movement.usage_category || '');
+        } else {
+            chemicalSelect.value = String(movement.chemical_id);
+            unitSelect.value = movement.unit;
+            categorySelect.value = movement.usage_category || '';
+        }
+        chemicalSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        quantityInput.value = quantityForInput(movement.quantity);
+        if (expiryInput._flatpickr) {
+            expiryInput._flatpickr.setDate(movement.expired_date || '', false, 'Y-m-d');
+        } else {
+            expiryInput.value = movement.expired_date || '';
+        }
+        batchInput.value = movement.batch_number || '';
+        referenceInput.value = movement.reference || '';
+        document.getElementById('chemicalStockNote').value = movement.note || '';
+        var typeOption = Array.prototype.find.call(movementType.options, function (option) {
+            return option.value === movement.movement_type;
+        });
+        if (!typeOption && window.ERPChoices) {
+            window.ERPChoices.setChoice(movementType, movement.movement_type);
+        }
+        if (typeOption) {
+            if (window.ERPChoices) { window.ERPChoices.setValues(movementType, movement.movement_type); }
+            else { movementType.value = movement.movement_type; }
+        } else if (window.ERPChoices) {
+            window.ERPChoices.setValues(movementType, movement.movement_type);
+        } else {
+            var movementTypeOption = document.createElement('option');
+            movementTypeOption.value = movement.movement_type;
+            movementTypeOption.textContent = movement.movement_type;
+            movementType.appendChild(movementTypeOption);
+            movementType.value = movement.movement_type;
+        }
+        var transactionDate = String(movement.created_at || '').slice(0, 10);
+        if (transactionDateInput._flatpickr) {
+            transactionDateInput._flatpickr.setDate(transactionDate, false, 'Y-m-d');
+        } else {
+            transactionDateInput.value = transactionDate;
+        }
+        if (window.ERPChoices) {
+            window.ERPChoices.setValues(counterpartSelect, movement.counterpart_warehouse_id || '');
+            window.ERPChoices.setValues(purposeSelect, movement.movement_purpose || '');
+            window.ERPChoices.setValues(adjustmentReasonSelect, movement.movement_purpose || '');
+        }
+        syncMovementFields();
+        if (['out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return'].indexOf(movement.movement_type) !== -1) {
+            try {
+                var availability = JSON.parse(chemicalSelect.dataset.availableMap || '{}');
+                var current = availability[String(movement.chemical_id)];
+                if (current) {
+                    var restoredMilli = quantityToMilli(current.quantity, true) + quantityToMilli(movement.quantity, true);
+                    current.quantity = (restoredMilli / 1000).toFixed(3);
+                    chemicalSelect.dataset.availableMap = JSON.stringify(availability);
+                }
+            } catch (error) {
+                console.error('Unable to adjust availability for editing the existing movement.', error);
+            }
+        }
+
+        setMovementEditMode(true, movement);
+        if (movementFormToggle) {
+            movementForm.classList.remove('d-none');
+            movementFormToggle.setAttribute('aria-expanded', 'true');
+            movementFormToggleLabel.textContent = 'Tutup Form Transaksi';
+        }
+        movementForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        quantityInput.focus({ preventScroll: true });
+        validateMovementQuantities();
+    }
+
+    if (window.erpChemicalMovementEditHandler) {
+        document.removeEventListener('click', window.erpChemicalMovementEditHandler);
+    }
+    window.erpChemicalMovementEditHandler = function (event) {
+        var editButton = event.target.closest && event.target.closest('[data-edit-movement]');
+        if (!editButton || !movementForm) { return; }
+        var movementId = editButton.dataset.editMovement;
+        fetch(movementForm.dataset.movementUrl + '/' + encodeURIComponent(movementId), { credentials: 'same-origin' })
+            .then(function (response) {
+                if (!response.ok) { throw new Error('Gagal memuat data transaksi.'); }
+                return response.json();
+            })
+            .then(function (data) {
+                if (!data.success) { throw new Error(data.message || 'Gagal memuat data transaksi.'); }
+                if (!movementForm.isConnected) { return; }
+                editMovement(data.movement);
+            })
+            .catch(function (error) {
+                console.error('Unable to load chemical stock movement.', error);
+                if (window.ERPToast) { window.ERPToast.error(error.message); }
+            });
+    };
+    document.addEventListener('click', window.erpChemicalMovementEditHandler);
+    movementEditButtons.forEach(function (button) {
+        if (button) { button.addEventListener('click', resetMovementEdit); }
+    });
     if (movementItemsBody) {
         document.getElementById('addChemicalMovementItem').addEventListener('click', addMovementItem);
         movementItemsBody.addEventListener('input', function (event) {
@@ -1130,6 +1252,8 @@ document.addEventListener('DOMContentLoaded', function() {
                             var purposeLabels = {
                                 loan: 'Pinjaman',
                                 sample: 'Sample',
+                                Diminta: 'Diminta',
+                                Diberikan: 'Diberikan',
                                 stock_count: 'Hasil stock opname',
                                 data_correction: 'Koreksi kesalahan pencatatan',
                                 damaged: 'Barang rusak',

@@ -97,6 +97,35 @@
     }
   }
 
+  function closePageModals() {
+    if (!window.bootstrap || !window.bootstrap.Modal) { return Promise.resolve(); }
+
+    var modals = Array.prototype.slice.call(container.querySelectorAll('.modal.show'));
+    return Promise.all(modals.map(function (modal) {
+      return new Promise(function (resolve) {
+        var instance = window.bootstrap.Modal.getOrCreateInstance(modal);
+        var finished = false;
+
+        function finish() {
+          if (finished) { return; }
+          finished = true;
+          modal.removeEventListener('shown.bs.modal', hideAfterShow);
+          resolve();
+        }
+
+        function hideAfterShow() {
+          instance.hide();
+        }
+
+        modal.addEventListener('hidden.bs.modal', finish, { once: true });
+        modal.addEventListener('shown.bs.modal', hideAfterShow, { once: true });
+        instance.hide();
+
+        if (!modal.classList.contains('show')) { finish(); }
+      });
+    }));
+  }
+
   // ---- inti: ambil & ganti konten ---------------------------------------
   function visit(url, opts) {
     opts = opts || {};
@@ -127,26 +156,30 @@
       return res.text().then(function (html) {
         if (mine !== ticket) { return; }
 
-        document.querySelectorAll('.tooltip').forEach(function (t) { t.remove(); });
-        container.innerHTML = html;
-        if (window.ERPChoices) { window.ERPChoices.init(container); }
-        runScripts(container);
+        return closePageModals().then(function () {
+          if (mine !== ticket) { return; }
 
-        var title = res.headers.get('X-Page-Title');
-        if (title) { document.title = decodeURIComponent(title); }
+          document.querySelectorAll('.tooltip').forEach(function (t) { t.remove(); });
+          container.innerHTML = html;
+          if (window.ERPChoices) { window.ERPChoices.init(container); }
+          runScripts(container);
 
-        var finalUrl = res.url || url;
-        if (opts.push !== false && finalUrl !== location.href) {
-          history.pushState({ erp: true }, '', finalUrl);
-        }
+          var title = res.headers.get('X-Page-Title');
+          if (title) { document.title = decodeURIComponent(title); }
 
-        setActive(finalUrl);
-        closeMobileMenu();
-        if (opts.push !== false) { window.scrollTo(0, 0); }
+          var finalUrl = res.url || url;
+          if (opts.push !== false && finalUrl !== location.href) {
+            history.pushState({ erp: true }, '', finalUrl);
+          }
 
-        if (window.bootstrap) {
-          container.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) { new bootstrap.Tooltip(el); });
-        }
+          setActive(finalUrl);
+          closeMobileMenu();
+          if (opts.push !== false) { window.scrollTo(0, 0); }
+
+          if (window.bootstrap) {
+            container.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) { new bootstrap.Tooltip(el); });
+          }
+        });
       });
     }).catch(function (err) {
       if (err && err.name === 'AbortError') { return; }

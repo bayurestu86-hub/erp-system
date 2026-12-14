@@ -8,10 +8,18 @@ use DomainException;
 use Modules\Accounting\Models\AccountingPeriodModel;
 use Modules\Warehouse\Models\ChemicalModel;
 use Modules\Warehouse\Models\ChemicalWarehouseModel;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Throwable;
 
 class ChemicalWarehouses extends BaseController
 {
+    private const OPENING_IMPORT_MAX_BYTES = 5242880;
+    private const OPENING_IMPORT_MAX_ROWS = 5000;
+    private const OPENING_IMPORT_MAX_COLUMNS = 40;
+    private const OPENING_IMPORT_BATCH_SIZE = 100;
+    private const OPENING_IMPORT_FIELDS = ['part_no', 'chemical_name', 'quantity', 'unit'];
+
     private ChemicalWarehouseModel $warehouses;
     private ChemicalModel $chemicals;
     private AccountingPeriodContext $periodContext;
@@ -260,6 +268,527 @@ class ChemicalWarehouses extends BaseController
                 ? $this->request->getGet('reopen_form')
                 : '',
         ]);
+    }
+
+    public function openingBalanceImport(int $warehouseId)
+    {
+        try {
+            $context = $this->writableOpeningImportContext($warehouseId);
+            $state = $this->openingImportState($warehouseId);
+            if (isset($state['period_id']) && (int) $state['period_id'] !== (int) $context['period']['id']) {
+                $this->discardOpeningImportFiles($warehouseId);
+                return redirect()->to('/warehouse/chemical-warehouses/' . $warehouseId . '/stock')
+                    ->with('error', 'Periode berubah. Unggah file saldo awal kembali untuk periode yang dipilih.');
+            }
+            $rows = $this->loadOpeningImportRows($warehouseId, $state);
+        } catch (DomainException $exception) {
+            return redirect()->to('/warehouse/chemical-warehouses/' . $warehouseId . '/stock')->with('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            log_message('error', 'Chemical opening import preview could not be loaded: {message}', ['message' => $exception->getMessage()]);
+            $this->discardOpeningImportFiles($warehouseId);
+
+            return redirect()->to('/warehouse/chemical-warehouses/' . $warehouseId . '/stock')->with('error', 'Data import saldo awal tidak dapat dibaca.');
+        }
+
+        $chemicalMaps = $this->loadChemicalLookupMaps();
+        $existingChemicalIds = array_map(
+            'intval',
+            array_column(
+                $this->warehouses->db->table('chemical_warehouse_period_stocks')
+                    ->select('chemical_id')
+                    ->where('warehouse_id', $warehouseId)
+                    ->where('period_id', (int) $context['period']['id'])
+                    ->get()
+                    ->getResultArray(),
+                'chemical_id'
+            )
+        );
+        $blockedChemicalIds = $this->openingImportBlockedChemicalIds(
+            $warehouseId,
+            (int) $context['period']['id']
+        );
+        $workbookPath = $this->openingImportWorkbookPath($warehouseId, $state);
+
+        return $this->render('Modules\Warehouse\Views\chemical_opening_balance_import', [
+            'title'               => 'Import Saldo Awal Kimia',
+            'warehouse'           => $context['warehouse'],
+            'period'              => $context['period'],
+            'chemicalIdsByPartNo' => $chemicalMaps['byPartNo'],
+            'chemicalIdsByName'   => $chemicalMaps['byName'],
+            'chemicalNamesById'   => $chemicalMaps['namesById'],
+            'chemicalPartsById'   => $chemicalMaps['partsById'],
+            'existingChemicalIds' => $existingChemicalIds,
+            'blockedChemicalIds'  => array_map('intval', array_keys($blockedChemicalIds)),
+            'importRows'          => $rows,
+            'importSheets'        => $state['sheets'] ?? [],
+            'selectedSheet'       => $state['selected_sheet'] ?? null,
+            'hasUploadedWorkbook' => $workbookPath !== '' && is_file($workbookPath),
+            'maxRows'             => self::OPENING_IMPORT_MAX_ROWS,
+            'importFields'        => self::OPENING_IMPORT_FIELDS,
+            'wizardStep'          => $rows === [] ? 1 : 2,
+        ]);
+    }
+
+    public function uploadOpeningBalanceImport(int $warehouseId)
+    {
+        try {
+            $context = $this->writableOpeningImportContext($warehouseId);
+        } catch (DomainException $exception) {
+            return $this->jsonResponse([
+                'message'  => $exception->getMessage(),
+                'redirect' => $this->openingImportStockUrl($warehouseId),
+            ], 422);
+        } catch (Throwable $exception) {
+            log_message('error', 'Chemical opening import setup failed: {message}', ['message' => $exception->getMessage()]);
+
+            return $this->jsonResponse([
+                'message'  => 'Import saldo awal belum dapat disiapkan.',
+                'redirect' => $this->openingImportStockUrl($warehouseId),
+            ], 500);
+        }
+
+        $file = $this->request->getFile('import_file');
+        if (! $file || ! $file->isValid() || $file->hasMoved()) {
+            return $this->jsonResponse(['message' => 'Pilih file XLS, XLSX, atau CSV yang valid.'], 422);
+        }
+
+        $extension = strtolower($file->getClientExtension());
+        if (! in_array($extension, ['xls', 'xlsx', 'csv'], true)) {
+            return $this->jsonResponse(['message' => 'Format file tidak didukung. Gunakan XLS, XLSX, atau CSV.'], 422);
+        }
+        if ($file->getSize() > self::OPENING_IMPORT_MAX_BYTES) {
+            return $this->jsonResponse(['message' => 'Ukuran file maksimal 5 MB.'], 422);
+        }
+
+        $directory = $this->openingImportDirectory($warehouseId);
+        if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) {
+            return $this->jsonResponse(['message' => 'Penyimpanan sementara import tidak dapat dibuat.'], 500);
+        }
+
+        $this->discardOpeningImportFiles($warehouseId);
+        $token = bin2hex(random_bytes(24));
+        $path = $directory . DIRECTORY_SEPARATOR . $token . '.' . $extension;
+        try {
+            $file->move($directory, $token . '.' . $extension, true);
+            $readerType = IOFactory::identify($path);
+            $expectedReader = ['xls' => 'Xls', 'xlsx' => 'Xlsx', 'csv' => 'Csv'][$extension];
+            if ($readerType !== $expectedReader) {
+                unlink($path);
+                return $this->jsonResponse(['message' => 'Isi file tidak sesuai dengan ekstensi file.'], 422);
+            }
+
+            $reader = IOFactory::createReader($readerType);
+            $sheetNames = $reader->listWorksheetNames($path);
+            if ($sheetNames === []) {
+                unlink($path);
+                return $this->jsonResponse(['message' => 'File tidak berisi sheet yang dapat dibaca.'], 422);
+            }
+        } catch (Throwable $exception) {
+            if (is_file($path) && ! unlink($path)) {
+                log_message('warning', 'Unable to remove invalid chemical opening import workbook.');
+            }
+            log_message('warning', 'Chemical opening import file could not be parsed: {message}', ['message' => $exception->getMessage()]);
+
+            return $this->jsonResponse(['message' => 'File tidak dapat dibaca. Pastikan file XLS, XLSX, atau CSV tidak rusak.'], 422);
+        }
+
+        $sheets = array_values($sheetNames);
+        session()->set($this->openingImportSessionKey($warehouseId), [
+            'token'     => $token,
+            'extension' => $extension,
+            'sheets'    => $sheets,
+            'period_id' => (int) $context['period']['id'],
+        ]);
+
+        return $this->jsonResponse([
+            'message' => 'File diterima. Pilih sheet yang akan divalidasi.',
+            'sheets'  => array_map(static fn (int $index, string $name): array => [
+                'index' => $index,
+                'name'  => $name,
+            ], array_keys($sheets), $sheets),
+        ]);
+    }
+
+    public function validateOpeningBalanceImportSheet(int $warehouseId)
+    {
+        try {
+            $context = $this->writableOpeningImportContext($warehouseId);
+        } catch (DomainException $exception) {
+            return $this->jsonResponse([
+                'message'  => $exception->getMessage(),
+                'redirect' => $this->openingImportStockUrl($warehouseId),
+            ], 422);
+        } catch (Throwable $exception) {
+            log_message('error', 'Chemical opening import setup failed: {message}', ['message' => $exception->getMessage()]);
+
+            return $this->jsonResponse([
+                'message'  => 'Import saldo awal belum dapat disiapkan.',
+                'redirect' => $this->openingImportStockUrl($warehouseId),
+            ], 500);
+        }
+
+        $state = $this->openingImportState($warehouseId);
+        if (isset($state['period_id']) && (int) $state['period_id'] !== (int) $context['period']['id']) {
+            $this->discardOpeningImportFiles($warehouseId);
+            return $this->jsonResponse([
+                'message'  => 'Periode berubah. Unggah file saldo awal kembali untuk periode yang dipilih.',
+                'redirect' => $this->openingImportStockUrl($warehouseId),
+            ], 409);
+        }
+
+        $sheetIndex = filter_var($this->request->getPost('sheet_index'), FILTER_VALIDATE_INT);
+        $path = $this->openingImportWorkbookPath($warehouseId, $state);
+        if (
+            $path === '' || ! is_file($path) || $sheetIndex === false
+            || $sheetIndex < 0 || ! isset($state['sheets'][$sheetIndex])
+        ) {
+            return $this->jsonResponse(['message' => 'Unggah file dan pilih sheet yang valid terlebih dahulu.'], 422);
+        }
+
+        try {
+            $reader = IOFactory::createReader(IOFactory::identify($path));
+            $reader->setReadDataOnly(true);
+            $reader->setLoadSheetsOnly([$state['sheets'][$sheetIndex]]);
+            $spreadsheet = $reader->load($path);
+            $sheet = $spreadsheet->getSheetByName($state['sheets'][$sheetIndex]);
+            if ($sheet === null) {
+                throw new \UnexpectedValueException('Sheet yang dipilih tidak ditemukan.');
+            }
+
+            $highestRow = $sheet->getHighestDataRow();
+            $highestColumn = $sheet->getHighestDataColumn();
+            $columnCount = Coordinate::columnIndexFromString($highestColumn);
+            if ($highestRow < 1 || $columnCount < 1) {
+                $spreadsheet->disconnectWorksheets();
+                return $this->jsonResponse(['message' => 'Sheet tidak berisi data.'], 422);
+            }
+            if ($highestRow > self::OPENING_IMPORT_MAX_ROWS + 1 || $columnCount > self::OPENING_IMPORT_MAX_COLUMNS) {
+                $spreadsheet->disconnectWorksheets();
+                return $this->jsonResponse([
+                    'message' => 'Sheet melebihi batas ' . self::OPENING_IMPORT_MAX_ROWS . ' baris data atau ' . self::OPENING_IMPORT_MAX_COLUMNS . ' kolom.',
+                ], 422);
+            }
+
+            $rows = $sheet->rangeToArray('A1:' . $highestColumn . $highestRow, '', true, true, false);
+            $spreadsheet->disconnectWorksheets();
+        } catch (Throwable $exception) {
+            log_message('warning', 'Chemical opening import sheet could not be validated: {message}', ['message' => $exception->getMessage()]);
+
+            return $this->jsonResponse(['message' => 'Sheet tidak dapat dibaca. Periksa file lalu coba kembali.'], 422);
+        }
+
+        $token = bin2hex(random_bytes(24));
+        $json = json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($json === false || file_put_contents($this->openingImportPreviewPath($warehouseId, $token), $json, LOCK_EX) === false) {
+            return $this->jsonResponse(['message' => 'Data preview gagal disimpan.'], 500);
+        }
+
+        $previousPreviewToken = $state['preview_token'] ?? null;
+        if (is_string($previousPreviewToken) && preg_match('/^[a-f0-9]{48}$/', $previousPreviewToken) === 1) {
+            $previousPreviewPath = $this->openingImportPreviewPath($warehouseId, $previousPreviewToken);
+            if (is_file($previousPreviewPath) && ! unlink($previousPreviewPath)) {
+                log_message('warning', 'Unable to remove previous staged chemical opening import preview.');
+            }
+        }
+        $this->discardOpeningImportJobState($warehouseId, $state);
+        $state['preview_token'] = $token;
+        $state['selected_sheet'] = [
+            'index' => $sheetIndex,
+            'name'  => $state['sheets'][$sheetIndex],
+        ];
+        session()->set($this->openingImportSessionKey($warehouseId), $state);
+
+        return $this->jsonResponse([
+            'message'  => 'Sheet berhasil divalidasi. Atur pemetaan kolom dan baris data.',
+            'redirect' => $this->openingImportUrl($warehouseId),
+        ]);
+    }
+
+    public function startOpeningBalanceImport(int $warehouseId)
+    {
+        try {
+            $context = $this->writableOpeningImportContext($warehouseId);
+            $state = $this->openingImportState($warehouseId);
+            if (! isset($state['period_id']) || (int) $state['period_id'] !== (int) $context['period']['id']) {
+                $this->discardOpeningImportFiles($warehouseId);
+                return $this->jsonResponse([
+                    'message'  => 'Periode berubah. Unggah file saldo awal kembali untuk periode yang dipilih.',
+                    'redirect' => $this->openingImportStockUrl($warehouseId),
+                ], 409);
+            }
+            $rows = $this->loadOpeningImportRows($warehouseId, $state);
+        } catch (DomainException $exception) {
+            return $this->jsonResponse([
+                'message'  => $exception->getMessage(),
+                'redirect' => $this->openingImportStockUrl($warehouseId),
+            ], 422);
+        } catch (Throwable $exception) {
+            log_message('error', 'Chemical opening import could not be prepared: {message}', ['message' => $exception->getMessage()]);
+            return $this->jsonResponse(['message' => 'Data preview rusak atau tidak dapat dibaca. Unggah file kembali.'], 422);
+        }
+
+        if ($rows === []) {
+            return $this->jsonResponse(['message' => 'Preview import tidak tersedia. Unggah dan validasi sheet kembali.'], 422);
+        }
+
+        try {
+            $payload = $this->parseOpeningImportPayload($rows);
+        } catch (\InvalidArgumentException $exception) {
+            return $this->jsonResponse(['message' => $exception->getMessage()], 422);
+        }
+
+        $job = [
+            'period_id'         => (int) $context['period']['id'],
+            'row_numbers'       => $payload['row_numbers'],
+            'mapping'           => $payload['mapping'],
+            'overrides'         => $payload['overrides'],
+            'start_row'         => $payload['start_row'],
+            'offset'            => 0,
+            'imported_count'    => 0,
+            'skipped_unknown'   => 0,
+            'skipped_duplicate' => 0,
+            'skipped_invalid'   => 0,
+            'skipped_conflict'  => 0,
+        ];
+
+        $this->discardOpeningImportJobState($warehouseId, $state);
+        $token = bin2hex(random_bytes(24));
+        try {
+            $jobJson = json_encode($job, JSON_THROW_ON_ERROR);
+        } catch (Throwable $exception) {
+            log_message('error', 'Chemical opening import job could not be encoded: {message}', ['message' => $exception->getMessage()]);
+            return $this->jsonResponse(['message' => 'Status import tidak dapat disiapkan.'], 500);
+        }
+        if (file_put_contents($this->openingImportJobPath($warehouseId, $token), $jobJson, LOCK_EX) === false) {
+            return $this->jsonResponse(['message' => 'Status import sementara gagal disimpan.'], 500);
+        }
+
+        $state['job_token'] = $token;
+        session()->set($this->openingImportSessionKey($warehouseId), $state);
+
+        return $this->jsonResponse([
+            'message' => 'Validasi server selesai. Import dimulai.',
+            'total'   => count($job['row_numbers']),
+        ]);
+    }
+
+    public function processOpeningBalanceImportBatch(int $warehouseId)
+    {
+        try {
+            $context = $this->writableOpeningImportContext($warehouseId);
+            $state = $this->openingImportState($warehouseId);
+            if (! isset($state['period_id']) || (int) $state['period_id'] !== (int) $context['period']['id']) {
+                $this->discardOpeningImportFiles($warehouseId);
+                return $this->jsonResponse([
+                    'message'  => 'Periode berubah. Unggah file saldo awal kembali untuk periode yang dipilih.',
+                    'redirect' => $this->openingImportStockUrl($warehouseId),
+                ], 409);
+            }
+        } catch (DomainException $exception) {
+            return $this->jsonResponse([
+                'message'  => $exception->getMessage(),
+                'redirect' => $this->openingImportStockUrl($warehouseId),
+            ], 422);
+        } catch (Throwable $exception) {
+            log_message('error', 'Chemical opening import batch setup failed: {message}', ['message' => $exception->getMessage()]);
+            return $this->jsonResponse(['message' => 'Import saldo awal belum dapat dilanjutkan.'], 500);
+        }
+
+        $token = $state['job_token'] ?? null;
+        if (! is_string($token) || preg_match('/^[a-f0-9]{48}$/', $token) !== 1) {
+            return $this->jsonResponse(['message' => 'Sesi import tidak tersedia. Mulai proses import kembali.'], 409);
+        }
+
+        $jobPath = $this->openingImportJobPath($warehouseId, $token);
+        if (! is_file($jobPath)) {
+            return $this->jsonResponse(['message' => 'Status import tidak ditemukan. Mulai proses import kembali.'], 409);
+        }
+
+        try {
+            $job = json_decode((string) file_get_contents($jobPath), true, 512, JSON_THROW_ON_ERROR);
+        } catch (Throwable $exception) {
+            log_message('error', 'Chemical opening import job could not be read: {message}', ['message' => $exception->getMessage()]);
+            return $this->jsonResponse(['message' => 'Status import rusak atau tidak dapat dibaca.'], 500);
+        }
+
+        if (! $this->isValidOpeningImportJob($job, (int) $context['period']['id'])) {
+            return $this->jsonResponse(['message' => 'Status import tidak valid.'], 500);
+        }
+
+        try {
+            $rows = $this->loadOpeningImportRows($warehouseId, $state);
+            if ($rows === []) {
+                throw new \UnexpectedValueException('Data preview import tidak ditemukan.');
+            }
+            $batchRows = array_slice($job['row_numbers'], (int) $job['offset'], self::OPENING_IMPORT_BATCH_SIZE);
+            foreach ($batchRows as $rowNumber) {
+                if (! isset($rows[$rowNumber - 1]) || ! is_array($rows[$rowNumber - 1])) {
+                    throw new \UnexpectedValueException('Baris import tidak ditemukan pada preview.');
+                }
+            }
+
+            $chemicalMaps = $this->loadChemicalLookupMaps();
+            $prepared = $this->prepareOpeningImportRecords(
+                $rows,
+                $batchRows,
+                $job['mapping'],
+                $job['overrides'],
+                $chemicalMaps
+            );
+            $persisted = $this->filterAndPersistOpeningImportRecords(
+                $warehouseId,
+                $context['period'],
+                $prepared['records']
+            );
+        } catch (Throwable $exception) {
+            log_message('error', 'Chemical opening import batch failed: {message}', ['message' => $exception->getMessage()]);
+            return $this->jsonResponse([
+                'message'       => 'Batch import saldo awal gagal. Data pada batch sebelumnya tetap tersimpan.',
+                'importedCount' => (int) ($job['imported_count'] ?? 0),
+                'processed'     => (int) ($job['offset'] ?? 0),
+                'total'         => count($job['row_numbers']),
+            ], 500);
+        }
+
+        $job['offset'] += count($batchRows);
+        $job['imported_count'] += $persisted['imported_count'];
+        $job['skipped_unknown'] += $prepared['skipped_unknown'];
+        $job['skipped_duplicate'] += $prepared['skipped_duplicate'] + $persisted['skipped_duplicate'];
+        $job['skipped_invalid'] += $prepared['skipped_invalid'];
+        $job['skipped_conflict'] += $persisted['skipped_conflict'];
+        $total = count($job['row_numbers']);
+        $done = $job['offset'] >= $total;
+
+        if (! $done) {
+            try {
+                $jobJson = json_encode($job, JSON_THROW_ON_ERROR);
+            } catch (Throwable $exception) {
+                log_message('error', 'Chemical opening import progress could not be encoded: {message}', ['message' => $exception->getMessage()]);
+                return $this->jsonResponse(['message' => 'Progres import tidak dapat disimpan.'], 500);
+            }
+            if (file_put_contents($jobPath, $jobJson, LOCK_EX) === false) {
+                return $this->jsonResponse(['message' => 'Progres import gagal disimpan. Import dapat melanjutkan dari batch sebelumnya.'], 500);
+            }
+
+            return $this->jsonResponse([
+                'done'          => false,
+                'processed'     => $job['offset'],
+                'total'         => $total,
+                'importedCount' => $job['imported_count'],
+            ]);
+        }
+
+        $summary = [
+            'done'             => true,
+            'processed'        => $total,
+            'total'            => $total,
+            'importedCount'    => $job['imported_count'],
+            'skippedUnknown'   => $job['skipped_unknown'],
+            'skippedDuplicate' => $job['skipped_duplicate'],
+            'skippedInvalid'   => $job['skipped_invalid'],
+            'skippedConflict'  => $job['skipped_conflict'],
+        ];
+        $this->discardOpeningImportFiles($warehouseId);
+        $flashType = $summary['importedCount'] > 0 ? 'success' : 'warning';
+        session()->setFlashdata(
+            $flashType,
+            "Import saldo awal selesai. Berhasil: {$summary['importedCount']}; bahan tidak ditemukan: {$summary['skippedUnknown']}; duplikat: {$summary['skippedDuplicate']}; baris tidak valid: {$summary['skippedInvalid']}; terhalang transaksi/alokasi: {$summary['skippedConflict']}."
+        );
+
+        return $this->jsonResponse($summary + ['redirect' => $this->openingImportStockUrl($warehouseId)]);
+    }
+
+    public function commitOpeningBalanceImport(int $warehouseId)
+    {
+        try {
+            $context = $this->writableOpeningImportContext($warehouseId);
+            $state = $this->openingImportState($warehouseId);
+            if (! isset($state['period_id']) || (int) $state['period_id'] !== (int) $context['period']['id']) {
+                throw new DomainException('Periode berubah. Unggah file saldo awal kembali untuk periode yang dipilih.');
+            }
+            $rows = $this->loadOpeningImportRows($warehouseId, $state);
+        } catch (DomainException $exception) {
+            return redirect()->to('/warehouse/chemical-warehouses/' . $warehouseId . '/stock')->with('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            log_message('error', 'Chemical opening import could not be committed: {message}', ['message' => $exception->getMessage()]);
+
+            return redirect()->to('/warehouse/chemical-warehouses/' . $warehouseId . '/opening-balances/import')
+                ->with('error', 'Data preview tidak dapat dibaca. Unggah file kembali.');
+        }
+
+        if ($rows === []) {
+            return redirect()->back()->with('error', 'Sesi import tidak tersedia. Unggah dan validasi sheet kembali.');
+        }
+
+        try {
+            $payload = $this->parseOpeningImportPayload($rows);
+        } catch (\InvalidArgumentException $exception) {
+            return redirect()->back()->withInput()->with('error', $exception->getMessage());
+        }
+
+        $chemicalMaps = $this->loadChemicalLookupMaps();
+        $prepared = $this->prepareOpeningImportRecords(
+            $rows,
+            $payload['row_numbers'],
+            $payload['mapping'],
+            $payload['overrides'],
+            $chemicalMaps
+        );
+        $skippedUnknown = $prepared['skipped_unknown'];
+        $skippedDuplicate = $prepared['skipped_duplicate'];
+        $skippedInvalid = $prepared['skipped_invalid'];
+
+        if ($prepared['records'] === []) {
+            return redirect()->back()->with(
+                'error',
+                "Tidak ada baris valid untuk diimpor. Tidak ditemukan: {$skippedUnknown}; duplikat: {$skippedDuplicate}; tidak valid: {$skippedInvalid}."
+            );
+        }
+
+        try {
+            $persisted = $this->filterAndPersistOpeningImportRecords(
+                $warehouseId,
+                $context['period'],
+                $prepared['records']
+            );
+        } catch (Throwable $exception) {
+            log_message('error', 'Chemical opening balance import failed: {message}', ['message' => $exception->getMessage()]);
+
+            return redirect()->back()->withInput()->with('error', 'Import saldo awal gagal. Tidak ada perubahan yang disimpan.');
+        }
+
+        $skippedDuplicate += $persisted['skipped_duplicate'];
+        $skippedConflict = $persisted['skipped_conflict'];
+        $importedCount = $persisted['imported_count'];
+
+        if ($importedCount === 0) {
+            if ($skippedConflict > 0) {
+                return redirect()->back()->with('error', "Tidak ada baris yang dapat diimpor karena sudah memiliki transaksi atau alokasi periode berikutnya. Dilewati: {$skippedConflict}.");
+            }
+            return redirect()->back()->with('error', "Tidak ada bahan baru untuk diimpor. Duplikat saldo yang sudah tercatat: {$skippedDuplicate}.");
+        }
+
+        $this->discardOpeningImportFiles($warehouseId);
+
+        return redirect()->to('/warehouse/chemical-warehouses/' . $warehouseId . '/stock')->with(
+            'success',
+            "Import saldo awal selesai. Berhasil: {$importedCount}; bahan tidak ditemukan: {$skippedUnknown}; duplikat: {$skippedDuplicate}; baris tidak valid: {$skippedInvalid}; terhalang transaksi/alokasi: {$skippedConflict}."
+        );
+    }
+
+    public function discardOpeningBalanceImport(int $warehouseId)
+    {
+        $this->discardOpeningImportFiles($warehouseId);
+        if ($this->request->isAJAX()) {
+            session()->setFlashdata('info', 'File import saldo awal dibatalkan.');
+            return $this->jsonResponse([
+                'message'  => 'File import saldo awal dibatalkan.',
+                'redirect' => $this->openingImportStockUrl($warehouseId),
+            ]);
+        }
+
+        return redirect()->to('/warehouse/chemical-warehouses/' . $warehouseId . '/stock')
+            ->with('info', 'File import saldo awal dibatalkan.');
     }
 
     public function stockDatatable(int $warehouseId)
@@ -513,15 +1042,9 @@ class ChemicalWarehouses extends BaseController
             && ($movementPurpose === '' || mb_strlen($movementPurpose) > 100)) {
             return redirect()->to($redirect)->withInput()->with('error', 'Isi tujuan eksternal atau alasan adjustment (maksimal 100 karakter).');
         }
-        if (in_array($movementType, ['external_in', 'external_out'], true) && $reference === '') {
-            return redirect()->to($redirect)->withInput()->with('error', 'Referensi pihak luar atau dokumen wajib diisi untuk transaksi eksternal.');
-        }
         if (in_array($movementType, ['transfer_in', 'transfer_out'], true)
             && ($counterpartWarehouseId === false || $counterpartWarehouseId < 1 || $counterpartWarehouseId === $warehouseId)) {
             return redirect()->to($redirect)->withInput()->with('error', 'Pilih gudang lain sebagai pasangan transfer.');
-        }
-        if (in_array($movementType, ['allocate', 'release'], true) && $reference === '') {
-            return redirect()->to($redirect)->withInput()->with('error', 'Referensi resep atau dokumen wajib diisi untuk alokasi dan pengembaliannya.');
         }
         foreach ($items as $item) {
             if (! $this->chemicals->find((int) $item['chemical_id'])) {
@@ -1234,54 +1757,61 @@ class ChemicalWarehouses extends BaseController
         string $movementType,
         string $quantity,
         string $unit,
-        ?int $counterpartWarehouseId
+        ?int $counterpartWarehouseId,
+        string $reference
     ): void {
         $db = $this->warehouses->db;
-        $quantityMilli = $this->quantityInMilli($quantity);
-
-        // Apply stok di warehouse
-        $stockDelta = match ($movementType) {
-            'in', 'external_in', 'transfer_in', 'adjust_in', 'big_warehouse_in', 'release' => $quantityMilli,
-            'out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return' => -$quantityMilli,
-            'allocate' => 0,
-            default => 0,
-        };
-
-        if ($stockDelta !== 0) {
+        if (in_array($movementType, ['in', 'external_in', 'transfer_in', 'adjust_in', 'big_warehouse_in'], true)) {
             $db->query(
-                'UPDATE chemical_warehouse_period_stocks '
-                . 'SET quantity = quantity + ?, updated_at = NOW() '
-                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
-                [$stockDelta, $warehouseId, $periodId, $chemicalId]
+                'UPDATE chemical_warehouse_period_stocks SET quantity = quantity + ?, updated_at = NOW() '
+                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ? AND quantity + ? >= allocated_quantity',
+                [$quantity, $warehouseId, $periodId, $chemicalId, $unit, $quantity]
             );
+            $this->assertStockUpdated($db, 'Saldo stok bahan kimia tidak ditemukan, satuannya berubah, atau tidak dapat menampung alokasi.');
+        } elseif (in_array($movementType, ['out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return'], true)) {
+            $db->query(
+                'UPDATE chemical_warehouse_period_stocks SET quantity = quantity - ?, updated_at = NOW() '
+                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ? AND quantity - allocated_quantity >= ?',
+                [$quantity, $warehouseId, $periodId, $chemicalId, $unit, $quantity]
+            );
+            $this->assertStockUpdated($db, 'Available tidak mencukupi untuk menerapkan perubahan transaksi.');
         }
 
-        // Apply allocated quantity
         if ($movementType === 'allocate') {
             $db->query(
                 'UPDATE chemical_warehouse_period_stocks '
                 . 'SET allocated_quantity = allocated_quantity + ?, updated_at = NOW() '
-                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
-                [$quantityMilli, $warehouseId, $periodId, $chemicalId]
+                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ? AND quantity - allocated_quantity >= ?',
+                [$quantity, $warehouseId, $periodId, $chemicalId, $unit, $quantity]
             );
+            $this->assertStockUpdated($db, 'Available tidak mencukupi untuk menerapkan alokasi.');
+            $this->adjustAllocation($warehouseId, $periodId, $chemicalId, $reference, $quantity, $unit, true);
         } elseif ($movementType === 'release') {
             $db->query(
                 'UPDATE chemical_warehouse_period_stocks '
                 . 'SET allocated_quantity = allocated_quantity - ?, updated_at = NOW() '
-                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
-                [$quantityMilli, $warehouseId, $periodId, $chemicalId]
+                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ? AND allocated_quantity >= ?',
+                [$quantity, $warehouseId, $periodId, $chemicalId, $unit, $quantity]
             );
+            $this->assertStockUpdated($db, 'Jumlah allocated tidak mencukupi untuk menerapkan pengembalian.');
+            $this->adjustAllocation($warehouseId, $periodId, $chemicalId, $reference, $quantity, $unit, false);
         }
 
-        // Apply transfer di counterpart
         if ($counterpartWarehouseId !== null && in_array($movementType, ['transfer_in', 'transfer_out'], true)) {
-            $counterpartDelta = $movementType === 'transfer_in' ? -$quantityMilli : $quantityMilli;
-            $db->query(
-                'UPDATE chemical_warehouse_period_stocks '
-                . 'SET quantity = quantity + ?, updated_at = NOW() '
-                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
-                [$counterpartDelta, $counterpartWarehouseId, $periodId, $chemicalId]
-            );
+            if ($movementType === 'transfer_out') {
+                $db->query(
+                    'UPDATE chemical_warehouse_period_stocks SET quantity = quantity + ?, updated_at = NOW() '
+                    . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ? AND quantity + ? >= allocated_quantity',
+                    [$quantity, $counterpartWarehouseId, $periodId, $chemicalId, $unit, $quantity]
+                );
+            } else {
+                $db->query(
+                    'UPDATE chemical_warehouse_period_stocks SET quantity = quantity - ?, updated_at = NOW() '
+                    . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ? AND quantity - allocated_quantity >= ?',
+                    [$quantity, $counterpartWarehouseId, $periodId, $chemicalId, $unit, $quantity]
+                );
+            }
+            $this->assertStockUpdated($db, 'Saldo gudang pasangan tidak mencukupi untuk menerapkan transfer.');
         }
     }
 
@@ -1292,54 +1822,129 @@ class ChemicalWarehouses extends BaseController
         string $movementType,
         string $quantity,
         string $unit,
-        ?int $counterpartWarehouseId
+        ?int $counterpartWarehouseId,
+        string $reference,
+        bool $allowTemporaryInvalidStock = false
     ): void {
         $db = $this->warehouses->db;
-        $quantityMilli = $this->quantityInMilli($quantity);
-
-        // Reverse stok di warehouse asal
-        $stockDelta = match ($movementType) {
-            'in', 'external_in', 'transfer_in', 'adjust_in', 'big_warehouse_in', 'release' => -$quantityMilli,
-            'out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return' => $quantityMilli,
-            'allocate' => 0, // allocated quantity akan di-handle terpisah
-            default => 0,
-        };
-
-        if ($stockDelta !== 0) {
+        if (in_array($movementType, ['in', 'external_in', 'transfer_in', 'adjust_in', 'big_warehouse_in'], true)) {
+            $stockConstraint = $allowTemporaryInvalidStock
+                ? 'quantity >= ?'
+                : 'quantity - allocated_quantity >= ?';
             $db->query(
-                'UPDATE chemical_warehouse_period_stocks '
-                . 'SET quantity = quantity + ?, updated_at = NOW() '
-                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
-                [$stockDelta, $warehouseId, $periodId, $chemicalId]
+                'UPDATE chemical_warehouse_period_stocks SET quantity = quantity - ?, updated_at = NOW() '
+                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ? AND ' . $stockConstraint,
+                [$quantity, $warehouseId, $periodId, $chemicalId, $unit, $quantity]
             );
+            $this->assertStockUpdated($db, 'Transaksi tidak dapat dibatalkan karena stok tidak mencukupi atau sudah dialokasikan.');
+        } elseif (in_array($movementType, ['out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return'], true)) {
+            $db->query(
+                'UPDATE chemical_warehouse_period_stocks SET quantity = quantity + ?, updated_at = NOW() '
+                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ?',
+                [$quantity, $warehouseId, $periodId, $chemicalId, $unit]
+            );
+            $this->assertStockUpdated($db, 'Saldo stok bahan kimia tidak ditemukan atau satuannya berubah.');
         }
 
-        // Reverse allocated quantity untuk allocate/release
         if ($movementType === 'allocate') {
             $db->query(
                 'UPDATE chemical_warehouse_period_stocks '
                 . 'SET allocated_quantity = allocated_quantity - ?, updated_at = NOW() '
-                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
-                [$quantityMilli, $warehouseId, $periodId, $chemicalId]
+                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ? AND allocated_quantity >= ?',
+                [$quantity, $warehouseId, $periodId, $chemicalId, $unit, $quantity]
             );
+            $this->assertStockUpdated($db, 'Alokasi tidak dapat dibatalkan karena jumlah allocated sudah berubah.');
+            $this->adjustAllocation($warehouseId, $periodId, $chemicalId, $reference, $quantity, $unit, false);
         } elseif ($movementType === 'release') {
             $db->query(
                 'UPDATE chemical_warehouse_period_stocks '
                 . 'SET allocated_quantity = allocated_quantity + ?, updated_at = NOW() '
-                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
-                [$quantityMilli, $warehouseId, $periodId, $chemicalId]
+                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ? AND quantity - allocated_quantity >= ?',
+                [$quantity, $warehouseId, $periodId, $chemicalId, $unit, $quantity]
             );
+            $this->assertStockUpdated($db, 'Pengembalian allocated tidak dapat dibatalkan karena Available sudah digunakan.');
+            $this->adjustAllocation($warehouseId, $periodId, $chemicalId, $reference, $quantity, $unit, true);
         }
 
-        // Reverse transfer di counterpart warehouse
         if ($counterpartWarehouseId !== null && in_array($movementType, ['transfer_in', 'transfer_out'], true)) {
-            $counterpartDelta = $movementType === 'transfer_in' ? $quantityMilli : -$quantityMilli;
+            if ($movementType === 'transfer_out') {
+                $stockConstraint = $allowTemporaryInvalidStock
+                    ? 'quantity >= ?'
+                    : 'quantity - allocated_quantity >= ?';
+                $db->query(
+                    'UPDATE chemical_warehouse_period_stocks SET quantity = quantity - ?, updated_at = NOW() '
+                    . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ? AND ' . $stockConstraint,
+                    [$quantity, $counterpartWarehouseId, $periodId, $chemicalId, $unit, $quantity]
+                );
+            } else {
+                $db->query(
+                    'UPDATE chemical_warehouse_period_stocks SET quantity = quantity + ?, updated_at = NOW() '
+                    . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND unit = ?',
+                    [$quantity, $counterpartWarehouseId, $periodId, $chemicalId, $unit]
+                );
+            }
+            $this->assertStockUpdated($db, 'Transfer tidak dapat dibatalkan karena stok di gudang pasangan sudah digunakan.');
+        }
+    }
+
+    private function adjustAllocation(
+        int $warehouseId,
+        int $periodId,
+        int $chemicalId,
+        string $reference,
+        string $quantity,
+        string $unit,
+        bool $add
+    ): void {
+        $reference = trim($reference);
+
+        $db = $this->warehouses->db;
+        $allocation = $db->query(
+            'SELECT id, unit FROM chemical_warehouse_period_allocations '
+            . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND formulation_reference = ? FOR UPDATE',
+            [$warehouseId, $periodId, $chemicalId, $reference]
+        )->getRowArray();
+
+        if ($add) {
+            if ($allocation === null) {
+                $db->table('chemical_warehouse_period_allocations')->insert([
+                    'warehouse_id'          => $warehouseId,
+                    'period_id'             => $periodId,
+                    'chemical_id'           => $chemicalId,
+                    'formulation_reference' => $reference,
+                    'opening_quantity'      => 0,
+                    'quantity'              => $quantity,
+                    'unit'                  => $unit,
+                    'created_at'            => date('Y-m-d H:i:s'),
+                    'updated_at'            => date('Y-m-d H:i:s'),
+                ]);
+                $this->assertStockUpdated($db, 'Detail alokasi gagal disimpan.');
+                return;
+            }
+            if (strtoupper((string) $allocation['unit']) !== strtoupper($unit)) {
+                throw new DomainException('Satuan allocated harus sama dengan satuan stok bahan kimia.');
+            }
             $db->query(
-                'UPDATE chemical_warehouse_period_stocks '
-                . 'SET quantity = quantity + ?, updated_at = NOW() '
-                . 'WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
-                [$counterpartDelta, $counterpartWarehouseId, $periodId, $chemicalId]
+                'UPDATE chemical_warehouse_period_allocations SET quantity = quantity + ?, updated_at = NOW() WHERE id = ?',
+                [$quantity, (int) $allocation['id']]
             );
+        } else {
+            if ($allocation === null || strtoupper((string) $allocation['unit']) !== strtoupper($unit)) {
+                throw new DomainException('Detail alokasi tidak ditemukan atau satuannya berubah.');
+            }
+            $db->query(
+                'UPDATE chemical_warehouse_period_allocations SET quantity = quantity - ?, updated_at = NOW() WHERE id = ? AND quantity >= ?',
+                [$quantity, (int) $allocation['id'], $quantity]
+            );
+            $this->assertStockUpdated($db, 'Jumlah melebihi alokasi pada referensi ini.');
+        }
+        $this->assertStockUpdated($db, 'Detail alokasi gagal diperbarui.');
+    }
+
+    private function assertStockUpdated(\CodeIgniter\Database\BaseConnection $db, string $message): void
+    {
+        if ($db->affectedRows() !== 1) {
+            throw new DomainException($message);
         }
     }
 
@@ -1479,6 +2084,34 @@ class ChemicalWarehouses extends BaseController
         }
     }
 
+    private function getCounterpartTransferMovement(array $movement): ?array
+    {
+        if (! in_array($movement['movement_type'] ?? null, ['transfer_in', 'transfer_out'], true)
+            || empty($movement['movement_group_id'])
+            || empty($movement['counterpart_warehouse_id'])) {
+            return null;
+        }
+
+        $pairedType = $movement['movement_type'] === 'transfer_out' ? 'transfer_in' : 'transfer_out';
+        $pairedMovement = $this->warehouses->db->table('chemical_stock_movements')
+            ->where('movement_group_id', $movement['movement_group_id'])
+            ->where('warehouse_id', (int) $movement['counterpart_warehouse_id'])
+            ->where('counterpart_warehouse_id', (int) $movement['warehouse_id'])
+            ->where('period_id', (int) $movement['period_id'])
+            ->where('chemical_id', (int) $movement['chemical_id'])
+            ->where('movement_type', $pairedType)
+            ->get()
+            ->getRowArray();
+
+        if ($pairedMovement === null
+            || (string) $pairedMovement['quantity'] !== (string) $movement['quantity']
+            || strtoupper((string) $pairedMovement['unit']) !== strtoupper((string) $movement['unit'])) {
+            return null;
+        }
+
+        return $pairedMovement;
+    }
+
     public function getMovement(int $warehouseId, int $movementId)
     {
         $warehouse = $this->warehouses->find($warehouseId);
@@ -1532,8 +2165,45 @@ class ChemicalWarehouses extends BaseController
             return redirect()->back()->with('error', 'Transaksi tidak ditemukan atau tidak dapat diedit.');
         }
 
+        $validationData = $this->request->getPost();
+        $postedItems = $validationData['items'] ?? null;
+        if (is_array($postedItems) && $postedItems !== []) {
+            if (count($postedItems) !== 1) {
+                return redirect()->back()->with('error', 'Edit transaksi hanya menerima satu baris kimia.');
+            }
+            $postedItem = reset($postedItems);
+            if (! is_array($postedItem)) {
+                return redirect()->back()->with('error', 'Baris transaksi yang diedit tidak valid.');
+            }
+
+            $postedChemicalId = filter_var($postedItem['chemical_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($postedChemicalId !== false && $postedChemicalId !== (int) $oldMovement['chemical_id']) {
+                return redirect()->back()->with('error', 'Bahan kimia pada transaksi yang diedit tidak dapat diganti.');
+            }
+            if (isset($postedItem['unit']) && strtoupper(trim((string) $postedItem['unit'])) !== strtoupper((string) $oldMovement['unit'])) {
+                return redirect()->back()->with('error', 'Satuan transaksi yang diedit tidak dapat diganti.');
+            }
+
+            foreach (['quantity', 'usage_category', 'expired_date', 'batch_number'] as $field) {
+                if (isset($postedItem[$field]) && is_string($postedItem[$field])) {
+                    $validationData[$field] = trim($postedItem[$field]);
+                }
+            }
+        }
+
+        $quantity = (string) ($validationData['quantity'] ?? '');
+        if (str_contains($quantity, ',')) {
+            if (preg_match('/^(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,3}$/', $quantity) !== 1) {
+                return redirect()->back()->withInput()->with('error', 'Format jumlah tidak valid. Gunakan format angka yang benar.');
+            }
+            $quantity = str_replace(',', '.', str_replace('.', '', $quantity));
+        } elseif (preg_match('/^\d{1,3}(?:\.\d{3})+$/', $quantity) === 1) {
+            $quantity = str_replace('.', '', $quantity);
+        }
+        $validationData['quantity'] = $quantity;
+
         $rules = [
-            'quantity'   => 'required|regex_match[/^\d+(\.\d{1,3})?$/]',
+            'quantity'   => 'required|regex_match[/^\d+(\.\d{1,3})?$/]|greater_than[0]',
             'reference'  => 'permit_empty|max_length[100]',
             'note'       => 'permit_empty|max_length[2000]',
             'usage_category' => 'permit_empty|max_length[100]',
@@ -1541,57 +2211,76 @@ class ChemicalWarehouses extends BaseController
             'batch_number'   => 'permit_empty|max_length[100]',
         ];
 
-        if (! $this->validate($rules)) {
+        if (! $this->validateData($validationData, $rules)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $newQuantity = $this->postString('quantity');
-        $reference = trim($this->postString('reference'));
-        $note = trim($this->postString('note'));
-        $usageCategory = trim($this->postString('usage_category'));
-        $expiredDate = trim($this->postString('expired_date'));
-        $batchNumber = trim($this->postString('batch_number'));
+        $newQuantity = (string) $validationData['quantity'];
+        $reference = trim((string) ($validationData['reference'] ?? ''));
+        $note = trim((string) ($validationData['note'] ?? ''));
+        $usageCategory = trim((string) ($validationData['usage_category'] ?? ''));
+        $expiredDate = trim((string) ($validationData['expired_date'] ?? ''));
+        $batchNumber = trim((string) ($validationData['batch_number'] ?? ''));
 
-        $db->transStart();
+        $pairedMovement = $this->getCounterpartTransferMovement($oldMovement);
+        if (in_array($oldMovement['movement_type'], ['transfer_in', 'transfer_out'], true) && $pairedMovement === null) {
+            return redirect()->back()->with('error', 'Pasangan transaksi transfer tidak ditemukan; perubahan dibatalkan.');
+        }
 
-        // Reverse old movement
-        $this->reverseMovement(
-            $warehouseId,
-            (int) $oldMovement['chemical_id'],
-            (int) $context['selected']['id'],
-            (string) $oldMovement['movement_type'],
-            (string) $oldMovement['quantity'],
-            (string) $oldMovement['unit'],
-            isset($oldMovement['counterpart_warehouse_id']) ? (int) $oldMovement['counterpart_warehouse_id'] : null
-        );
+        try {
+            $db->transBegin();
+            $counterpartWarehouseId = isset($oldMovement['counterpart_warehouse_id'])
+                ? (int) $oldMovement['counterpart_warehouse_id']
+                : null;
 
-        // Apply new movement
-        $this->applyMovement(
-            $warehouseId,
-            (int) $oldMovement['chemical_id'],
-            (int) $context['selected']['id'],
-            (string) $oldMovement['movement_type'],
-            $newQuantity,
-            (string) $oldMovement['unit'],
-            isset($oldMovement['counterpart_warehouse_id']) ? (int) $oldMovement['counterpart_warehouse_id'] : null
-        );
+            $this->reverseMovement(
+                $warehouseId,
+                (int) $oldMovement['chemical_id'],
+                (int) $context['selected']['id'],
+                (string) $oldMovement['movement_type'],
+                (string) $oldMovement['quantity'],
+                (string) $oldMovement['unit'],
+                $counterpartWarehouseId,
+                (string) ($oldMovement['reference'] ?? ''),
+                true
+            );
+            $this->applyMovement(
+                $warehouseId,
+                (int) $oldMovement['chemical_id'],
+                (int) $context['selected']['id'],
+                (string) $oldMovement['movement_type'],
+                $newQuantity,
+                (string) $oldMovement['unit'],
+                $counterpartWarehouseId,
+                $reference
+            );
 
-        // Update record
-        $db->table('chemical_stock_movements')
-            ->where('id', $movementId)
-            ->update([
+            $updatedData = [
                 'quantity'       => $newQuantity,
                 'reference'      => $reference !== '' ? $reference : null,
                 'note'           => $note !== '' ? $note : null,
                 'usage_category' => $usageCategory !== '' ? $usageCategory : null,
                 'expired_date'   => $expiredDate !== '' ? $expiredDate : null,
                 'batch_number'   => $batchNumber !== '' ? $batchNumber : null,
-            ]);
+            ];
+            $db->table('chemical_stock_movements')->where('id', $movementId)->update($updatedData);
+            if ($pairedMovement !== null) {
+                $db->table('chemical_stock_movements')
+                    ->where('id', (int) $pairedMovement['id'])
+                    ->update($updatedData);
+            }
 
-        $db->transComplete();
-
-        if ($db->transStatus() === false) {
-            return redirect()->back()->with('error', 'Gagal mengubah transaksi.');
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Database menolak perubahan transaksi stok.');
+            }
+            $db->transCommit();
+        } catch (DomainException $exception) {
+            $db->transRollback();
+            return redirect()->back()->withInput()->with('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            $db->transRollback();
+            log_message('error', 'Chemical stock movement update failed: {message}', ['message' => $exception->getMessage()]);
+            return redirect()->back()->with('error', 'Gagal mengubah transaksi. Periksa stok dan coba kembali.');
         }
 
         return redirect()->back()->with('success', 'Transaksi berhasil diubah.');
@@ -1626,26 +2315,39 @@ class ChemicalWarehouses extends BaseController
             return redirect()->back()->with('error', 'Saldo awal tidak dapat dihapus melalui riwayat transaksi.');
         }
 
-        $db->transStart();
+        $pairedMovement = $this->getCounterpartTransferMovement($movement);
+        if (in_array($movement['movement_type'], ['transfer_in', 'transfer_out'], true) && $pairedMovement === null) {
+            return redirect()->back()->with('error', 'Pasangan transaksi transfer tidak ditemukan; penghapusan dibatalkan.');
+        }
 
-        // Reverse stock
-        $this->reverseMovement(
-            $warehouseId,
-            (int) $movement['chemical_id'],
-            (int) $context['selected']['id'],
-            (string) $movement['movement_type'],
-            (string) $movement['quantity'],
-            (string) $movement['unit'],
-            isset($movement['counterpart_warehouse_id']) ? (int) $movement['counterpart_warehouse_id'] : null
-        );
+        try {
+            $db->transBegin();
+            $this->reverseMovement(
+                $warehouseId,
+                (int) $movement['chemical_id'],
+                (int) $context['selected']['id'],
+                (string) $movement['movement_type'],
+                (string) $movement['quantity'],
+                (string) $movement['unit'],
+                isset($movement['counterpart_warehouse_id']) ? (int) $movement['counterpart_warehouse_id'] : null,
+                (string) ($movement['reference'] ?? '')
+            );
+            $db->table('chemical_stock_movements')->delete(['id' => $movementId]);
+            if ($pairedMovement !== null) {
+                $db->table('chemical_stock_movements')->delete(['id' => (int) $pairedMovement['id']]);
+            }
 
-        // Delete movement
-        $db->table('chemical_stock_movements')->delete(['id' => $movementId]);
-
-        $db->transComplete();
-
-        if ($db->transStatus() === false) {
-            return redirect()->back()->with('error', 'Gagal menghapus transaksi.');
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Database menolak penghapusan transaksi stok.');
+            }
+            $db->transCommit();
+        } catch (DomainException $exception) {
+            $db->transRollback();
+            return redirect()->back()->with('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            $db->transRollback();
+            log_message('error', 'Chemical stock movement deletion failed: {message}', ['message' => $exception->getMessage()]);
+            return redirect()->back()->with('error', 'Gagal menghapus transaksi. Periksa saldo stok dan coba kembali.');
         }
 
         return redirect()->back()->with('success', 'Transaksi berhasil dihapus.');
@@ -1733,6 +2435,736 @@ class ChemicalWarehouses extends BaseController
             'success' => true,
             'message' => 'Konfigurasi berhasil disimpan. Refresh halaman untuk melihat perubahan.',
         ]);
+    }
+
+    /**
+     * @return array{warehouse: array, period: array}
+     */
+    private function writableOpeningImportContext(int $warehouseId): array
+    {
+        $warehouse = $this->warehouses->find($warehouseId);
+        if (! $warehouse) {
+            throw new DomainException('Gudang kimia tidak ditemukan.');
+        }
+        if ($warehouse['status'] !== 'active') {
+            throw new DomainException('Import saldo awal tidak dapat dilakukan pada gudang nonaktif.');
+        }
+
+        $context = $this->periodContext->get();
+        if ($context['mode'] !== 'period' || $context['selected'] === null) {
+            throw new DomainException('Pilih satu periode akuntansi sebelum mengimpor saldo awal.');
+        }
+        $period = $context['selected'];
+        if ($period['status'] !== 'open') {
+            throw new DomainException('Import saldo awal hanya tersedia pada periode terbuka.');
+        }
+
+        $this->periodContext->requireWritablePeriod((string) $period['start_date']);
+        $this->ensurePeriodBalances($warehouseId, $period);
+        $periodWarehouse = $this->warehouses->db->table('chemical_warehouse_periods')
+            ->where('warehouse_id', $warehouseId)
+            ->where('period_id', (int) $period['id'])
+            ->get()
+            ->getRowArray();
+        if ($periodWarehouse === null || $periodWarehouse['source_period_id'] !== null) {
+            throw new DomainException('Saldo awal periode ini berasal otomatis dari saldo akhir periode sebelumnya dan tidak dapat diimpor.');
+        }
+
+        return ['warehouse' => $warehouse, 'period' => $period];
+    }
+
+    /**
+     * @param list<int>|null $chemicalIds
+     * @param list<int>|null $futureHeaderIds
+     * @return array<int, true>
+     */
+    private function openingImportBlockedChemicalIds(
+        int $warehouseId,
+        int $periodId,
+        ?array $chemicalIds = null,
+        ?array $futureHeaderIds = null
+    ): array {
+        if ($chemicalIds === []) {
+            return [];
+        }
+
+        $db = $this->warehouses->db;
+        if ($futureHeaderIds === null) {
+            $periods = (new AccountingPeriodModel())->orderBy('start_date', 'ASC')->findAll();
+            $selectedIndex = null;
+            foreach ($periods as $index => $period) {
+                if ((int) $period['id'] === $periodId) {
+                    $selectedIndex = $index;
+                    break;
+                }
+            }
+            $futurePeriodIds = $selectedIndex === null
+                ? []
+                : array_map(
+                    static fn(array $period): int => (int) $period['id'],
+                    array_slice($periods, $selectedIndex + 1)
+                );
+            $futureHeaderIds = $futurePeriodIds === []
+                ? []
+                : array_map(
+                    'intval',
+                    array_column(
+                        $db->table('chemical_warehouse_periods')
+                            ->select('period_id')
+                            ->where('warehouse_id', $warehouseId)
+                            ->whereIn('period_id', $futurePeriodIds)
+                            ->get()
+                            ->getResultArray(),
+                        'period_id'
+                    )
+                );
+        }
+
+        $blockedIds = [];
+        $currentMovementsQuery = $db->table('chemical_stock_movements')
+            ->select('chemical_id')
+            ->where('warehouse_id', $warehouseId)
+            ->where('period_id', $periodId)
+            ->whereNotIn('movement_type', ['opening', 'opening_allocate']);
+        if ($chemicalIds !== null) {
+            $currentMovementsQuery->whereIn('chemical_id', $chemicalIds);
+        }
+        foreach ($currentMovementsQuery->get()->getResultArray() as $movement) {
+            $blockedIds[(int) $movement['chemical_id']] = true;
+        }
+
+        if ($futureHeaderIds === []) {
+            return $blockedIds;
+        }
+
+        $futureMovementsQuery = $db->table('chemical_stock_movements')
+            ->select('chemical_id')
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('period_id', $futureHeaderIds)
+            ->whereNotIn('movement_type', ['opening', 'opening_allocate']);
+        $futureAllocationsQuery = $db->table('chemical_warehouse_period_stocks')
+            ->select('chemical_id')
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('period_id', $futureHeaderIds)
+            ->where('allocated_quantity >', 0);
+        if ($chemicalIds !== null) {
+            $futureMovementsQuery->whereIn('chemical_id', $chemicalIds);
+            $futureAllocationsQuery->whereIn('chemical_id', $chemicalIds);
+        }
+        foreach ($futureMovementsQuery->get()->getResultArray() as $movement) {
+            $blockedIds[(int) $movement['chemical_id']] = true;
+        }
+        foreach ($futureAllocationsQuery->get()->getResultArray() as $allocation) {
+            $blockedIds[(int) $allocation['chemical_id']] = true;
+        }
+
+        return $blockedIds;
+    }
+
+    private function openingImportSessionKey(int $warehouseId): string
+    {
+        return 'warehouse_chemical_opening_import_' . $warehouseId;
+    }
+
+    private function openingImportDirectory(int $warehouseId): string
+    {
+        return WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . 'chemical-opening-imports'
+            . DIRECTORY_SEPARATOR . $warehouseId;
+    }
+
+    private function openingImportState(int $warehouseId): array
+    {
+        $state = session()->get($this->openingImportSessionKey($warehouseId));
+        if (! is_array($state)) {
+            return [];
+        }
+        if (
+            ! isset($state['token'], $state['extension'], $state['sheets'])
+            || ! is_string($state['token']) || preg_match('/^[a-f0-9]{48}$/', $state['token']) !== 1
+            || ! is_string($state['extension']) || ! in_array($state['extension'], ['xls', 'xlsx', 'csv'], true)
+            || ! is_array($state['sheets'])
+        ) {
+            $this->discardOpeningImportFiles($warehouseId);
+            return [];
+        }
+        if (isset($state['preview_token']) && (! is_string($state['preview_token']) || preg_match('/^[a-f0-9]{48}$/', $state['preview_token']) !== 1)) {
+            $this->discardOpeningImportFiles($warehouseId);
+            return [];
+        }
+        if (isset($state['job_token']) && (! is_string($state['job_token']) || preg_match('/^[a-f0-9]{48}$/', $state['job_token']) !== 1)) {
+            $this->discardOpeningImportFiles($warehouseId);
+            return [];
+        }
+
+        return $state;
+    }
+
+    private function openingImportWorkbookPath(int $warehouseId, array $state): string
+    {
+        if (
+            ! isset($state['token'], $state['extension'])
+            || ! is_string($state['token']) || preg_match('/^[a-f0-9]{48}$/', $state['token']) !== 1
+            || ! is_string($state['extension']) || ! in_array($state['extension'], ['xls', 'xlsx', 'csv'], true)
+        ) {
+            return '';
+        }
+
+        return $this->openingImportDirectory($warehouseId) . DIRECTORY_SEPARATOR
+            . $state['token'] . '.' . $state['extension'];
+    }
+
+    private function openingImportPreviewPath(int $warehouseId, string $token): string
+    {
+        return $this->openingImportDirectory($warehouseId) . DIRECTORY_SEPARATOR . $token . '.json';
+    }
+
+    private function openingImportJobPath(int $warehouseId, string $token): string
+    {
+        return $this->openingImportDirectory($warehouseId) . DIRECTORY_SEPARATOR . $token . '.job.json';
+    }
+
+    private function openingImportUrl(int $warehouseId): string
+    {
+        return site_url('warehouse/chemical-warehouses/' . $warehouseId . '/opening-balances/import');
+    }
+
+    private function openingImportStockUrl(int $warehouseId): string
+    {
+        return site_url('warehouse/chemical-warehouses/' . $warehouseId . '/stock');
+    }
+
+    private function jsonResponse(array $data, int $statusCode = 200)
+    {
+        $data['csrfTokenName'] = csrf_token();
+        $data['csrfHash'] = csrf_hash();
+
+        return $this->response->setStatusCode($statusCode)->setJSON($data);
+    }
+
+    /**
+     * @return array{
+     *     byPartNo: array<string, int>,
+     *     byName: array<string, int|null>,
+     *     namesById: array<int, string>,
+     *     partsById: array<int, string>
+     * }
+     */
+    private function loadChemicalLookupMaps(): array
+    {
+        $byPartNo = [];
+        $byName = [];
+        $namesById = [];
+        $partsById = [];
+
+        foreach ($this->chemicals->select('id, part_no, trade_name')->orderBy('trade_name')->findAll() as $chemical) {
+            $chemicalId = (int) $chemical['id'];
+            $partNo = (string) $chemical['part_no'];
+            $tradeName = (string) $chemical['trade_name'];
+            $byPartNo[mb_strtoupper(trim($partNo))] = $chemicalId;
+            $namesById[$chemicalId] = $tradeName;
+            $partsById[$chemicalId] = $partNo;
+
+            $nameKey = mb_strtoupper(trim($tradeName));
+            if ($nameKey !== '') {
+                $byName[$nameKey] = array_key_exists($nameKey, $byName) ? null : $chemicalId;
+            }
+        }
+
+        return [
+            'byPartNo'  => $byPartNo,
+            'byName'    => $byName,
+            'namesById' => $namesById,
+            'partsById' => $partsById,
+        ];
+    }
+
+    /**
+     * @param list<list<mixed>> $rows
+     * @return array{
+     *     row_numbers: list<int>,
+     *     mapping: array<string, int>,
+     *     overrides: array<int, array<string, string>>,
+     *     start_row: int
+     * }
+     */
+    private function parseOpeningImportPayload(array $rows): array
+    {
+        $mappingInput = $this->request->getPost('mapping');
+        $mappingInput = is_array($mappingInput) ? $mappingInput : [];
+        $headerRow = filter_var($this->request->getPost('header_row'), FILTER_VALIDATE_INT);
+        $startRow = filter_var($this->request->getPost('start_row'), FILTER_VALIDATE_INT);
+        $selectedRowsJson = (string) $this->request->getPost('selected_rows');
+        $editsJson = (string) $this->request->getPost('edits');
+        if (strlen($selectedRowsJson) > 1024 * 1024 || strlen($editsJson) > 8 * 1024 * 1024) {
+            throw new \InvalidArgumentException('Pilihan atau perubahan preview melebihi batas ukuran yang diizinkan.');
+        }
+
+        $selectedRows = json_decode($selectedRowsJson, true);
+        $overrides = json_decode($editsJson === '' ? '{}' : $editsJson, true);
+        $columnCount = count($rows[0] ?? []);
+        if (
+            $headerRow === false || $startRow === false
+            || $headerRow < 0 || $headerRow >= $startRow
+            || $startRow < 1 || $startRow > count($rows)
+            || ! is_array($selectedRows) || ! array_is_list($selectedRows)
+            || ! is_array($overrides)
+        ) {
+            throw new \InvalidArgumentException('Konfigurasi baris atau pilihan preview tidak valid.');
+        }
+
+        $mapping = [];
+        $usedColumns = [];
+        foreach (self::OPENING_IMPORT_FIELDS as $field) {
+            $rawValue = $mappingInput[$field] ?? null;
+            $column = filter_var($rawValue, FILTER_VALIDATE_INT);
+            $isOptionalIdentity = in_array($field, ['part_no', 'chemical_name'], true);
+            if ($isOptionalIdentity && ($rawValue === '' || $rawValue === null || $column === -1)) {
+                $mapping[$field] = -1;
+                continue;
+            }
+            if ($column === false || $column < 0 || $column >= $columnCount) {
+                throw new \InvalidArgumentException('Pilih kolom yang valid untuk identitas kimia, jumlah, dan satuan.');
+            }
+            if (in_array($column, $usedColumns, true)) {
+                throw new \InvalidArgumentException('Pilih kolom berbeda yang valid untuk setiap field.');
+            }
+            $usedColumns[] = $column;
+            $mapping[$field] = $column;
+        }
+        if ($mapping['part_no'] < 0 && $mapping['chemical_name'] < 0) {
+            throw new \InvalidArgumentException('Pilih kolom Part No. atau Nama Kimia sebagai identitas bahan.');
+        }
+
+        if ($selectedRows === [] || count($selectedRows) > self::OPENING_IMPORT_MAX_ROWS) {
+            throw new \InvalidArgumentException('Pilih satu sampai ' . self::OPENING_IMPORT_MAX_ROWS . ' baris untuk diimpor.');
+        }
+
+        $selectedRowNumbers = [];
+        foreach ($selectedRows as $rowNumber) {
+            if (! is_int($rowNumber) || $rowNumber < $startRow || ! isset($rows[$rowNumber - 1])) {
+                throw new \InvalidArgumentException('Pilihan baris import tidak valid.');
+            }
+            $selectedRowNumbers[$rowNumber] = true;
+        }
+
+        $validatedOverrides = [];
+        foreach ($overrides as $rowNumber => $rowEdits) {
+            $rowNumber = filter_var((string) $rowNumber, FILTER_VALIDATE_INT);
+            if ($rowNumber === false || ! isset($selectedRowNumbers[$rowNumber]) || ! is_array($rowEdits) || count($rowEdits) > count(self::OPENING_IMPORT_FIELDS)) {
+                throw new \InvalidArgumentException('Perubahan preview tidak sesuai dengan baris yang dipilih.');
+            }
+            foreach ($rowEdits as $field => $value) {
+                if (
+                    ! in_array($field, self::OPENING_IMPORT_FIELDS, true)
+                    || $mapping[$field] < 0
+                    || ! is_string($value)
+                ) {
+                    throw new \InvalidArgumentException('Field perubahan preview tidak valid.');
+                }
+                $maxLength = match ($field) {
+                    'part_no'       => 50,
+                    'chemical_name' => 150,
+                    'quantity'      => 19,
+                    'unit'          => 20,
+                };
+                if (mb_strlen(trim($value)) > $maxLength) {
+                    throw new \InvalidArgumentException('Nilai perubahan preview terlalu panjang untuk field ' . $field . '.');
+                }
+                $validatedOverrides[$rowNumber][$field] = trim($value);
+            }
+        }
+
+        return [
+            'row_numbers' => array_map('intval', array_keys($selectedRowNumbers)),
+            'mapping'     => $mapping,
+            'overrides'   => $validatedOverrides,
+            'start_row'   => $startRow,
+        ];
+    }
+
+    private function isValidOpeningImportJob(mixed $job, int $periodId): bool
+    {
+        if (
+            ! is_array($job)
+            || ! isset(
+                $job['period_id'],
+                $job['row_numbers'],
+                $job['mapping'],
+                $job['overrides'],
+                $job['offset'],
+                $job['imported_count'],
+                $job['skipped_unknown'],
+                $job['skipped_duplicate'],
+                $job['skipped_invalid'],
+                $job['skipped_conflict']
+            )
+            || (int) $job['period_id'] !== $periodId
+            || ! is_array($job['row_numbers']) || ! array_is_list($job['row_numbers'])
+            || ! is_array($job['mapping']) || ! is_array($job['overrides'])
+            || ! is_int($job['offset'])
+            || ! is_int($job['imported_count'])
+            || ! is_int($job['skipped_unknown'])
+            || ! is_int($job['skipped_duplicate'])
+            || ! is_int($job['skipped_invalid'])
+            || ! is_int($job['skipped_conflict'])
+            || $job['offset'] < 0 || $job['offset'] > count($job['row_numbers'])
+        ) {
+            return false;
+        }
+
+        foreach (self::OPENING_IMPORT_FIELDS as $field) {
+            $minColumn = in_array($field, ['part_no', 'chemical_name'], true) ? -1 : 0;
+            if (! isset($job['mapping'][$field]) || ! is_int($job['mapping'][$field]) || $job['mapping'][$field] < $minColumn) {
+                return false;
+            }
+        }
+        if ($job['mapping']['part_no'] < 0 && $job['mapping']['chemical_name'] < 0) {
+            return false;
+        }
+        foreach ($job['row_numbers'] as $rowNumber) {
+            if (! is_int($rowNumber) || $rowNumber < 1 || $rowNumber > self::OPENING_IMPORT_MAX_ROWS + 1) {
+                return false;
+            }
+        }
+        foreach ($job['overrides'] as $rowNumber => $rowEdits) {
+            if (! is_numeric($rowNumber) || ! in_array((int) $rowNumber, $job['row_numbers'], true) || ! is_array($rowEdits)) {
+                return false;
+            }
+            foreach ($rowEdits as $field => $value) {
+                if (! in_array($field, self::OPENING_IMPORT_FIELDS, true) || $job['mapping'][$field] < 0 || ! is_string($value)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<list<mixed>> $rows
+     * @param list<int> $rowNumbers
+     * @param array<string, int> $mapping
+     * @param array<int|string, array<string, string>> $overrides
+     * @param array{byPartNo: array<string, int>, byName: array<string, int|null>} $chemicalMaps
+     * @return array{
+     *     records: list<array{row_number: int, chemical_id: int, quantity: string, unit: string}>,
+     *     skipped_unknown: int,
+     *     skipped_duplicate: int,
+     *     skipped_invalid: int
+     * }
+     */
+    private function prepareOpeningImportRecords(
+        array $rows,
+        array $rowNumbers,
+        array $mapping,
+        array $overrides,
+        array $chemicalMaps
+    ): array {
+        $records = [];
+        $seenChemicalIds = [];
+        $skippedUnknown = 0;
+        $skippedDuplicate = 0;
+        $skippedInvalid = 0;
+
+        foreach ($rowNumbers as $rowNumber) {
+            $row = $rows[$rowNumber - 1];
+            $partNo = $mapping['part_no'] < 0
+                ? ''
+                : mb_strtoupper(trim((string) ($row[$mapping['part_no']] ?? '')));
+            $chemicalName = $mapping['chemical_name'] < 0
+                ? ''
+                : mb_strtoupper(trim((string) ($row[$mapping['chemical_name']] ?? '')));
+            $quantity = trim((string) ($row[$mapping['quantity']] ?? ''));
+            $unit = mb_strtoupper(trim((string) ($row[$mapping['unit']] ?? '')));
+
+            foreach ($overrides[$rowNumber] ?? [] as $field => $value) {
+                if ($field === 'part_no') {
+                    $partNo = mb_strtoupper($value);
+                } elseif ($field === 'chemical_name') {
+                    $chemicalName = mb_strtoupper($value);
+                } elseif ($field === 'quantity') {
+                    $quantity = $value;
+                } else {
+                    $unit = mb_strtoupper($value);
+                }
+            }
+
+            if (
+                ($partNo === '' && $chemicalName === '')
+                || preg_match('/^\d{1,15}(?:[.,]\d{1,3})?$/', $quantity) !== 1
+                || mb_strlen($unit) < 1
+                || mb_strlen($unit) > 20
+            ) {
+                $skippedInvalid++;
+                continue;
+            }
+
+            $partNoChemicalId = $partNo === '' ? null : ($chemicalMaps['byPartNo'][$partNo] ?? null);
+            $nameChemicalId = $chemicalName === '' ? null : ($chemicalMaps['byName'][$chemicalName] ?? null);
+            if (
+                ($partNo !== '' && $partNoChemicalId === null)
+                || ($chemicalName !== '' && $nameChemicalId === null)
+                || ($partNoChemicalId !== null && $nameChemicalId !== null && $partNoChemicalId !== $nameChemicalId)
+            ) {
+                $skippedUnknown++;
+                continue;
+            }
+
+            $chemicalId = $partNoChemicalId ?? $nameChemicalId;
+            if (isset($seenChemicalIds[$chemicalId])) {
+                $skippedDuplicate++;
+                continue;
+            }
+
+            $seenChemicalIds[$chemicalId] = true;
+            $records[] = [
+                'row_number'  => $rowNumber,
+                'chemical_id' => $chemicalId,
+                'quantity'    => str_replace(',', '.', $quantity),
+                'unit'        => $unit,
+            ];
+        }
+
+        return [
+            'records'           => $records,
+            'skipped_unknown'   => $skippedUnknown,
+            'skipped_duplicate' => $skippedDuplicate,
+            'skipped_invalid'   => $skippedInvalid,
+        ];
+    }
+
+    /**
+     * @param list<array{row_number: int, chemical_id: int, quantity: string, unit: string}> $records
+     * @return array{imported_count: int, skipped_duplicate: int, skipped_conflict: int}
+     */
+    private function filterAndPersistOpeningImportRecords(int $warehouseId, array $period, array $records): array
+    {
+        if ($records === []) {
+            return ['imported_count' => 0, 'skipped_duplicate' => 0, 'skipped_conflict' => 0];
+        }
+
+        $db = $this->warehouses->db;
+        $periodId = (int) $period['id'];
+        $existingStockIds = array_fill_keys(array_map(
+            'intval',
+            array_column(
+                $db->table('chemical_warehouse_period_stocks')
+                    ->select('chemical_id')
+                    ->where('warehouse_id', $warehouseId)
+                    ->where('period_id', $periodId)
+                    ->get()
+                    ->getResultArray(),
+                'chemical_id'
+            )
+        ), true);
+
+        $skippedDuplicate = 0;
+        $records = array_values(array_filter($records, static function (array $record) use (&$existingStockIds, &$skippedDuplicate): bool {
+            $chemicalId = $record['chemical_id'];
+            if (isset($existingStockIds[$chemicalId])) {
+                $skippedDuplicate++;
+                return false;
+            }
+            $existingStockIds[$chemicalId] = true;
+            return true;
+        }));
+
+        if ($records === []) {
+            return ['imported_count' => 0, 'skipped_duplicate' => $skippedDuplicate, 'skipped_conflict' => 0];
+        }
+
+        $periods = (new AccountingPeriodModel())->orderBy('start_date', 'ASC')->findAll();
+        $selectedIndex = null;
+        foreach ($periods as $index => $candidatePeriod) {
+            if ((int) $candidatePeriod['id'] === $periodId) {
+                $selectedIndex = $index;
+                break;
+            }
+        }
+        $futurePeriods = $selectedIndex === null ? [] : array_slice($periods, $selectedIndex + 1);
+        $futurePeriodIds = array_map(static fn (array $futurePeriod): int => (int) $futurePeriod['id'], $futurePeriods);
+        $futureHeaders = $futurePeriodIds === [] ? [] : $db->table('chemical_warehouse_periods')
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('period_id', $futurePeriodIds)
+            ->get()
+            ->getResultArray();
+        $periodsById = [];
+        foreach ($periods as $candidatePeriod) {
+            $periodsById[(int) $candidatePeriod['id']] = $candidatePeriod;
+        }
+
+        $candidateIds = array_column($records, 'chemical_id');
+        $futureHeaderIds = array_map(static fn (array $header): int => (int) $header['period_id'], $futureHeaders);
+        $blockedIds = $this->openingImportBlockedChemicalIds(
+            $warehouseId,
+            $periodId,
+            $candidateIds,
+            $futureHeaderIds
+        );
+
+        $beforeBlockedCount = count($records);
+        $records = array_values(array_filter($records, static fn (array $record): bool => ! isset($blockedIds[$record['chemical_id']])));
+        $skippedConflict = $beforeBlockedCount - count($records);
+
+        if ($records === []) {
+            return ['imported_count' => 0, 'skipped_duplicate' => $skippedDuplicate, 'skipped_conflict' => $skippedConflict];
+        }
+
+        $transactionStarted = false;
+        try {
+            $db->transBegin();
+            $transactionStarted = true;
+            $now = date('Y-m-d H:i:s');
+            foreach ($records as $record) {
+                $chemicalId = (int) $record['chemical_id'];
+                $quantityMilli = $this->quantityInMilli((string) $record['quantity']);
+                $quantity = $this->quantityFromMilli($quantityMilli);
+                $unit = (string) $record['unit'];
+                $db->table('chemical_warehouse_period_stocks')->insert([
+                    'warehouse_id'               => $warehouseId,
+                    'period_id'                  => $periodId,
+                    'chemical_id'                => $chemicalId,
+                    'opening_quantity'           => $quantity,
+                    'opening_available_quantity' => $quantity,
+                    'opening_allocated_quantity' => '0.000',
+                    'quantity'                   => $quantity,
+                    'allocated_quantity'         => '0.000',
+                    'unit'                       => $unit,
+                    'created_at'                 => $now,
+                    'updated_at'                 => $now,
+                ]);
+                $this->upsertOpeningMovement(
+                    $warehouseId,
+                    $period,
+                    $chemicalId,
+                    $quantity,
+                    $unit,
+                    'Saldo awal periode ' . $period['name'] . ' (Available ' . $quantity . ' + Allocated 0.000)'
+                );
+
+                foreach ($futureHeaders as $futureHeader) {
+                    $futurePeriodId = (int) $futureHeader['period_id'];
+                    $futurePeriod = $periodsById[$futurePeriodId] ?? null;
+                    if ($futurePeriod === null) {
+                        continue;
+                    }
+                    $futureStock = $db->table('chemical_warehouse_period_stocks')
+                        ->where('warehouse_id', $warehouseId)
+                        ->where('period_id', $futurePeriodId)
+                        ->where('chemical_id', $chemicalId)
+                        ->get()
+                        ->getRowArray();
+                    $futureStockData = [
+                        'opening_quantity'           => $quantity,
+                        'opening_available_quantity' => $quantity,
+                        'opening_allocated_quantity' => '0.000',
+                        'quantity'                   => $quantity,
+                        'allocated_quantity'         => '0.000',
+                        'unit'                       => $unit,
+                        'updated_at'                 => $now,
+                    ];
+                    if ($futureStock === null) {
+                        $db->table('chemical_warehouse_period_stocks')->insert($futureStockData + [
+                            'warehouse_id' => $warehouseId,
+                            'period_id'    => $futurePeriodId,
+                            'chemical_id'  => $chemicalId,
+                            'created_at'   => $futurePeriod['start_date'] . ' 00:00:00',
+                        ]);
+                    } else {
+                        $db->table('chemical_warehouse_period_stocks')
+                            ->where('id', (int) $futureStock['id'])
+                            ->update($futureStockData);
+                    }
+                    $sourcePeriod = $periodsById[(int) $futureHeader['source_period_id']] ?? $period;
+                    $this->upsertOpeningMovement(
+                        $warehouseId,
+                        $futurePeriod,
+                        $chemicalId,
+                        $quantity,
+                        $unit,
+                        'Saldo awal dibawa dari periode ' . $sourcePeriod['name']
+                            . ' (Available ' . $quantity . ' + Allocated 0.000)'
+                    );
+                }
+            }
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Database menolak import saldo awal.');
+            }
+            $db->transCommit();
+        } catch (Throwable $exception) {
+            if ($transactionStarted) {
+                $db->transRollback();
+            }
+            throw $exception;
+        }
+
+        return [
+            'imported_count'    => count($records),
+            'skipped_duplicate' => $skippedDuplicate,
+            'skipped_conflict'  => $skippedConflict,
+        ];
+    }
+
+    private function discardOpeningImportJobState(int $warehouseId, array &$state): void
+    {
+        $jobToken = $state['job_token'] ?? null;
+        if (is_string($jobToken) && preg_match('/^[a-f0-9]{48}$/', $jobToken) === 1) {
+            $jobPath = $this->openingImportJobPath($warehouseId, $jobToken);
+            if (is_file($jobPath) && ! unlink($jobPath)) {
+                log_message('warning', 'Unable to remove staged chemical opening import job state.');
+            }
+        }
+        unset($state['job_token']);
+    }
+
+    private function loadOpeningImportRows(int $warehouseId, array $state): array
+    {
+        $token = $state['preview_token'] ?? null;
+        if (! is_string($token) || preg_match('/^[a-f0-9]{48}$/', $token) !== 1) {
+            return [];
+        }
+
+        $path = $this->openingImportPreviewPath($warehouseId, $token);
+        if (! is_file($path)) {
+            return [];
+        }
+        $content = file_get_contents($path);
+        if ($content === false) {
+            throw new \RuntimeException('Gagal membaca data preview import saldo awal.');
+        }
+        $rows = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($rows) || ! array_is_list($rows)) {
+            throw new \UnexpectedValueException('Data preview import saldo awal tidak valid.');
+        }
+        foreach ($rows as $row) {
+            if (! is_array($row) || ! array_is_list($row)) {
+                throw new \UnexpectedValueException('Data preview import berisi baris yang tidak valid.');
+            }
+        }
+
+        return $rows;
+    }
+
+    private function discardOpeningImportFiles(int $warehouseId): void
+    {
+        $key = $this->openingImportSessionKey($warehouseId);
+        $state = session()->get($key);
+        if (is_array($state)) {
+            $workbookPath = $this->openingImportWorkbookPath($warehouseId, $state);
+            if ($workbookPath !== '' && is_file($workbookPath) && ! unlink($workbookPath)) {
+                log_message('warning', 'Unable to remove staged chemical opening import workbook.');
+            }
+            $previewToken = $state['preview_token'] ?? null;
+            if (is_string($previewToken) && preg_match('/^[a-f0-9]{48}$/', $previewToken) === 1) {
+                $previewPath = $this->openingImportPreviewPath($warehouseId, $previewToken);
+                if (is_file($previewPath) && ! unlink($previewPath)) {
+                    log_message('warning', 'Unable to remove staged chemical opening import preview.');
+                }
+            }
+            $this->discardOpeningImportJobState($warehouseId, $state);
+        }
+        session()->remove($key);
     }
 
     private function validatedWarehouse(?int $id = null): ?array

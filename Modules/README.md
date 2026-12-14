@@ -90,6 +90,24 @@ berikutnya. Ringkasan total saldo ditampilkan dalam KG menggunakan faktor
 konversi global per satuan di menu Konfigurasi Converter KG; setiap satuan
 memakai faktor yang sama untuk semua bahan kimia. Satuan yang belum
 dikonfigurasi menggunakan faktor 1 KG per satuan.
+Saldo awal juga dapat diimpor dari tombol **Import Saldo Awal** pada halaman
+stok gudang. Wizard Falcon menerima XLS, XLSX, atau CSV hingga 5 MB, 5.000
+baris data, dan 40 kolom dengan progres unggah byte, validasi sheet dengan
+indikator proses, langkah pemetaan kolom dan preview (pencarian, pengurutan,
+paginasi termasuk pilihan Semua, pemilihan baris, edit nilai preview inline,
+serta hapus duplikat dari pilihan), serta langkah import bertahap per batch
+(100 baris) yang melaporkan progres server dan memvalidasi ulang nilai edit
+inline di server. Pengguna dapat mengatur baris header dan baris pertama data;
+kolom yang dikenali otomatis disarankan dari header.
+Pemetaan mencakup Part No. atau Nama Kimia, jumlah Available, dan satuan.
+Nama Kimia dicocokkan tepat tanpa membedakan kapitalisasi; nama yang digunakan
+oleh lebih dari satu bahan dianggap tidak dikenal. Jika Part No. dan Nama Kimia
+sama-sama dipetakan, keduanya harus merujuk bahan yang sama. Baris dengan bahan
+kimia yang tidak dikenal, data tidak valid, saldo yang sudah tercatat, atau
+konflik transaksi/alokasi dilewati; hasil import menampilkan jumlah tiap baris
+yang berhasil maupun dilewati. File kerja sementara disimpan di
+`writable/uploads/chemical-opening-imports/<warehouse_id>` dan dibersihkan
+setelah import selesai atau preview dibatalkan.
 Transfer antar gudang mencatat pengurangan dan penerimaan berpasangan dalam
 transaksi atomik. Transaksi eksternal membedakan penerimaan/pengeluaran pinjaman
 dan sample. Stok masuk dari gudang besar dan pengembaliannya dicatat sebagai
@@ -122,7 +140,9 @@ menjaga histori.
 Field angka dapat memakai komponen kalkulator bersama dengan atribut
 `data-calculator`; tombol pemicu opsional memakai
 `data-calculator-trigger="#id-input"`. Nilai ditampilkan dengan pemisah ribuan
-dan dua angka desimal, lalu dikirim ke server sebagai angka desimal standar.
+dan dua angka desimal. Secara default nilai dikirim sebagai angka desimal
+standar; field yang memakai `data-calculator-locale-format="true"` dikirim
+dengan format Indonesia agar pemisah ribuan tidak tertukar dengan desimal.
 
 ## Akuntansi
 

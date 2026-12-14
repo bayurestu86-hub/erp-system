@@ -316,7 +316,9 @@
       if (!input.value.trim()) { return; }
       var value = parseValue(input.value);
       if (value !== null) {
-        input.value = value.toFixed(getInputPrecision(input));
+        input.value = input.dataset.calculatorLocaleFormat === 'true'
+          ? formatNumber(value, getInputPrecision(input))
+          : value.toFixed(getInputPrecision(input));
       }
     });
   }, true);

@@ -36,7 +36,7 @@
 <div class="modal fade" id="chemicalWarehouseModal" tabindex="-1" aria-labelledby="chemicalWarehouseModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form id="chemicalWarehouseForm" action="<?= site_url('warehouse/chemical-warehouses/store') ?>" method="POST" data-full>
+            <form id="chemicalWarehouseForm" action="<?= site_url('warehouse/chemical-warehouses/store') ?>" method="POST">
                 <?= csrf_field() ?>
                 <div class="modal-header">
                     <h5 class="modal-title" id="chemicalWarehouseModalLabel">Tambah Gudang</h5>
@@ -118,7 +118,7 @@
                             + ' data-code="' + escapeHtml(row.code) + '" data-name="' + escapeHtml(row.name) + '"'
                             + ' data-location="' + escapeHtml(row.location) + '" data-description="' + escapeHtml(row.description) + '"'
                             + ' data-status="' + escapeHtml(row.status) + '"><span class="fas fa-edit"></span></button>'
-                            + '<form class="d-inline-flex m-0" action="<?= site_url('warehouse/chemical-warehouses/delete') ?>/' + id + '" method="POST" data-full'
+                            + '<form class="d-inline-flex m-0" action="<?= site_url('warehouse/chemical-warehouses/delete') ?>/' + id + '" method="POST"'
                             + ' onsubmit="return confirm(&quot;Hapus gudang kimia ini?&quot;)">'
                             + '<input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">'
                             + '<button class="btn btn-link btn-sm p-0 text-danger" type="submit" title="Hapus" aria-label="Hapus gudang">'

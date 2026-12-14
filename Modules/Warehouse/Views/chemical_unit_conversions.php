@@ -22,7 +22,7 @@
         <h6 class="mb-0">Tambah atau Ubah Konversi</h6>
     </div>
     <div class="card-body">
-        <form action="<?= site_url('warehouse/chemicals/conversions/store') ?>" method="POST" class="row g-3 align-items-end" data-full>
+        <form action="<?= site_url('warehouse/chemicals/conversions/store') ?>" method="POST" class="row g-3 align-items-end">
             <?= csrf_field() ?>
             <div class="col-md-4">
                 <label class="form-label" for="conversionUnit">Satuan</label>
@@ -57,7 +57,7 @@
                     <?php foreach ($conversions as $conversion): ?>
                         <tr>
                             <td>
-                                <form id="conversion-<?= (int) $conversion['id'] ?>" action="<?= site_url('warehouse/chemicals/conversions/update/' . $conversion['id']) ?>" method="POST" data-full>
+                                <form id="conversion-<?= (int) $conversion['id'] ?>" action="<?= site_url('warehouse/chemicals/conversions/update/' . $conversion['id']) ?>" method="POST">
                                     <?= csrf_field() ?>
                                     <input class="form-control form-control-sm text-uppercase" name="unit" value="<?= esc($conversion['unit'], 'attr') ?>" maxlength="20" required>
                                 </form>
@@ -68,7 +68,7 @@
                             <td class="text-end">
                                 <div class="d-inline-flex gap-2">
                                     <button class="btn btn-falcon-primary btn-sm" type="submit" form="conversion-<?= (int) $conversion['id'] ?>">Simpan</button>
-                                    <form action="<?= site_url('warehouse/chemicals/conversions/delete/' . $conversion['id']) ?>" method="POST" data-full onsubmit="return confirm('Hapus faktor konversi ini?')">
+                                    <form action="<?= site_url('warehouse/chemicals/conversions/delete/' . $conversion['id']) ?>" method="POST" onsubmit="return confirm('Hapus faktor konversi ini?')">
                                         <?= csrf_field() ?>
                                         <button class="btn btn-falcon-default btn-sm text-danger" type="submit" aria-label="Hapus konversi"><span class="fas fa-trash-alt"></span></button>
                                     </form>

@@ -40,7 +40,7 @@
 <div class="modal fade" id="periodModal" tabindex="-1" aria-labelledby="periodModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form id="periodForm" action="<?= site_url('accounting/periods/store') ?>" method="POST" data-full>
+            <form id="periodForm" action="<?= site_url('accounting/periods/store') ?>" method="POST">
                 <?= csrf_field() ?>
                 <div class="modal-header">
                     <h5 class="modal-title" id="periodModalLabel">Tambah Periode</h5>
