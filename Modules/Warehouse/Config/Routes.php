@@ -55,15 +55,29 @@ $routes->group('warehouse', [
         $routes->post('update/(:num)', 'Chemicals::update/$1');
         $routes->post('delete/(:num)', 'Chemicals::delete/$1');
     });
-    $routes->get('dyeing-formulations', 'FinishingFormulations::dyeing', ['filter' => 'auth:admin']);
+    $routes->group('dyeing-formulations', ['filter' => 'auth:admin'], static function ($routes) {
+        $routes->get('/', 'DyeingFormulations::index');
+        $routes->post('warehouse-settings', 'DyeingFormulations::warehouseSettings');
+    });
+    $routes->group('formulation-stocks', ['filter' => 'auth:admin'], static function ($routes) {
+        $routes->get('/', 'FinishingFormulationStocks::index');
+        $routes->post('stock/datatable', 'FinishingFormulationStocks::stockDatatable');
+        $routes->post('movements/datatable', 'FinishingFormulationStocks::movementDatatable');
+        $routes->post('movements/store', 'FinishingFormulationStocks::storeMovement');
+    });
     $routes->group('finishing-formulations', ['filter' => 'auth:admin'], static function ($routes) {
         $routes->get('/', 'FinishingFormulations::index');
         $routes->post('datatable', 'FinishingFormulations::datatable');
+        $routes->post('warehouse-settings', 'FinishingFormulations::warehouseSettings');
         $routes->get('create', 'FinishingFormulations::create');
+        $routes->get('create/(:num)', 'FinishingFormulations::create/$1');
+        $routes->get('part-nos', 'FinishingFormulations::partNos');
         $routes->post('store', 'FinishingFormulations::store');
         $routes->get('edit/(:num)', 'FinishingFormulations::edit/$1');
+        $routes->get('copy/(:num)', 'FinishingFormulations::copyAsNew/$1');
         $routes->post('update/(:num)', 'FinishingFormulations::update/$1');
         $routes->get('history/(:num)', 'FinishingFormulations::history/$1');
+        $routes->get('(:num)/items', 'FinishingFormulations::items/$1');
         $routes->get('(:num)/document/(:num)', 'FinishingFormulations::document/$1/$2');
     });
 });

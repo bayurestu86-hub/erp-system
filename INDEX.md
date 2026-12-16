@@ -1,19 +1,36 @@
-# ERP System - Folder Index
+# ERP System - Comprehensive Codebase Index
 
 **Project**: CodeIgniter 4 ERP System  
 **Location**: `C:\Users\Bayu\Videos\ERP WEB\erp-system`  
-**Type**: Full-stack Web Application (PHP Backend + Database)  
-**Last Updated**: 2026-12-10
+**Repository**: `bayurestu86-hub/erp-system`  
+**Type**: Full-stack Web Application (PHP Backend + MySQL Database)  
+**Framework**: CodeIgniter 4  
+**Last Indexed**: 2026-12-16
 
 ---
 
-## 📋 Quick Overview
+## 📋 Executive Summary
 
-This is a modular ERP (Enterprise Resource Planning) system built with CodeIgniter 4 framework. It includes:
-- **Core Modules**: User, Accounting, HRM, Inventory, Production, Warehouse, ChemicalMaster
-- **Features**: Authentication, User Management, Dashboard, Modular Architecture
-- **Database**: MySQL/MariaDB
-- **Frontend**: Bootstrap 5, DataTables
+A modular Enterprise Resource Planning (ERP) system built with CodeIgniter 4, featuring:
+
+| Metric | Count |
+|--------|-------|
+| **Total Files** | 8,497 |
+| **PHP Files** | 5,763 |
+| **Directories** | 1,312 |
+| **Modules** | 8 |
+| **Database Migrations** | 23 |
+| **Controllers** | 12 |
+| **Models** | 3+ |
+| **Views** | 35+ |
+
+**Core Modules**: User Management, Warehouse & Inventory, Chemical Master, Accounting, HRM, Production, Inventory, Accounting Periods
+
+**Tech Stack**: 
+- Backend: PHP 8.2+, CodeIgniter 4.7
+- Frontend: Bootstrap 5, DataTables, jQuery
+- Database: MySQL 5.7+ / MariaDB 10.2+
+- Dependencies: Composer (PHP), NPM (Node.js)
 
 ---
 
@@ -21,19 +38,215 @@ This is a modular ERP (Enterprise Resource Planning) system built with CodeIgnit
 
 ```
 erp-system/
-├── app/                          # Core application files
-├── Modules/                      # Modular features (8 modules)
-├── public/                       # Public web root
-├── vendor/                       # Composer dependencies
-├── writable/                     # Writable directory (logs, cache, uploads)
-├── tests/                        # Unit/feature tests
-├── build/                        # Build artifacts
-├── builds/                       # Additional build files
-├── composer.json                 # PHP dependencies
-├── package.json                  # Node.js dependencies
-├── .env                          # Environment configuration
-└── README.md                     # Documentation
+├── app/                              # Core application framework
+│   ├── Commands/                     # CLI commands
+│   ├── Config/                       # Application configuration
+│   │   ├── Boot/                     # Bootstrap config
+│   │   ├── Database.php              # Database settings
+│   │   ├── Routes.php                # Route definitions
+│   │   ├── Erp.php                   # Custom ERP config
+│   │   └── [40+ config files]        # Framework configs
+│   ├── Controllers/                  # Core controllers
+│   │   ├── Auth.php                  # Authentication (login/register)
+│   │   ├── Dashboard.php             # Dashboard overview
+│   │   ├── Home.php                  # Home page
+│   │   ├── Configuration.php         # System config
+│   │   └── BaseController.php        # Base class
+│   ├── Database/
+│   │   ├── Migrations/               # 4 core migrations
+│   │   │   ├── CreateUsersTable
+│   │   │   ├── CreateAccountingPeriodsTable
+│   │   │   ├── RenameChemicalCodeToPartNo
+│   │   │   └── AddUniqueNameToAccountingPeriods
+│   │   └── Seeds/
+│   │       └── AdminSeeder.php       # Default admin user
+│   ├── Filters/                      # Request filters
+│   ├── Helpers/                      # Helper functions
+│   ├── Libraries/                    # Custom libraries
+│   ├── Language/                     # Localization
+│   │   ├── en/                       # English translations
+│   │   └── id/                       # Indonesian translations
+│   ├── Models/
+│   │   └── UserModel.php             # User data model
+│   ├── ThirdParty/                   # Third-party libraries
+│   └── Views/                        # Template files (27 files)
+│       ├── layouts/                  # Main layout templates (9 files)
+│       ├── auth/                     # Auth pages (6 files)
+│       ├── dashboard/                # Dashboard (2 files)
+│       ├── user/                     # User management (3 files)
+│       └── errors/                   # Error pages (7 files)
+│
+├── Modules/                          # Modular features (8 modules, 23 migrations)
+│   ├── Accounting/                   # Accounting module
+│   │   ├── Config/
+│   │   ├── Controllers/
+│   │   │   └── AccountingPeriods.php
+│   │   ├── Models/
+│   │   │   └── AccountingPeriodModel.php
+│   │   └── Views/
+│   │
+│   ├── AccountingPeriods/            # Accounting periods module
+│   │   ├── Config/
+│   │   ├── Controllers/
+│   │   └── Views/
+│   │
+│   ├── ChemicalMaster/               # Chemical product master (4 migrations)
+│   │   ├── Config/
+│   │   ├── Controllers/
+│   │   ├── Database/
+│   │   │   └── Migrations/
+│   │   │       ├── CreateChemicalsTable
+│   │   │       ├── AddChemicalKgConversionFactor
+│   │   │       ├── CreateChemicalUnitConversions
+│   │   │       └── MakeChemicalUnitConversionsGlobal
+│   │   ├── Models/
+│   │   └── Views/
+│   │
+│   ├── Warehouse/                    # Warehouse & inventory (15 migrations, 12 views)
+│   │   ├── Config/
+│   │   ├── Controllers/ (5 controllers)
+│   │   │   ├── Chemicals.php
+│   │   │   ├── ChemicalWarehouses.php
+│   │   │   ├── FinishingFormulations.php
+│   │   │   ├── FinishingFormulationStocks.php
+│   │   │   └── Home.php
+│   │   ├── Database/
+│   │   │   └── Migrations/ (15 migrations)
+│   │   │       ├── CreateChemicalWarehouseTables
+│   │   │       ├── CreateChemicalWarehousePeriodBalances
+│   │   │       ├── AddPeriodForeignKeyToChemicalStockMovements
+│   │   │       ├── AddChemicalStockAllocationAndTransferFields
+│   │   │       ├── CreateChemicalWarehouseFormulationAllocations
+│   │   │       ├── ExpandChemicalMovementPurpose
+│   │   │       └── [9 more...]
+│   │   ├── Models/
+│   │   │   ├── ChemicalModel.php
+│   │   │   └── ChemicalWarehouseModel.php
+│   │   └── Views/ (12 files)
+│   │
+│   ├── User/                         # User management module
+│   │   ├── Config/
+│   │   ├── Controllers/
+│   │   │   └── User.php
+│   │   └── Views/ (4 files)
+│   │
+│   ├── HRM/                          # Human Resource Management
+│   │   ├── Config/
+│   │   ├── Controllers/
+│   │   │   └── Home.php
+│   │   ├── Database/
+│   │   │   └── Migrations/
+│   │   ├── Models/
+│   │   └── Views/ (1 file)
+│   │
+│   ├── Inventory/                    # Inventory management
+│   │   ├── Config/
+│   │   ├── Controllers/
+│   │   │   └── Home.php
+│   │   ├── Database/
+│   │   │   └── Migrations/
+│   │   └── Views/ (1 file)
+│   │
+│   └── Production/                   # Production & manufacturing
+│       ├── Config/
+│       ├── Controllers/
+│       │   └── Home.php
+│       ├── Database/
+│       │   └── Migrations/
+│       └── Views/ (1 file)
+│
+├── public/                           # Web root
+│   ├── index.php                     # Entry point
+│   ├── .htaccess                     # Apache rewrite rules
+│   ├── css/                          # Stylesheets (2 files)
+│   ├── js/                           # JavaScript (5 files)
+│   ├── images/                       # Images (4 PNG files)
+│   └── [static assets]
+│
+├── Template/                         # UI/UX Template resources
+│   ├── v3.26.0/                      # Template version
+│   ├── dashboard/                    # Dashboard templates
+│   ├── pages/                        # Page templates
+│   ├── components/                   # Component templates
+│   ├── forms/                        # Form templates
+│   ├── tables/                       # Table templates
+│   ├── charts/                       # Chart templates
+│   ├── vendors/                      # Vendor libraries
+│   └── [UI assets & documentation]
+│
+├── vendor/                           # Composer packages
+│   ├── codeigniter4/                 # CodeIgniter framework
+│   ├── phpoffice/                    # PHPSpreadsheet
+│   └── [other dependencies]
+│
+├── node_modules/                     # NPM packages
+│   ├── datatables.net-fixedheader/
+│   ├── datatables.net-fixedheader-bs5/
+│   ├── jquery/
+│   └── [other packages]
+│
+├── writable/                         # Application-writable directory
+│   ├── cache/                        # Cache files
+│   ├── logs/                         # Application logs
+│   ├── session/                      # Session files
+│   └── uploads/                      # User uploads
+│
+├── tests/                            # Unit & feature tests
+│   ├── _support/                     # Test utilities
+│   └── [test files]
+│
+├── build/                            # Build artifacts
+├── builds/                           # Build files
+├── .env                              # Environment configuration
+├── .gitignore                        # Git ignore rules
+├── composer.json                     # PHP dependencies
+├── composer.lock                     # Locked dependency versions
+├── package.json                      # NPM dependencies
+├── package-lock.json                 # Locked NPM versions
+├── phpunit.dist.xml                  # PHPUnit configuration
+├── spark                             # CodeIgniter CLI tool
+├── preload.php                       # PHP preload file
+├── DATABASE_SETUP.SQL                # Database initialization
+├── ERP_SYSTEM.SQL                    # Complete database dump
+│
+└── Documentation/
+    ├── README.md                     # Main documentation
+    ├── INDEX.md                      # This file
+    ├── CHEMICAL_MASTER_ENHANCEMENT_PLAN.md
+    ├── CHEMICAL_WAREHOUSE_CONFIG_ENHANCEMENT.md
+    └── CHEMICAL_TRANSACTION_CATEGORY_EXPIRY_ENHANCEMENT.md
 ```
+
+---
+
+## 🔄 Core Application Architecture
+
+### Framework Components
+- **Framework**: CodeIgniter 4.7+
+- **PHP Version**: 8.2+
+- **MVC Pattern**: Model-View-Controller
+- **Modular Structure**: Application + 8 separate modules
+- **Configuration**: 40+ config files for framework customization
+
+### Configuration Overview (`app/Config/`)
+
+**Key Configuration Files**:
+- `Database.php` - Database connection settings
+- `Routes.php` - Application routing definitions
+- `Erp.php` - Custom ERP configuration
+- `App.php` - Application settings
+- `Session.php` - Session management
+- `Security.php` - Security settings
+- `Validation.php` - Validation rules
+- `Services.php` - Service definitions
+- `AuthFilter.php` - Authentication filters
+
+**Security Features**:
+- CSRF Protection (enabled by default)
+- Password hashing with Bcrypt
+- Session management via file storage
+- Request filtering system
+- Content Security Policy support
 
 ---
 

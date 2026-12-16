@@ -23,14 +23,24 @@
                 <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/chemical-warehouses') ?>">Gudang Kimia</a>
             </div>
         </div>
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-body">
-                    <span class="fas fa-layer-group text-primary fs-4 mb-2"></span>
-                    <h6>Formulasi Finishing</h6>
-                    <p class="fs-10 text-600">Kelola formula, metode aplikasi, komposisi kimia, dokumen, dan riwayat versi finishing.</p>
-                    <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/finishing-formulations') ?>">Master Finishing</a>
-                </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <span class="fas fa-layer-group text-primary fs-4 mb-2"></span>
+                <h6>Formulasi Finishing</h6>
+                <p class="fs-10 text-600">Kelola formula, metode aplikasi, komposisi kimia, dokumen, dan riwayat versi finishing.</p>
+                <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/finishing-formulations') ?>">Master Finishing</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <span class="fas fa-boxes text-primary fs-4 mb-2"></span>
+                <h6>Stok Formulasi</h6>
+                <p class="fs-10 text-600">Pantau stok formulasi jadi per gudang dan versi, serta catat penerimaan, pengeluaran, saldo awal, dan adjustment.</p>
+                <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/formulation-stocks') ?>">Stok Formulasi</a>
             </div>
         </div>
     </div>

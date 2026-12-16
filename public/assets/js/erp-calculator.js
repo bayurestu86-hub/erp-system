@@ -46,8 +46,17 @@
   function formatInput(input) {
     var value = parseValue(input.value);
     if (value !== null) {
-      input.value = formatNumber(value, getInputPrecision(input));
+      var precision = getInputPrecision(input);
+      input.value = input.dataset.calculatorLocaleFormat === 'true'
+        ? formatNumber(value, precision)
+        : input.dataset.calculatorTrimTrailingZeros === 'true'
+          ? formatDecimal(value, precision)
+          : value.toFixed(precision);
     }
+  }
+
+  function formatDecimal(value, precision) {
+    return value.toFixed(precision).replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1');
   }
 
   function updateDisplay() {
@@ -318,7 +327,9 @@
       if (value !== null) {
         input.value = input.dataset.calculatorLocaleFormat === 'true'
           ? formatNumber(value, getInputPrecision(input))
-          : value.toFixed(getInputPrecision(input));
+          : input.dataset.calculatorTrimTrailingZeros === 'true'
+            ? formatDecimal(value, getInputPrecision(input))
+            : value.toFixed(getInputPrecision(input));
       }
     });
   }, true);

@@ -145,17 +145,29 @@ standar; field yang memakai `data-calculator-locale-format="true"` dikirim
 dengan format Indonesia agar pemisah ribuan tidak tertukar dengan desimal.
 
 Master formulasi finishing tersedia di `/warehouse/finishing-formulations` dan
-terpisah dari formulasi dyeing. Formula memiliki Part No unik, Group Name yang
-dapat dipakai ulang, Process Name, Segment, Version manual, Last Used, status,
-Tag, komposisi bahan kimia beserta dosis/satuannya, dan dokumen PDF/gambar
-hingga 10 MB. Group Name, Process Name, Segment, dan Tag memakai pilihan
-Select2 yang dapat menerima nilai baru. Process Name juga menyediakan pilihan
-metode lama seperti Coating, Dipping, SG, SRT, RF, dan Spray. Tabel dapat
-menampilkan semua versi atau versi aktif yang dikelompokkan berdasarkan Group
-Name. Setiap edit menyimpan snapshot versi sebelumnya beserta resep dan
-dokumennya; Last Used akan terisi ketika integrasi pemakaian tersedia.
+terpisah dari formulasi dyeing. Header menyimpan Group Name, Process Name,
+Segment, dan Note. Detail menyimpan Part No, status, tag, dokumen, Last Used,
+nomor versi, dan resep bahan kimia beserta dosis/satuannya. Part No unik dan
+Group Name dapat digunakan ulang. Setiap detail baru otomatis dimulai dari
+versi 1; penyuntingan membuat baris versi baru tanpa menimpa versi sebelumnya,
+dan resep selalu terhubung ke versi detailnya. Group Name, Process Name,
+Segment, dan Tag memakai pilihan Select2 yang dapat menerima nilai baru.
+Process Name juga menyediakan metode lama seperti Coating, Dipping, SG, SRT,
+RF, dan Spray. Tabel memiliki tampilan terpisah untuk data header dan seluruh
+versi detail; header menampilkan Part No aktif secara utuh, sedangkan badge
+Segment dan Tag membedakan nilai pada tabel versi. Detail bahan dan total dosis
+per satuan tersedia melalui modal. Last Used akan terisi ketika integrasi
+pemakaian tersedia.
 Pengelolaan ini adalah master mandiri, belum terintegrasi dengan transaksi
 produksi atau stok.
+Tabel aktif menggunakan `finishing_formulation_headers`,
+`finishing_formulation_details`, dan `finishing_formulation_items`.
+Stok formulasi jadi tersedia terpisah di `/warehouse/formulation-stocks`.
+Saldo disimpan per gudang kimia, periode akuntansi, dan versi detail formulasi
+yang tepat, dengan satuan tetap KG. Penerimaan hasil formulasi tidak mengurangi
+stok bahan kimia; pengeluaran, saldo awal, dan adjustment dicatat sebagai
+pergerakan stok tersendiri. Saldo penutupan periode dibawa sebagai saldo awal
+periode berikutnya.
 
 ## Akuntansi
 

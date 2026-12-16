@@ -13,7 +13,13 @@ return [
     'enabled' => true,
     'children' => [
         ['title' => 'Ringkasan', 'url' => 'warehouse'],
-        ['title' => 'Gudang Kimia', 'url' => 'warehouse/chemical-warehouses'],
+        [
+            'title' => 'Stok & Gudang',
+            'children' => [
+                ['title' => 'Stok Kimia', 'url' => 'warehouse/chemical-warehouses'],
+                ['title' => 'Stok Formulasi', 'url' => 'warehouse/formulation-stocks'],
+            ],
+        ],
         ['title' => 'Master Kimia', 'url' => 'warehouse/chemicals'],
         [
             'title' => 'Master Formulasi',

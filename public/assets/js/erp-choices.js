@@ -91,9 +91,9 @@
     wrapper.classList.add('is-invalid');
     select.setAttribute('aria-invalid', 'true');
     select.setAttribute('aria-describedby', select.id + '-validation-feedback');
-    feedback.textContent = select.multiple
+    feedback.textContent = select.dataset.requiredMessage || (select.multiple
       ? 'Pilih atau tambahkan setidaknya satu nilai.'
-      : 'Pilih atau masukkan nilai.';
+      : 'Pilih atau masukkan nilai.');
     feedback.classList.add('show');
   }
 
