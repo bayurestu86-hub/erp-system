@@ -4,6 +4,9 @@
  * Manifest modul Warehouse. Dibaca oleh App\Libraries\ModuleManager
  * untuk menyusun sidebar & dashboard. Hapus 'url' dan isi 'children'
  * bila modul punya beberapa halaman.
+ *
+ * Opsi item menu (opsional): 'match' / 'except' berisi pola glob path,
+ * untuk kasus ketika dua menu berbagi awalan URL yang sama.
  */
 return [
     'title'   => 'Gudang',
@@ -12,14 +15,16 @@ return [
     'order'   => 40,
     'enabled' => true,
     'children' => [
-        ['title' => 'Ringkasan', 'url' => 'warehouse'],
+        ['title' => 'Ringkasan', 'url' => 'warehouse', 'except' => ['warehouse/*']],
         [
-            'title' => 'Stok & Gudang',
+            'title' => 'Stok',
             'children' => [
-                ['title' => 'Stok Kimia', 'url' => 'warehouse/chemical-warehouses'],
+                // Landing -> redirect ke stok gudang kimia aktif; halaman stok ada di chemical-warehouses/{id}/stock
+                ['title' => 'Stok Kimia', 'url' => 'warehouse/chemical-stocks', 'match' => ['warehouse/chemical-warehouses/*']],
                 ['title' => 'Stok Formulasi', 'url' => 'warehouse/formulation-stocks'],
             ],
         ],
+        ['title' => 'Master Gudang', 'url' => 'warehouse/chemical-warehouses', 'except' => ['warehouse/chemical-warehouses/*']],
         ['title' => 'Master Kimia', 'url' => 'warehouse/chemicals'],
         [
             'title' => 'Master Formulasi',

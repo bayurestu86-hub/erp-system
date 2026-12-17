@@ -68,7 +68,7 @@
                             <td class="text-end">
                                 <div class="d-inline-flex gap-2">
                                     <button class="btn btn-falcon-primary btn-sm" type="submit" form="conversion-<?= (int) $conversion['id'] ?>">Simpan</button>
-                                    <form action="<?= site_url('warehouse/chemicals/conversions/delete/' . $conversion['id']) ?>" method="POST" onsubmit="return confirm('Hapus faktor konversi ini?')">
+                                    <form action="<?= site_url('warehouse/chemicals/conversions/delete/' . $conversion['id']) ?>" method="POST" data-confirm="Hapus faktor konversi ini?" data-confirm-ok="Hapus">
                                         <?= csrf_field() ?>
                                         <button class="btn btn-falcon-default btn-sm text-danger" type="submit" aria-label="Hapus konversi"><span class="fas fa-trash-alt"></span></button>
                                     </form>

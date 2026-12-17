@@ -65,12 +65,27 @@
   }
   function samePage(a, b) { return a.pathname === b.pathname && a.search === b.search; }
 
+  // Pola glob ('*' = sembarang karakter) dari atribut JSON, mis. data-nav-match.
+  function globMatch(a, attr, rel) {
+    var raw = a.getAttribute(attr);
+    if (!raw) { return false; }
+    try {
+      return JSON.parse(raw).some(function (p) {
+        var re = new RegExp('^' + p.replace(/^\/+|\/+$/g, '').replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+        return re.test(rel);
+      });
+    } catch (e) { return false; }
+  }
+
   function setActive(url) {
     var rel = relPath(new URL(url, location.href));
     var best = null, bestLen = -1;
     document.querySelectorAll('#erp-sidebar a.nav-link[data-nav-url]').forEach(function (a) {
       a.classList.remove('active');
       var u = a.getAttribute('data-nav-url');
+      if (globMatch(a, 'data-nav-except', rel)) { return; }
+      // 'match' menang atas prefix URL (skor di atas panjang URL mana pun)
+      if (globMatch(a, 'data-nav-match', rel)) { if (bestLen < 1e6) { best = a; bestLen = 1e6; } return; }
       if (u && (rel === u || rel.indexOf(u + '/') === 0) && u.length > bestLen) { best = a; bestLen = u.length; }
     });
     if (best) {

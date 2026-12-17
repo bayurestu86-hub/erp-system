@@ -34,8 +34,31 @@ class ChemicalWarehouses extends BaseController
     public function index()
     {
         return $this->render('Modules\Warehouse\Views\chemical_warehouses', [
-            'title' => 'Gudang Kimia',
+            'title' => 'Master Gudang',
         ]);
+    }
+
+    /**
+     * Menu Stok > Stok Kimia: arahkan ke halaman stok gudang aktif pertama
+     * (atau ?warehouse_id=). Halaman stok sendiri per gudang.
+     */
+    public function stockIndex()
+    {
+        $requestedId = filter_var($this->request->getGet('warehouse_id'), FILTER_VALIDATE_INT);
+        $warehouse   = null;
+
+        if ($requestedId !== false && $requestedId > 0) {
+            $warehouse = $this->warehouses->find($requestedId);
+        }
+        $warehouse ??= $this->warehouses->where('status', 'active')->orderBy('name', 'ASC')->first();
+        $warehouse ??= $this->warehouses->orderBy('name', 'ASC')->first();
+
+        if ($warehouse === null) {
+            return redirect()->to('/warehouse/chemical-warehouses')
+                ->with('error', 'Belum ada gudang. Tambahkan gudang terlebih dahulu.');
+        }
+
+        return redirect()->to('/warehouse/chemical-warehouses/' . (int) $warehouse['id'] . '/stock');
     }
 
     public function datatable()
@@ -252,6 +275,7 @@ class ChemicalWarehouses extends BaseController
         return $this->render('Modules\Warehouse\Views\chemical_warehouse_stock', [
             'title'           => 'Stok Gudang Kimia',
             'warehouse'       => $warehouse,
+            'warehouses'      => $this->warehouses->select('id, code, name, status')->orderBy('name', 'ASC')->findAll(),
             'chemicals'       => $this->chemicals->select('id, part_no, trade_name, usage_tags')->orderBy('trade_name')->findAll(),
             'transactionChemicals' => $transactionChemicals,
             'otherWarehouses' => $this->warehouses->where('status', 'active')->where('id !=', $warehouseId)->orderBy('name')->findAll(),

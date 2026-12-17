@@ -101,7 +101,7 @@ $(function () {
                     <div class="d-inline-flex flex-nowrap align-items-center gap-2" role="group" aria-label="Aksi pengguna">
                         <a href="<?= base_url('user/edit/') ?>${row.id}" class="btn btn-falcon-default btn-sm" aria-label="Ubah pengguna"><span class="fas fa-edit"></span></a>
                         <form action="<?= base_url('user/delete/') ?>${row.id}" method="post" class="m-0"
-                              onsubmit="return confirm('Yakin ingin menghapus pengguna ini?')">
+                              data-confirm="Yakin ingin menghapus pengguna ini?" data-confirm-ok="Hapus">
                             <input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">
                             <button type="submit" class="btn btn-falcon-default btn-sm text-danger" aria-label="Hapus pengguna">
                                 <span class="fas fa-trash-alt"></span>

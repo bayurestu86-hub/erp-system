@@ -4,8 +4,8 @@
 <div class="card mb-3">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Gudang Kimia</h5>
-            <p class="fs-10 mb-0">Kelola lokasi penyimpanan dan saldo bahan kimia.</p>
+            <h5 class="mb-0">Master Gudang</h5>
+            <p class="fs-10 mb-0">Kelola lokasi penyimpanan bahan kimia. Buka stok tiap gudang lewat tombol di kolom Aksi.</p>
         </div>
         <button class="btn btn-falcon-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#chemicalWarehouseModal" data-mode="create">
             <span class="fas fa-plus me-1"></span>Tambah Gudang
@@ -119,7 +119,7 @@
                             + ' data-location="' + escapeHtml(row.location) + '" data-description="' + escapeHtml(row.description) + '"'
                             + ' data-status="' + escapeHtml(row.status) + '"><span class="fas fa-edit"></span></button>'
                             + '<form class="d-inline-flex m-0" action="<?= site_url('warehouse/chemical-warehouses/delete') ?>/' + id + '" method="POST"'
-                            + ' onsubmit="return confirm(&quot;Hapus gudang kimia ini?&quot;)">'
+                            + ' data-confirm="' + escapeHtml('Hapus gudang ' + (row.name || '') + '?') + '" data-confirm-ok="Hapus">'
                             + '<input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">'
                             + '<button class="btn btn-falcon-default btn-sm text-danger" type="submit" aria-label="Hapus gudang">'
                             + '<span class="fas fa-trash-alt"></span></button></form></div>';

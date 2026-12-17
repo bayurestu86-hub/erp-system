@@ -22,6 +22,7 @@ $pageTitle = ! empty($title) ? $title . ' - ' . $erp->appName : $erp->appName;
 <!-- Falcon config -->
 <script src="<?= base_url('falcon/assets/js/config.js') ?>"></script>
 <script src="<?= base_url('assets/js/erp-toast.js') ?>"></script>
+<script src="<?= base_url('assets/js/erp-confirm.js') ?>"></script>
 <script>
     // Layout aplikasi ini: Fluid + sidebar Vibrant (dirender dari server).
     // Sinkronkan ke localStorage agar JS Falcon tidak memakai nilai lama.

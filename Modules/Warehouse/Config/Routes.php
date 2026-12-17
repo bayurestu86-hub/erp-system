@@ -11,6 +11,7 @@ $routes->group('warehouse', [
     'filter'    => 'auth',
 ], static function ($routes) {
     $routes->get('/', 'Home::index');
+    $routes->get('chemical-stocks', 'ChemicalWarehouses::stockIndex', ['filter' => 'auth:admin']);
     $routes->group('chemical-warehouses', ['filter' => 'auth:admin'], static function ($routes) {
         $routes->get('/', 'ChemicalWarehouses::index');
         $routes->post('datatable', 'ChemicalWarehouses::datatable');
@@ -64,11 +65,12 @@ $routes->group('warehouse', [
         $routes->post('stock/datatable', 'FinishingFormulationStocks::stockDatatable');
         $routes->post('movements/datatable', 'FinishingFormulationStocks::movementDatatable');
         $routes->post('movements/store', 'FinishingFormulationStocks::storeMovement');
+        $routes->post('opening-balances/store', 'FinishingFormulationStocks::storeOpeningBalance');
     });
     $routes->group('finishing-formulations', ['filter' => 'auth:admin'], static function ($routes) {
         $routes->get('/', 'FinishingFormulations::index');
+        $routes->match(['get', 'post'], 'warehouse-settings', 'FinishingFormulations::warehouseSettings');
         $routes->post('datatable', 'FinishingFormulations::datatable');
-        $routes->post('warehouse-settings', 'FinishingFormulations::warehouseSettings');
         $routes->get('create', 'FinishingFormulations::create');
         $routes->get('create/(:num)', 'FinishingFormulations::create/$1');
         $routes->get('part-nos', 'FinishingFormulations::partNos');
@@ -82,4 +84,4 @@ $routes->group('warehouse', [
     });
 });
 
-$routes->get('chemical-master', static fn () => redirect()->to('/warehouse/chemicals'), ['filter' => 'auth:admin']);
+$routes->get('chemical-master', static fn() => redirect()->to('/warehouse/chemicals'), ['filter' => 'auth:admin']);

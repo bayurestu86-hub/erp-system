@@ -26,8 +26,7 @@ class FinishingFormulations extends BaseController
     {
         $db = db_connect();
         $warehouses = $db->table('chemical_warehouses')
-            ->select('id, code, name')
-            ->where('status', 'active')
+            ->select('id, code, name, status')
             ->orderBy('name', 'ASC')
             ->get()
             ->getResultArray();
@@ -55,7 +54,7 @@ class FinishingFormulations extends BaseController
 
             $warehouseId = $this->request->getPost('warehouse_id');
             $warehouseIds = [];
-            
+
             if ($warehouseId !== null && $warehouseId !== '') {
                 $warehouseId = (int) $warehouseId;
                 if ($warehouseId > 0) {
@@ -79,7 +78,7 @@ class FinishingFormulations extends BaseController
                 ->with('success', 'Pengaturan visibilitas gudang berhasil diperbarui.');
         } catch (\Exception $e) {
             log_message('error', '[FinishingFormulations::warehouseSettings] ' . $e->getMessage());
-            
+
             if ($this->request->isAJAX()) {
                 return $this->response->setStatusCode(500)->setJSON([
                     'status'  => 'error',
@@ -221,13 +220,13 @@ class FinishingFormulations extends BaseController
             'part_no'     => $detail['part_no'],
             'version'     => (int) $detail['version'],
             'group_name'  => $detail['group_name'],
-            'process_name'=> $detail['process_name'],
+            'process_name' => $detail['process_name'],
             'segment'     => $detail['segment'],
             'note'        => $detail['note'],
             'status'      => $detail['status'],
             'tag'         => $detail['tag'],
             'last_used'   => $detail['last_used'],
-            'has_document'=> ! empty($detail['document_path']),
+            'has_document' => ! empty($detail['document_path']),
             'items'       => $items,
             'totals'      => $totalRows,
         ]);
@@ -540,8 +539,8 @@ class FinishingFormulations extends BaseController
 
         return $this->response->download($path, null)->setFileName(
             'finishing-' . preg_replace('/[^A-Za-z0-9_-]/', '-', $query['part_no'])
-            . '-v' . ($version ?: $this->detailVersion($id))
-            . '.' . pathinfo($fileName, PATHINFO_EXTENSION)
+                . '-v' . ($version ?: $this->detailVersion($id))
+                . '.' . pathinfo($fileName, PATHINFO_EXTENSION)
         );
     }
 
@@ -614,8 +613,7 @@ class FinishingFormulations extends BaseController
         ?array $initialHeader = null,
         ?bool $isEdit = null,
         bool $copyAsNew = false
-    )
-    {
+    ) {
         $db = db_connect();
         $chemicals = $db->table('chemicals')
             ->select('id, part_no, trade_name, usage_tags')
@@ -780,7 +778,7 @@ class FinishingFormulations extends BaseController
         return [
             'part_no'     => $partNo,
             'group_name'  => $groupName,
-            'process_name'=> $processName,
+            'process_name' => $processName,
             'segment'     => $segment,
             'note'        => $note,
             'status'      => $status,

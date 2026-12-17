@@ -21,7 +21,7 @@ $fieldLabels = [
         <div>
             <h5 class="mb-0">Import Saldo Awal Kimia</h5>
             <p class="fs-10 mb-0">
-                <?= esc($warehouse['code']) ?> — <?= esc($warehouse['name']) ?>
+                <span class="badge badge-subtle-primary"><?= esc($warehouse['code']) ?></span> <?= esc($warehouse['name']) ?>
                 · Periode <?= esc($period['name']) ?>
                 · Unggah file, pilih sheet, petakan kolom, dan import baris terpilih.
             </p>
@@ -52,7 +52,7 @@ $fieldLabels = [
             </li>
         </ul>
     </div>
-    <div class="progress" style="height:2px" role="progressbar" aria-label="Langkah wizard" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress erp-h-2" role="progressbar" aria-label="Langkah wizard" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
         <div class="progress-bar" id="chemicalOpeningWizardProgress" style="width:0%"></div>
     </div>
     <div class="card-body py-4">
@@ -64,7 +64,7 @@ $fieldLabels = [
                 <form action="<?= site_url('warehouse/chemical-warehouses/' . $warehouseId . '/opening-balances/import/upload') ?>" method="POST" enctype="multipart/form-data" id="chemicalOpeningImportUpload">
                     <?= csrf_field() ?>
                     <input id="chemicalOpeningImportFile" name="import_file" type="file" accept=".xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden">
-                    <label for="chemicalOpeningImportFile" id="chemicalOpeningImportDropzone" class="border border-2 border-dashed rounded-3 bg-body-tertiary p-4 text-center d-block" style="cursor:pointer;">
+                    <label for="chemicalOpeningImportFile" id="chemicalOpeningImportDropzone" class="erp-pointer border border-2 border-dashed rounded-3 bg-body-tertiary p-4 text-center d-block">
                         <span class="fas fa-cloud-upload-alt fs-3 text-primary d-block mb-2"></span>
                         <span class="fw-semi-bold d-block">Seret dan jatuhkan file di sini, atau klik untuk memilih</span>
                         <span class="text-600 fs-10 d-block mt-1">File spreadsheet .xls, .xlsx, atau .csv</span>
@@ -80,7 +80,7 @@ $fieldLabels = [
                         <span id="chemicalOpeningUploadProgressLabel">Mengunggah file…</span>
                         <span id="chemicalOpeningUploadProgressText">0%</span>
                     </div>
-                    <div class="progress" style="height:10px" role="progressbar" aria-label="Progres unggah file" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="chemicalOpeningUploadProgress">
+                    <div class="progress erp-h-10" role="progressbar" aria-label="Progres unggah file" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="chemicalOpeningUploadProgress">
                         <div class="progress-bar progress-bar-striped" id="chemicalOpeningUploadProgressBar" style="width:0%"></div>
                     </div>
                 </div>
@@ -108,7 +108,7 @@ $fieldLabels = [
 
                 <div class="mt-3 d-none" id="chemicalOpeningValidationProgressWrap" aria-live="polite">
                     <div class="fs-10 mb-1" id="chemicalOpeningValidationProgressLabel">Memvalidasi dan membaca sheet…</div>
-                    <div class="progress" style="height:10px" role="progressbar" aria-label="Validasi sheet sedang berjalan" aria-busy="true">
+                    <div class="progress erp-h-10" role="progressbar" aria-label="Validasi sheet sedang berjalan" aria-busy="true">
                         <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
                     </div>
                 </div>
@@ -164,11 +164,11 @@ $fieldLabels = [
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            <div class="input-group input-group-sm" style="max-width:280px;">
+                            <div class="input-group input-group-sm erp-maxw-280">
                                 <span class="input-group-text"><span class="fas fa-search"></span></span>
                                 <input class="form-control" id="chemicalOpeningImportSearch" type="search" placeholder="Cari di data preview..." aria-label="Cari di data preview">
                             </div>
-                            <div style="width:190px; min-width:190px; flex:0 0 190px;">
+                            <div class="erp-fixed-190">
                                 <select class="form-select form-select-sm" id="chemicalOpeningImportStatusFilter" aria-label="Filter status baris">
                                     <option value="all" selected>Semua status</option>
                                     <option value="valid">Siap</option>
@@ -181,7 +181,7 @@ $fieldLabels = [
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <label class="form-label fs-10 mb-0" for="chemicalOpeningImportPageSize">Tampilkan</label>
-                            <div style="width:140px; min-width:140px; flex:0 0 140px;">
+                            <div class="erp-fixed-140">
                                 <select class="form-select form-select-sm" id="chemicalOpeningImportPageSize">
                                     <option value="50" selected>50</option>
                                     <option value="100">100</option>
@@ -232,7 +232,7 @@ $fieldLabels = [
                 <div class="alert alert-info py-2 fs-10" id="chemicalOpeningImportSummary" role="status">
                     Pilih baris valid pada langkah sebelumnya untuk melihat ringkasan.
                 </div>
-                <div class="progress mb-2 d-none" style="height:15px" id="chemicalOpeningImportProgress" role="progressbar" aria-label="Progres import saldo awal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress mb-2 d-none erp-h-15" id="chemicalOpeningImportProgress" role="progressbar" aria-label="Progres import saldo awal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     <div class="progress-bar progress-bar-striped progress-bar-animated" id="chemicalOpeningImportProgressBar" style="width:0%"></div>
                 </div>
                 <div class="d-flex justify-content-between fs-10 text-600 mb-3" aria-live="polite">
@@ -996,13 +996,42 @@ $fieldLabels = [
                         if (!statusBadgesWrap) {
                             return;
                         }
-                        var items = [
-                            { key: 'all', label: 'Semua', count: counts.total, tone: 'secondary' },
-                            { key: 'valid', label: 'Siap', count: counts.valid, tone: 'success' },
-                            { key: 'unknown', label: 'Tidak ditemukan/ambigu', count: counts.unknown, tone: 'warning' },
-                            { key: 'duplicate', label: 'Duplikat/tercatat', count: counts.duplicate, tone: 'danger' },
-                            { key: 'conflict', label: 'Terhalang transaksi/alokasi', count: counts.conflict, tone: 'danger' },
-                            { key: 'invalid', label: 'Tidak valid', count: counts.invalid, tone: 'danger' }
+                        var items = [{
+                                key: 'all',
+                                label: 'Semua',
+                                count: counts.total,
+                                tone: 'secondary'
+                            },
+                            {
+                                key: 'valid',
+                                label: 'Siap',
+                                count: counts.valid,
+                                tone: 'success'
+                            },
+                            {
+                                key: 'unknown',
+                                label: 'Tidak ditemukan/ambigu',
+                                count: counts.unknown,
+                                tone: 'warning'
+                            },
+                            {
+                                key: 'duplicate',
+                                label: 'Duplikat/tercatat',
+                                count: counts.duplicate,
+                                tone: 'danger'
+                            },
+                            {
+                                key: 'conflict',
+                                label: 'Terhalang transaksi/alokasi',
+                                count: counts.conflict,
+                                tone: 'danger'
+                            },
+                            {
+                                key: 'invalid',
+                                label: 'Tidak valid',
+                                count: counts.invalid,
+                                tone: 'danger'
+                            }
                         ];
                         statusBadgesWrap.innerHTML = items.map(function(entry) {
                             var active = statusFilter === entry.key;

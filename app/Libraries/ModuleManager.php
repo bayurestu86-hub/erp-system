@@ -105,6 +105,29 @@ class ModuleManager
         return $current === $url || str_starts_with($current, $url . '/');
     }
 
+    /**
+     * Apakah item menu aktif? Selain prefix 'url', item boleh punya 'match'
+     * (pola glob yang juga dianggap aktif) dan 'except' (pola glob yang
+     * membatalkan status aktif; menang atas 'match').
+     */
+    public static function itemIsActive(array $item, string $currentPath): bool
+    {
+        $current = trim($currentPath, '/');
+
+        foreach ($item['except'] ?? [] as $pattern) {
+            if (fnmatch(trim((string) $pattern, '/'), $current)) {
+                return false;
+            }
+        }
+        foreach ($item['match'] ?? [] as $pattern) {
+            if (fnmatch(trim((string) $pattern, '/'), $current)) {
+                return true;
+            }
+        }
+
+        return self::isActive($item['url'] ?? null, $currentPath);
+    }
+
     /** Modul punya menu yang aktif? (untuk membuka submenu otomatis) */
     public static function moduleIsActive(array $module, string $currentPath): bool
     {
@@ -123,7 +146,7 @@ class ModuleManager
     public static function childrenHaveActiveUrl(array $children, string $currentPath): bool
     {
         foreach ($children as $child) {
-            if (self::isActive($child['url'] ?? null, $currentPath)) {
+            if (self::itemIsActive($child, $currentPath)) {
                 return true;
             }
             if (self::childrenHaveActiveUrl($child['children'] ?? [], $currentPath)) {

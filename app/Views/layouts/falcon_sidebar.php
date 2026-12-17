@@ -11,6 +11,17 @@ $current = uri_string();
 $menu    = ModuleManager::menuFor(session('role'));
 
 $linkClass = static fn (bool $active): string => 'nav-link' . ($active ? ' active' : '');
+// Pola 'match'/'except' item menu diteruskan ke erp-nav.js (navigasi parsial).
+$navPatterns = static function (array $item): string {
+    $out = '';
+    foreach (['match', 'except'] as $key) {
+        if (! empty($item[$key])) {
+            $out .= ' data-nav-' . $key . '="' . esc(json_encode(array_values($item[$key])), 'attr') . '"';
+        }
+    }
+
+    return $out;
+};
 ?>
 <nav class="navbar navbar-light navbar-vertical navbar-expand-xl navbar-vibrant" id="erp-sidebar">
     <div class="d-flex align-items-center">
@@ -82,14 +93,14 @@ $linkClass = static fn (bool $active): string => 'nav-link' . ($active ? ' activ
                                                 <ul class="nav collapse<?= $childOpen ? ' show' : '' ?>" id="<?= esc($childId, 'attr') ?>">
                                                     <?php foreach ($child['children'] as $grandchild): ?>
                                                         <li class="nav-item">
-                                                            <a class="<?= $linkClass(ModuleManager::isActive($grandchild['url'] ?? null, $current)) ?>" href="<?= site_url((string) ($grandchild['url'] ?? '')) ?>" data-nav-url="<?= esc(trim((string) ($grandchild['url'] ?? ''), '/')) ?>">
+                                                            <a class="<?= $linkClass(ModuleManager::itemIsActive($grandchild, $current)) ?>" href="<?= site_url((string) ($grandchild['url'] ?? '')) ?>" data-nav-url="<?= esc(trim((string) ($grandchild['url'] ?? ''), '/')) ?>"<?= $navPatterns($grandchild) ?>>
                                                                 <div class="d-flex align-items-center"><span class="nav-link-text ps-1"><?= esc($grandchild['title']) ?></span></div>
                                                             </a>
                                                         </li>
                                                     <?php endforeach; ?>
                                                 </ul>
                                             <?php else: ?>
-                                                <a class="<?= $linkClass(ModuleManager::isActive($child['url'] ?? null, $current)) ?>" href="<?= site_url((string) ($child['url'] ?? '')) ?>" data-nav-url="<?= esc(trim((string) ($child['url'] ?? ''), '/')) ?>">
+                                                <a class="<?= $linkClass(ModuleManager::itemIsActive($child, $current)) ?>" href="<?= site_url((string) ($child['url'] ?? '')) ?>" data-nav-url="<?= esc(trim((string) ($child['url'] ?? ''), '/')) ?>"<?= $navPatterns($child) ?>>
                                                     <div class="d-flex align-items-center"><span class="nav-link-text ps-1"><?= esc($child['title']) ?></span></div>
                                                 </a>
                                             <?php endif; ?>

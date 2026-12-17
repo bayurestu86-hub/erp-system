@@ -134,3 +134,45 @@
 .dtfh-floatingparent-head {
   z-index: 1021 !important;
 }
+
+/* Angka tabel: lebar digit sama agar kolom rata */
+table.dataTable td.text-end, table.dataTable th.text-end { font-variant-numeric: tabular-nums; }
+
+/* Dialog konfirmasi bersama (erp-confirm.js) */
+.erp-confirm-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 3rem; height: 3rem; border-radius: 50%; font-size: 1.25rem;
+}
+.erp-confirm-icon.is-danger  { color: #e63757; background: rgba(230, 55, 87, .12); }
+.erp-confirm-icon.is-warning { color: #f5803e; background: rgba(245, 128, 62, .14); }
+.erp-confirm-icon.is-primary { color: #2c7be5; background: rgba(44, 123, 229, .12); }
+.erp-confirm-icon.is-success { color: #00d27a; background: rgba(0, 210, 122, .14); }
+
+/* Status kosong tabel (erp-datatables.js) */
+.erp-empty-state { padding: 1.5rem 0; text-align: center; color: var(--falcon-secondary-color, #748194); }
+.erp-empty-state .fas { display: block; margin-bottom: .5rem; font-size: 1.75rem; opacity: .55; }
+
+/* Ukuran statis (pengganti style inline) */
+.erp-h-2 { height: 2px; }
+.erp-h-10 { height: 10px; }
+.erp-h-15 { height: 15px; }
+.erp-maxw-280 { max-width: 280px; }
+.erp-maxw-320 { max-width: 320px; }
+.erp-fixed-140 { width: 140px; min-width: 140px; flex: 0 0 140px; }
+.erp-fixed-190 { width: 190px; min-width: 190px; flex: 0 0 190px; }
+.erp-col-1 { width: 1%; }
+.erp-col-12 { width: 12%; }
+.erp-col-15 { width: 15%; }
+
+/* Dasbor ringkasan */
+.erp-kpi-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.5rem; height: 2.5rem; border-radius: .5rem; font-size: 1rem;
+}
+.erp-kpi-icon.is-primary { color: #2c7be5; background: rgba(44, 123, 229, .12); }
+.erp-kpi-icon.is-success { color: #00d27a; background: rgba(0, 210, 122, .14); }
+.erp-kpi-icon.is-warning { color: #f5803e; background: rgba(245, 128, 62, .14); }
+.erp-kpi-icon.is-info    { color: #27bcfd; background: rgba(39, 188, 253, .14); }
+.erp-kpi-value { font-size: 1.5rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.erp-pointer { cursor: pointer; }
+.erp-num { font-variant-numeric: tabular-nums; }

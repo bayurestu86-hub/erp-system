@@ -87,23 +87,28 @@ class FinishingFormulationStocks extends BaseController
         }
 
         $formulationsQuery = db_connect()->table('finishing_formulation_details d')
-            ->select('d.id, d.part_no, d.version, d.status, h.group_name, h.process_name, h.segment')
+            ->select('d.id, d.part_no, d.version, d.status, d.tag, d.last_used, h.group_name, h.process_name, h.segment')
             ->join('finishing_formulation_headers h', 'h.id = d.header_id');
-        
+
         if ($warehouseId > 0) {
             $settingsModel = new FormulationTypeWarehouseSettingsModel();
             $assignedWarehouses = $settingsModel->getWarehouseIdsForType('finishing');
-            
-            // Jika ada setting, filter berdasarkan gudang yang dipilih
-            // Jika tidak ada setting, tampilkan semua formulasi
+
+            log_message('debug', '[FinishingFormulationStocks::index] WarehouseId: ' . $warehouseId);
+            log_message('debug', '[FinishingFormulationStocks::index] AssignedWarehouses: ' . json_encode($assignedWarehouses));
+
             if (!empty($assignedWarehouses)) {
-                // Jika warehouse ini tidak di-assign, jangan tampilkan formulasi
                 if (!in_array($warehouseId, $assignedWarehouses, true)) {
-                    $formulationsQuery->where('0 = 1', null, false); // Return empty result
+                    log_message('debug', '[FinishingFormulationStocks::index] Warehouse not in assigned list - filtering out all formulations');
+                    $formulationsQuery->where('0 = 1', null, false);
+                } else {
+                    log_message('debug', '[FinishingFormulationStocks::index] Warehouse IS in assigned list - showing formulations');
                 }
+            } else {
+                log_message('debug', '[FinishingFormulationStocks::index] No assigned warehouses - showing all formulations');
             }
         }
-        
+
         $formulations = $formulationsQuery->orderBy('d.part_no', 'ASC')
             ->orderBy('d.version', 'DESC')
             ->get()
@@ -148,11 +153,14 @@ class FinishingFormulationStocks extends BaseController
             2 => 'd.version',
             3 => 'h.group_name',
             4 => 'h.process_name',
-            5 => 'd.status',
-            6 => 'opening_quantity',
-            7 => 'incoming_quantity',
-            8 => 'outgoing_quantity',
-            9 => 'stock_quantity',
+            5 => 'h.segment',
+            6 => 'd.tag',
+            7 => 'd.status',
+            8 => 'd.last_used',
+            9 => 'opening_quantity',
+            10 => 'incoming_quantity',
+            11 => 'outgoing_quantity',
+            12 => 'stock_quantity',
         ];
         $orderBy = $columns[(int) ($order['column'] ?? 1)] ?? 'd.part_no';
         $direction = strtolower((string) ($order['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC';
@@ -171,7 +179,7 @@ class FinishingFormulationStocks extends BaseController
         if ($warehouseId > 0) {
             $settingsModel = new FormulationTypeWarehouseSettingsModel();
             $assignedWarehouses = $settingsModel->getWarehouseIdsForType('finishing');
-            
+
             if (!empty($assignedWarehouses)) {
                 if (!in_array($warehouseId, $assignedWarehouses, true)) {
                     $builder->where('0 = 1', null, false);
@@ -190,20 +198,20 @@ class FinishingFormulationStocks extends BaseController
         }
         $filteredRecords = (clone $builder)->countAllResults();
         $builder->select(
-            'd.id AS formulation_detail_id, d.part_no, d.version, d.status, d.tag, '
-            . 'h.group_name, h.process_name, h.segment, '
-            . 'COALESCE(s.opening_quantity, 0) AS opening_quantity, '
-            . 'COALESCE(s.quantity, 0) AS stock_quantity, '
-            . '(SELECT COALESCE(SUM(m.quantity), 0) FROM ' . self::MOVEMENTS_TABLE . ' m '
-            . 'WHERE m.warehouse_id = ' . (int) $warehouseId
-            . ' AND m.period_id = ' . (int) $period['id']
-            . ' AND m.formulation_detail_id = d.id '
-            . "AND m.movement_type IN ('production_in', 'adjust_in')) AS incoming_quantity, "
-            . '(SELECT COALESCE(SUM(m.quantity), 0) FROM ' . self::MOVEMENTS_TABLE . ' m '
-            . 'WHERE m.warehouse_id = ' . (int) $warehouseId
-            . ' AND m.period_id = ' . (int) $period['id']
-            . ' AND m.formulation_detail_id = d.id '
-            . "AND m.movement_type IN ('issue', 'adjust_out')) AS outgoing_quantity",
+            'd.id AS formulation_detail_id, d.part_no, d.version, d.status, d.tag, d.last_used, '
+                . 'h.group_name, h.process_name, h.segment, '
+                . 'COALESCE(s.opening_quantity, 0) / 1000 AS opening_quantity, '
+                . 'COALESCE(s.quantity, 0) / 1000 AS stock_quantity, '
+                . '(SELECT COALESCE(SUM(m.quantity), 0) FROM ' . self::MOVEMENTS_TABLE . ' m '
+                . 'WHERE m.warehouse_id = ' . (int) $warehouseId
+                . ' AND m.period_id = ' . (int) $period['id']
+                . ' AND m.formulation_detail_id = d.id '
+                . "AND m.movement_type IN ('production_in', 'adjust_in')) / 1000 AS incoming_quantity, "
+                . '(SELECT COALESCE(SUM(m.quantity), 0) FROM ' . self::MOVEMENTS_TABLE . ' m '
+                . 'WHERE m.warehouse_id = ' . (int) $warehouseId
+                . ' AND m.period_id = ' . (int) $period['id']
+                . ' AND m.formulation_detail_id = d.id '
+                . "AND m.movement_type IN ('issue', 'adjust_out')) / 1000 AS outgoing_quantity",
             false
         )->orderBy($orderBy, $direction);
         if ($length !== -1) {
@@ -261,7 +269,7 @@ class FinishingFormulationStocks extends BaseController
                 ->groupEnd();
         }
         $filteredRecords = (clone $builder)->countAllResults();
-        $builder->select('m.id, m.transaction_date, m.movement_type, m.quantity, m.reference, m.note, d.part_no, d.version, u.full_name AS created_by_name')
+        $builder->select('m.id, m.transaction_date, m.movement_type, m.quantity / 1000 AS quantity, m.reference, m.note, d.part_no, d.version, u.full_name AS created_by_name')
             ->orderBy($orderBy, $direction);
         if ($length !== -1) {
             $builder->limit($length, $start);
@@ -339,7 +347,7 @@ class FinishingFormulationStocks extends BaseController
             ]);
             $balance = $db->query(
                 'SELECT opening_quantity, quantity FROM ' . self::BALANCES_TABLE
-                . ' WHERE warehouse_id = ? AND period_id = ? AND formulation_detail_id = ? FOR UPDATE',
+                    . ' WHERE warehouse_id = ? AND period_id = ? AND formulation_detail_id = ? FOR UPDATE',
                 [(int) $warehouseId, (int) $period['id'], (int) $detailId]
             )->getRowArray();
             if ($balance === null) {
@@ -408,7 +416,7 @@ class FinishingFormulationStocks extends BaseController
 
         $labels = [
             'opening'      => 'Saldo awal',
-            'production_in'=> 'Penerimaan hasil formulasi',
+            'production_in' => 'Penerimaan hasil formulasi',
             'issue'        => 'Pengeluaran formulasi',
             'adjust_in'    => 'Adjustment bertambah',
             'adjust_out'   => 'Adjustment berkurang',
@@ -512,5 +520,119 @@ class FinishingFormulationStocks extends BaseController
     {
         $value = $this->request->getPost($key);
         return is_scalar($value) ? (string) $value : '';
+    }
+
+    public function storeOpeningBalance()
+    {
+        $warehouseId = filter_var($this->request->getPost('warehouse_id'), FILTER_VALIDATE_INT);
+        $formulationDetailId = filter_var($this->request->getPost('formulation_detail_id'), FILTER_VALIDATE_INT);
+        $quantityInput = trim($this->postString('quantity'));
+        $reopenForm = $this->request->getPost('reopen_form') === '1';
+
+        if ($warehouseId === false || $warehouseId < 1) {
+            return redirect()->back()->withInput()->with('error', 'Gudang tidak valid.');
+        }
+
+        $warehouse = $this->warehouses->find($warehouseId);
+        if ($warehouse === null) {
+            return redirect()->back()->withInput()->with('error', 'Gudang tidak ditemukan.');
+        }
+        if ($warehouse['status'] !== 'active') {
+            return redirect()->back()->withInput()->with('error', 'Gudang tidak aktif.');
+        }
+
+        $period = $this->selectedPeriod();
+        if ($period === null) {
+            return redirect()->back()->withInput()->with('error', 'Pilih periode akuntansi terlebih dahulu.');
+        }
+        if ($period['status'] !== 'open') {
+            return redirect()->back()->withInput()->with('error', 'Periode ini sudah ditutup.');
+        }
+
+        if ($formulationDetailId === false || $formulationDetailId < 1) {
+            return redirect()->back()->withInput()->with('error', 'Formulasi tidak valid.');
+        }
+
+        $formulation = db_connect()->table('finishing_formulation_details')
+            ->where('id', $formulationDetailId)
+            ->get()
+            ->getRowArray();
+        if ($formulation === null) {
+            return redirect()->back()->withInput()->with('error', 'Formulasi tidak ditemukan.');
+        }
+
+        if (!is_numeric($quantityInput) || (float) $quantityInput <= 0) {
+            return redirect()->back()->withInput()->with('error', 'Jumlah harus berupa angka positif.');
+        }
+        $quantityMilli = $this->quantityInMilli($quantityInput);
+        if ($quantityMilli <= 0 || $quantityMilli > self::MAX_QUANTITY_MILLI) {
+            return redirect()->back()->withInput()->with('error', 'Jumlah tidak valid (0 - 999,999,999,999.999).');
+        }
+
+        $db = db_connect();
+        $db->transStart();
+        try {
+            $this->ensurePeriodBalances($warehouseId, $period);
+
+            // Cek apakah sudah ada saldo awal untuk formulasi ini
+            $existingBalance = $db->table(self::BALANCES_TABLE)
+                ->where('warehouse_id', $warehouseId)
+                ->where('period_id', $period['id'])
+                ->where('formulation_detail_id', $formulationDetailId)
+                ->get()
+                ->getRowArray();
+
+            if ($existingBalance && (int) $existingBalance['opening_quantity'] > 0) {
+                return redirect()->back()->withInput()->with('error', 'Saldo awal untuk formulasi ini sudah tercatat.');
+            }
+
+            // Insert transaksi opening
+            $db->table(self::MOVEMENTS_TABLE)->insert([
+                'warehouse_id' => $warehouseId,
+                'period_id' => $period['id'],
+                'formulation_detail_id' => $formulationDetailId,
+                'movement_type' => 'opening',
+                'transaction_date' => $period['start_date'],
+                'quantity' => $quantityMilli,
+                'reference' => 'Saldo Awal',
+                'note' => null,
+                'created_by' => session()->get('user_id') ?: null,
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            // Update balance
+            if ($existingBalance) {
+                $db->table(self::BALANCES_TABLE)
+                    ->where('id', $existingBalance['id'])
+                    ->update([
+                        'opening_quantity' => $quantityMilli,
+                        'quantity' => (int) $existingBalance['quantity'] + $quantityMilli,
+                    ]);
+            } else {
+                $db->table(self::BALANCES_TABLE)->insert([
+                    'warehouse_id' => $warehouseId,
+                    'period_id' => $period['id'],
+                    'formulation_detail_id' => $formulationDetailId,
+                    'opening_quantity' => $quantityMilli,
+                    'quantity' => $quantityMilli,
+                ]);
+            }
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Database menolak penyimpanan saldo awal formulasi.');
+            }
+            $db->transCommit();
+
+            $redirectUrl = site_url('warehouse/formulation-stocks?warehouse_id=' . $warehouseId);
+            if ($reopenForm) {
+                $redirectUrl .= '&reopen_opening_form=1';
+            }
+
+            return redirect()->to($redirectUrl);
+        } catch (Throwable $exception) {
+            $db->transRollback();
+            log_message('error', 'Failed to store formulation opening balance: ' . $exception->getMessage());
+            return redirect()->back()->withInput()->with('error', 'Gagal menyimpan saldo awal formulasi.');
+        }
     }
 }

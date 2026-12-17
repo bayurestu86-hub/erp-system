@@ -12,12 +12,12 @@
                 <?= csrf_field() ?>
                 <label class="form-label mb-0 fs-10 text-700">Gudang:</label>
                 <select class="form-select form-select-sm" name="warehouse_id" style="min-width: 200px;" data-choices required id="warehouseSelect">
-                    <?php 
+                    <?php
                     $currentSelected = !empty($assignedWarehouses) ? $assignedWarehouses[0] : null;
-                    foreach ($warehouses as $warehouse): 
+                    foreach ($warehouses as $warehouse):
                     ?>
                         <option value="<?= $warehouse['id'] ?>" <?= $warehouse['id'] == $currentSelected ? 'selected' : '' ?>>
-                            <?= esc($warehouse['code'] . ' — ' . $warehouse['name']) ?>
+                            <?= esc($warehouse['code']) ?> — <?= esc($warehouse['name']) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -42,55 +42,59 @@
 
 <?= $this->section('scripts') ?>
 <script>
-// Handle warehouse settings form submission via AJAX
-document.addEventListener('DOMContentLoaded', function () {
-    var warehouseForm = document.getElementById('warehouseSettingsForm');
-    var warehouseSelect = document.getElementById('warehouseSelect');
-    
-    if (warehouseSelect && warehouseForm) {
-        // Show flash messages as toasts if they exist
-        <?php if ($message = session()->getFlashdata('success')): ?>
-            if (window.ERPToast) window.ERPToast.success(<?= json_encode($message) ?>);
-        <?php endif; ?>
-        <?php if ($message = session()->getFlashdata('error')): ?>
-            if (window.ERPToast) window.ERPToast.error(<?= json_encode($message) ?>);
-        <?php endif; ?>
+    // Handle warehouse settings form submission via AJAX
+    document.addEventListener('DOMContentLoaded', function() {
+        var warehouseForm = document.getElementById('warehouseSettingsForm');
+        var warehouseSelect = document.getElementById('warehouseSelect');
 
-        warehouseSelect.addEventListener('change', function () {
-            var formData = new FormData(warehouseForm);
-            
-            fetch(warehouseForm.action, {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            })
-            .then(function (response) {
-                return response.json().then(function (data) {
-                    return { ok: response.ok, status: response.status, data: data };
-                });
-            })
-            .then(function (result) {
-                if (result.ok && result.data.status === 'success') {
-                    if (window.ERPToast) {
-                        window.ERPToast.success(result.data.message);
-                    }
-                } else {
-                    if (window.ERPToast) {
-                        window.ERPToast.error(result.data.message || 'Gagal menyimpan pengaturan gudang.');
-                    }
-                }
-            })
-            .catch(function (error) {
-                console.error('Error:', error);
-                if (window.ERPToast) {
-                    window.ERPToast.error('Gagal menyimpan pengaturan gudang. ' + error.message);
-                }
+        if (warehouseSelect && warehouseForm) {
+            // Show flash messages as toasts if they exist
+            <?php if ($message = session()->getFlashdata('success')): ?>
+                if (window.ERPToast) window.ERPToast.success(<?= json_encode($message) ?>);
+            <?php endif; ?>
+            <?php if ($message = session()->getFlashdata('error')): ?>
+                if (window.ERPToast) window.ERPToast.error(<?= json_encode($message) ?>);
+            <?php endif; ?>
+
+            warehouseSelect.addEventListener('change', function() {
+                var formData = new FormData(warehouseForm);
+
+                fetch(warehouseForm.action, {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(function(response) {
+                        return response.json().then(function(data) {
+                            return {
+                                ok: response.ok,
+                                status: response.status,
+                                data: data
+                            };
+                        });
+                    })
+                    .then(function(result) {
+                        if (result.ok && result.data.status === 'success') {
+                            if (window.ERPToast) {
+                                window.ERPToast.success(result.data.message);
+                            }
+                        } else {
+                            if (window.ERPToast) {
+                                window.ERPToast.error(result.data.message || 'Gagal menyimpan pengaturan gudang.');
+                            }
+                        }
+                    })
+                    .catch(function(error) {
+                        console.error('Error:', error);
+                        if (window.ERPToast) {
+                            window.ERPToast.error('Gagal menyimpan pengaturan gudang. ' + error.message);
+                        }
+                    });
             });
-        });
-    }
-});
+        }
+    });
 </script>
 <?= $this->endSection() ?>
 

@@ -28,7 +28,7 @@ class FormulationTypeWarehouseSettingsModel extends Model
     {
         // Hapus setting lama
         $this->where('formulation_type', $formulationType)->delete();
-        
+
         // Insert setting baru
         if (!empty($warehouseIds)) {
             $data = [];
@@ -49,7 +49,7 @@ class FormulationTypeWarehouseSettingsModel extends Model
         $results = $this->select('warehouse_id')
             ->where('formulation_type', $formulationType)
             ->findAll();
-            
-        return array_column($results, 'warehouse_id');
+
+        return array_map(static fn($item) => (int) $item['warehouse_id'], $results);
     }
 }

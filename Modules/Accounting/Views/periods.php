@@ -141,7 +141,7 @@
                             + ' data-start-date="' + escapeHtml(row.start_date) + '" data-end-date="' + escapeHtml(row.end_date) + '"'
                             + ' data-status="' + escapeHtml(row.status) + '"><span class="fas fa-edit"></span></button>'
                             + '<form class="d-inline-flex m-0" action="<?= site_url('accounting/periods/delete') ?>/' + id + '" method="POST"'
-                            + ' onsubmit="return confirm(&quot;Hapus periode ini?&quot;)">'
+                            + ' data-confirm="' + escapeHtml('Hapus periode ' + (row.name || '') + '?') + '" data-confirm-ok="Hapus">'
                             + '<input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">'
                             + '<button class="btn btn-falcon-default btn-sm text-danger" type="submit" aria-label="Hapus periode">'
                             + '<span class="fas fa-trash-alt"></span></button></form></div>';

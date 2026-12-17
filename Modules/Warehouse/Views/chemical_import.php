@@ -33,7 +33,7 @@
             </li>
         </ul>
     </div>
-    <div class="progress" style="height:2px" role="progressbar" aria-label="Langkah wizard" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress erp-h-2" role="progressbar" aria-label="Langkah wizard" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
         <div class="progress-bar" id="chemicalWizardProgress" style="width:0%"></div>
     </div>
     <div class="card-body py-4">
@@ -45,7 +45,7 @@
                 <form action="<?= site_url('warehouse/chemicals/import/upload') ?>" method="POST" enctype="multipart/form-data" id="chemicalImportUpload">
                     <?= csrf_field() ?>
                     <input id="chemicalImportFile" name="import_file" type="file" accept=".xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden">
-                    <label for="chemicalImportFile" id="chemicalImportDropzone" class="border border-2 border-dashed rounded-3 bg-body-tertiary p-4 text-center d-block" style="cursor:pointer;">
+                    <label for="chemicalImportFile" id="chemicalImportDropzone" class="erp-pointer border border-2 border-dashed rounded-3 bg-body-tertiary p-4 text-center d-block">
                         <span class="fas fa-cloud-upload-alt fs-3 text-primary d-block mb-2"></span>
                         <span class="fw-semi-bold d-block">Seret dan jatuhkan file di sini, atau klik untuk memilih</span>
                         <span class="text-600 fs-10 d-block mt-1">File spreadsheet .xls, .xlsx, atau .csv</span>
@@ -61,7 +61,7 @@
                         <span id="chemicalUploadProgressLabel">Mengunggah file…</span>
                         <span id="chemicalUploadProgressText">0%</span>
                     </div>
-                    <div class="progress" style="height:10px" role="progressbar" aria-label="Progres unggah file" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="chemicalUploadProgress">
+                    <div class="progress erp-h-10" role="progressbar" aria-label="Progres unggah file" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="chemicalUploadProgress">
                         <div class="progress-bar progress-bar-striped" id="chemicalUploadProgressBar" style="width:0%"></div>
                     </div>
                 </div>
@@ -89,7 +89,7 @@
 
                 <div class="mt-3 d-none" id="chemicalValidationProgressWrap" aria-live="polite">
                     <div class="fs-10 mb-1" id="chemicalValidationProgressLabel">Memvalidasi dan membaca sheet…</div>
-                    <div class="progress" style="height:10px" role="progressbar" aria-label="Validasi sheet sedang berjalan" aria-busy="true">
+                    <div class="progress erp-h-10" role="progressbar" aria-label="Validasi sheet sedang berjalan" aria-busy="true">
                         <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
                     </div>
                 </div>
@@ -144,13 +144,13 @@
                     </form>
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                        <div class="input-group input-group-sm" style="max-width:320px;">
+                        <div class="input-group input-group-sm erp-maxw-320">
                             <span class="input-group-text"><span class="fas fa-search"></span></span>
                             <input class="form-control" id="chemicalImportSearch" type="search" placeholder="Cari di data preview...">
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <label class="form-label fs-10 mb-0" for="chemicalImportPageSize">Tampilkan</label>
-                            <div style="width:140px; min-width:140px; flex:0 0 140px;">
+                            <div class="erp-fixed-140">
                                 <select class="form-select form-select-sm" id="chemicalImportPageSize">
                                     <option value="50" selected>50</option>
                                     <option value="100">100</option>
@@ -192,7 +192,7 @@
                 <div class="alert alert-info py-2 fs-10" id="chemicalImportSummary" role="status">
                     Pilih baris valid pada langkah sebelumnya untuk melihat ringkasan.
                 </div>
-                <div class="progress mb-2 d-none" style="height:15px" id="chemicalImportProgress" role="progressbar" aria-label="Progres import" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress mb-2 d-none erp-h-15" id="chemicalImportProgress" role="progressbar" aria-label="Progres import" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     <div class="progress-bar progress-bar-striped progress-bar-animated" id="chemicalImportProgressBar" style="width:0%"></div>
                 </div>
                 <div class="d-flex justify-content-between fs-10 text-600 mb-3" aria-live="polite">
