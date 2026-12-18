@@ -16,11 +16,11 @@ $fieldLabels = [
     'unit'          => 'Satuan',
 ];
 ?>
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Import Saldo Awal Kimia</h5>
-            <p class="fs-10 mb-0">
+            <h5 class="mb-0 erp-page-title">Import Saldo Awal Kimia</h5>
+            <p class="erp-page-subtitle">
                 <span class="badge badge-subtle-primary"><?= esc($warehouse['code']) ?></span> <?= esc($warehouse['name']) ?>
                 · Periode <?= esc($period['name']) ?>
                 · Unggah file, pilih sheet, petakan kolom, dan import baris terpilih.

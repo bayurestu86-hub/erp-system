@@ -1,11 +1,11 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Import Master Kimia</h5>
-            <p class="fs-10 mb-0">Unggah file, pilih sheet, petakan kolom, dan import baris terpilih.</p>
+            <h5 class="mb-0 erp-page-title">Import Master Kimia</h5>
+            <p class="erp-page-subtitle">Unggah file, pilih sheet, petakan kolom, dan import baris terpilih.</p>
         </div>
         <a class="btn btn-falcon-default btn-sm" data-full href="<?= site_url('warehouse/chemicals') ?>">
             <span class="fas fa-arrow-left me-1"></span>Master Kimia

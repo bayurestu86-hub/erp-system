@@ -1,11 +1,11 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Riwayat Versi Detail</h5>
-            <p class="fs-10 mb-0"><?= esc($formulation['part_no']) ?> · <?= esc($formulation['group_name']) ?> · <?= esc($formulation['process_name']) ?> · Versi terbaru v<?= (int) $formulation['version'] ?></p>
+            <h5 class="mb-0 erp-page-title">Riwayat Versi Detail</h5>
+            <p class="erp-page-subtitle"><?= esc($formulation['part_no']) ?> · <?= esc($formulation['group_name']) ?> · <?= esc($formulation['process_name']) ?> · Versi terbaru v<?= (int) $formulation['version'] ?></p>
         </div>
         <a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/finishing-formulations') ?>">
             <span class="fas fa-arrow-left me-1" aria-hidden="true"></span>Master Formulasi
