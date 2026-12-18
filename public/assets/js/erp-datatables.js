@@ -15,9 +15,20 @@
   // Loading ditampilkan oleh progress bar ERP melalui event Ajax di bawah.
   if ($.fn.dataTable) {
     $.extend(true, $.fn.dataTable.defaults, {
-      processing: false
+      processing: false,
+      lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']]
     });
   }
+
+  // Samakan label page size pada seluruh tabel, termasuk konfigurasi lokal.
+  $(document).on('preInit.dt', function (e, settings) {
+    var menu = settings && settings.aLengthMenu;
+    if (!Array.isArray(menu) || !Array.isArray(menu[1])) { return; }
+    menu[1] = menu[1].map(function (label, index) {
+      var value = Array.isArray(menu[0]) ? menu[0][index] : null;
+      return value === -1 || String(label).trim().toLowerCase() === 'all' ? 'Semua' : label;
+    });
+  });
 
   function setTableLoading(settings, loading) {
     var table = settings && settings.nTable;
