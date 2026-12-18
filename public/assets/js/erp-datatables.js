@@ -15,7 +15,7 @@
   if ($.fn.dataTable) {
     $.extend(true, $.fn.dataTable.defaults, {
       language: {
-        processing: '<div class="erp-datatable-processing" role="status"><span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span><span>Memproses...</span></div>'
+        processing: '<div class="erp-datatable-processing" role="status" aria-live="polite"><span>Memproses data...</span><span class="erp-datatable-progress-track" aria-hidden="true"><span class="erp-datatable-progress-bar"></span></span></div>'
       }
     });
   }
