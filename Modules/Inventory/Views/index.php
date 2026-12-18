@@ -2,12 +2,12 @@
 
 <?= $this->section('content') ?>
 
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body">
         <div class="row flex-between-center">
             <div class="col-sm-auto">
-                <h5 class="mb-0"><span class="fas fa-boxes me-2 text-primary"></span>Inventori</h5>
-                <p class="fs-10 mb-0">Modul Inventory siap dikembangkan.</p>
+                <h5 class="mb-0 erp-page-title"><span class="fas fa-boxes me-2 text-primary"></span>Inventori</h5>
+                <p class="erp-page-subtitle">Modul Inventory siap dikembangkan.</p>
             </div>
         </div>
     </div>
