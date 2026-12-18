@@ -94,48 +94,6 @@ body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; 
 }
 
 /* --------------------------------------------------------------------------
-   Smooth loading indicators
-   DataTables 2 (.dt-processing) and DataTables 1 (.dataTables_processing).
-   Keep the spinner on the compositor: rotate a single pseudo-element only.
-   -------------------------------------------------------------------------- */
-.dt-processing,
-.dataTables_processing {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: .65rem;
-  min-height: 3.25rem;
-  padding: .75rem 1rem !important;
-  color: var(--falcon-secondary-color, #748194);
-  background: var(--erp-surface, #fff);
-  border: 1px solid var(--erp-border, #d8e2ef);
-  border-radius: .65rem;
-  box-shadow: var(--erp-shadow-sm);
-  font-size: .78rem;
-  font-weight: 600;
-  opacity: 1;
-  z-index: 2;
-}
-.dt-processing::before,
-.dataTables_processing::before {
-  content: "";
-  display: inline-block;
-  flex: 0 0 1.15rem;
-  width: 1.15rem;
-  height: 1.15rem;
-  border: 2px solid rgba(44, 123, 229, .2);
-  border-top-color: var(--erp-brand, #2c7be5);
-  border-right-color: var(--erp-brand, #2c7be5);
-  border-radius: 50%;
-  animation: erp-spinner-rotate .7s linear infinite;
-  transform: translateZ(0);
-  will-change: transform;
-}
-@keyframes erp-spinner-rotate {
-  to { transform: translateZ(0) rotate(360deg); }
-}
-
-/* --------------------------------------------------------------------------
    Bootstrap modal stability
    Reserve the scrollbar gutter and prevent Bootstrap's body padding
    compensation from shifting the page when the modal opens/closes.
