@@ -43,7 +43,7 @@
     }
   }
 
-  // Progress bar milik ERP, terpisah dari fitur processing DataTables.
+  // Loading ERP tampil sebagai blok ringkas di tengah area tabel.
   $(document).on('preXhr.dt', function (e, settings) {
     setTableLoading(settings, true);
   });
