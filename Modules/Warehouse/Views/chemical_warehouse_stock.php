@@ -659,7 +659,7 @@
             }
         };
         var pagingLanguage = {
-            processing: '<div class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">Loading...</span></div>',
+            processing: '<div class="erp-datatable-processing" role="status"><span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span><span>Memproses...</span></div>',
             emptyTable: 'Belum ada data',
             zeroRecords: 'Tidak ada data yang cocok',
             search: 'Cari:',
