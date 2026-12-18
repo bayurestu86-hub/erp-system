@@ -31,15 +31,9 @@ body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; 
   box-shadow: var(--erp-shadow-sm);
 }
 .card-header {
-  --bs-card-cap-bg: var(--falcon-card-bg, #fff);
-  background-color: var(--falcon-card-bg, #fff);
+  --bs-card-cap-bg: var(--erp-surface-muted);
+  background-color: var(--erp-surface-muted);
   border-bottom-color: var(--erp-border);
-}
-/* Override Falcon/Bootstrap contextual background utilities on panel headers. */
-.card > .card-header.bg-body-tertiary,
-.card > .card-header.bg-light {
-  --bs-card-cap-bg: #fff;
-  background-color: #fff !important;
 }
 .card-header h1, .card-header h2, .card-header h3, .card-header h4, .card-header h5, .card-header h6 { font-weight: 700; }
 .btn { border-radius: .45rem; font-weight: 600; transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease; }
@@ -203,9 +197,8 @@ body.modal-open .sticky-top {
 }
 
 
-/* Explicit light panel header for warehouse stock panels. */
-.card-header.erp-panel-header-light {
-  background: #fff !important;
-  background-color: #fff !important;
-  --bs-card-cap-bg: #fff;
+/* Theme-aware panel header for warehouse stock panels. */
+.card-header.erp-panel-header {
+  --bs-card-cap-bg: var(--erp-surface-muted);
+  background-color: var(--erp-surface-muted);
 }
