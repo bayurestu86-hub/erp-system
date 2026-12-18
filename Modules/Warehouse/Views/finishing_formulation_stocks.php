@@ -12,11 +12,11 @@ $fmt = static function ($value): string {
     return rtrim(rtrim(number_format((float) $value, 3, ',', '.'), '0'), ',');
 };
 ?>
-<div class="card mb-3" id="formulationStockPageHeader">
+<div class="card mb-3 erp-page-header" id="formulationStockPageHeader">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Stok Formulasi</h5>
-            <p class="fs-10 mb-0">
+            <h5 class="mb-0 erp-page-title">Stok Formulasi</h5>
+            <p class="erp-page-subtitle">
                 <?php if ($warehouse !== null): ?>
                     <span class="badge badge-subtle-primary me-1"><?= esc($warehouse['code']) ?></span><span class="fw-semi-bold"><?= esc($warehouse['name']) ?></span><?= trim((string) ($warehouse['location'] ?? '')) !== '' ? ' · ' . esc($warehouse['location']) : '' ?>
                 <?php else: ?>
@@ -24,13 +24,13 @@ $fmt = static function ($value): string {
                 <?php endif; ?>
             </p>
             <?php if ($periodReady): ?>
-                <p class="fs-10 mb-0">
+                <p class="erp-page-subtitle">
                     Periode: <span class="fw-semi-bold"><?= esc($periodContext['selected']['name']) ?></span>
                     (<?= esc($periodContext['selected']['start_date']) ?> — <?= esc($periodContext['selected']['end_date']) ?>)
                 </p>
             <?php endif; ?>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 erp-page-actions">
             <?= view('Modules\\Warehouse\\Views\\partials\\warehouse_switcher', [
                 'warehouses'  => $warehouses,
                 'currentId'   => $warehouse !== null ? (int) $warehouse['id'] : 0,
@@ -74,7 +74,7 @@ $fmt = static function ($value): string {
 <?php endif; ?>
 
 <?php if ($periodReady): ?>
-    <div class="card mb-3">
+    <div class="card mb-3 erp-page-header">
         <div class="card-body d-flex flex-wrap align-items-center gap-3">
             <div>
                 <label class="form-label fs-11 mb-1 text-700" for="formulationAsOf">Saldo per tanggal</label>
