@@ -89,6 +89,8 @@ class ChemicalWarehouses extends BaseController
         $filteredRecords = $builder->countAllResults(false);
         $builder->select('id, code, name, location, description, status')
             ->select("(SELECT GROUP_CONCAT(DISTINCT formulation_type ORDER BY formulation_type SEPARATOR ',') FROM formulation_type_warehouse_settings WHERE warehouse_id = chemical_warehouses.id) AS formulation_types", false)
+            ->select('(SELECT COUNT(DISTINCT chemical_id) FROM chemical_warehouse_period_stocks WHERE warehouse_id = chemical_warehouses.id) AS chemical_total', false)
+            ->select('(SELECT COUNT(DISTINCT header_id) FROM finishing_formulation_warehouse_visibility WHERE warehouse_id = chemical_warehouses.id) AS finishing_formulation_total', false)
             ->orderBy($orderBy, $orderDirection);
         if ($length !== -1) {
             $builder->limit($length, $start);
