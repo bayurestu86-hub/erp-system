@@ -2140,6 +2140,56 @@ class ChemicalWarehouses extends BaseController
         return $pairedMovement;
     }
 
+    /**
+     * Lock the movement and its transfer counterpart in deterministic ID order.
+     * This prevents concurrent edit/delete requests from reversing one movement twice.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function lockMovementRows(int $movementId, ?int $pairedMovementId): array
+    {
+        $ids = array_values(array_unique(array_filter(
+            [$movementId, $pairedMovementId],
+            static fn ($id): bool => $id !== null && $id > 0
+        )));
+        sort($ids, SORT_NUMERIC);
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $rows = $this->warehouses->db->query(
+            'SELECT * FROM chemical_stock_movements WHERE id IN (' . $placeholders . ') ORDER BY id ASC FOR UPDATE',
+            $ids
+        )->getResultArray();
+
+        $locked = [];
+        foreach ($rows as $row) {
+            $locked[(int) $row['id']] = $row;
+        }
+
+        return $locked;
+    }
+
+    private function movementSnapshotMatches(array $current, array $snapshot): bool
+    {
+        foreach ([
+            'id',
+            'warehouse_id',
+            'period_id',
+            'chemical_id',
+            'movement_type',
+            'quantity',
+            'unit',
+            'reference',
+            'movement_group_id',
+            'counterpart_warehouse_id',
+        ] as $field) {
+            if ((string) ($current[$field] ?? '') !== (string) ($snapshot[$field] ?? '')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function getMovement(int $warehouseId, int $movementId)
     {
         $warehouse = $this->warehouses->find($warehouseId);
@@ -2260,6 +2310,21 @@ class ChemicalWarehouses extends BaseController
 
         try {
             $db->transBegin();
+            $lockedRows = $this->lockMovementRows($movementId, $pairedMovement === null ? null : (int) $pairedMovement['id']);
+            $lockedMovement = $lockedRows[$movementId] ?? null;
+            if ($lockedMovement === null || ! $this->movementSnapshotMatches($lockedMovement, $oldMovement)) {
+                throw new DomainException('Transaksi sudah berubah oleh pengguna lain. Muat ulang riwayat stok.');
+            }
+            $oldMovement = $lockedMovement;
+
+            if ($pairedMovement !== null) {
+                $lockedPair = $lockedRows[(int) $pairedMovement['id']] ?? null;
+                if ($lockedPair === null || ! $this->movementSnapshotMatches($lockedPair, $pairedMovement)) {
+                    throw new DomainException('Pasangan transfer sudah berubah. Muat ulang riwayat stok.');
+                }
+                $pairedMovement = $lockedPair;
+            }
+
             $counterpartWarehouseId = isset($oldMovement['counterpart_warehouse_id'])
                 ? (int) $oldMovement['counterpart_warehouse_id']
                 : null;
@@ -2353,6 +2418,21 @@ class ChemicalWarehouses extends BaseController
 
         try {
             $db->transBegin();
+            $lockedRows = $this->lockMovementRows($movementId, $pairedMovement === null ? null : (int) $pairedMovement['id']);
+            $lockedMovement = $lockedRows[$movementId] ?? null;
+            if ($lockedMovement === null || ! $this->movementSnapshotMatches($lockedMovement, $movement)) {
+                throw new DomainException('Transaksi sudah berubah oleh pengguna lain. Muat ulang riwayat stok.');
+            }
+            $movement = $lockedMovement;
+
+            if ($pairedMovement !== null) {
+                $lockedPair = $lockedRows[(int) $pairedMovement['id']] ?? null;
+                if ($lockedPair === null || ! $this->movementSnapshotMatches($lockedPair, $pairedMovement)) {
+                    throw new DomainException('Pasangan transfer sudah berubah. Muat ulang riwayat stok.');
+                }
+                $pairedMovement = $lockedPair;
+            }
+
             $this->reverseMovement(
                 $warehouseId,
                 (int) $movement['chemical_id'],
