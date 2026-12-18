@@ -140,59 +140,54 @@ body.modal-open .sticky-top {
 }
 
 /* --------------------------------------------------------------------------
-   Global ERP DataTables progress indicator.
-   DataTables built-in processing UI is disabled in erp-datatables.js.
+   Centered compact ERP DataTables loading block.
+   DataTables native processing indicator remains disabled globally.
    -------------------------------------------------------------------------- */
-@-webkit-keyframes erp-progress-slide {
-  from { -webkit-transform: translateX(-110%); transform: translateX(-110%); }
-  to { -webkit-transform: translateX(280%); transform: translateX(280%); }
-}
-@keyframes erp-progress-slide {
-  from { -webkit-transform: translateX(-110%); transform: translateX(-110%); }
-  to { -webkit-transform: translateX(280%); transform: translateX(280%); }
-}
 .dataTables_wrapper,
 .dt-container {
   position: relative;
 }
-.dataTables_wrapper.erp-dt-loading::after,
-.dt-container.erp-dt-loading::after {
+.dataTables_wrapper.erp-dt-loading::before,
+.dt-container.erp-dt-loading::before {
   content: "";
   position: absolute;
-  z-index: 5;
-  top: 0;
-  left: 0;
-  width: 36%;
-  height: 3px;
-  border-radius: 99px;
-  background: var(--falcon-primary, #2c7be5);
-  box-shadow: 0 0 7px rgba(44, 123, 229, .35);
+  z-index: 20;
+  inset: 0;
+  background: rgba(255, 255, 255, .58);
   pointer-events: none;
-  -webkit-animation: erp-progress-slide 1.4s ease-in-out infinite;
-  animation: erp-progress-slide 1.4s ease-in-out infinite;
 }
-/* Jaga-jaga jika ada tabel lama yang mengaktifkan processing secara lokal. */
-.dt-processing,
-.dataTables_processing {
-  display: none !important;
+.dataTables_wrapper.erp-dt-loading::after,
+.dt-container.erp-dt-loading::after {
+  content: "Memuat data";
+  position: absolute;
+  z-index: 21;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 116px;
+  padding: .7rem .9rem 1.05rem;
+  border: 1px solid var(--falcon-border-color, #d8e2ef);
+  border-radius: .65rem;
+  background: var(--falcon-card-bg, #fff);
+  color: var(--falcon-body-color, #344050);
+  box-shadow: 0 .35rem 1rem rgba(0, 0, 0, .12);
+  text-align: center;
+  font-size: .72rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.dataTables_wrapper.erp-dt-loading .dataTables_scroll,
+.dt-container.erp-dt-loading .dt-scroll {
+  opacity: .55;
+}
+.dataTables_wrapper.erp-dt-loading::after,
+.dt-container.erp-dt-loading::after {
+  background-image: linear-gradient(var(--falcon-primary, #2c7be5), var(--falcon-primary, #2c7be5));
+  background-size: 54px 3px;
+  background-repeat: no-repeat;
+  background-position: center calc(100% - .42rem);
 }
 @media (prefers-reduced-motion: reduce) {
-  .dataTables_wrapper.erp-dt-loading::after,
-  .dt-container.erp-dt-loading::after {
-    width: 100%;
-    animation: none !important;
-  }
-}
-
-/* Falcon's card background is white by default; map it to the dark surface. */
-[data-bs-theme="dark"] {
-  --falcon-card-bg: var(--falcon-tertiary-bg, #162231);
-  --erp-surface: var(--falcon-card-bg);
-  --erp-surface-muted: var(--falcon-tertiary-bg, #162231);
-}
-[data-bs-theme="dark"] .card,
-[data-bs-theme="dark"] .modal-content,
-[data-bs-theme="dark"] .dropdown-menu {
-  color: var(--falcon-body-color);
-  background-color: var(--falcon-card-bg);
+  .dataTables_wrapper.erp-dt-loading::before,
+  .dt-container.erp-dt-loading::before { background: rgba(255, 255, 255, .4); }
 }
