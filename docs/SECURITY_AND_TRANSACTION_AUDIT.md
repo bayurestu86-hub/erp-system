@@ -32,13 +32,13 @@ Audit scope: repository source on `refactor/erp-foundation`. This is a code revi
 - Transfers write source and destination movements together and use a shared movement-group identifier.
 - Formulation allocation records are separated by warehouse, period, chemical, and formulation reference.
 - Accounting period write checks are called before new stock movement writes.
-- Movement history records user and transaction metadata.
+- Movement history records user and transaction metadata.\n- Production consumption now locks chemical rows in stable chemical-ID order, consumes outstanding allocation detail rows oldest-first, decrements both detail and aggregate allocated balances, and blocks production if the per-reference detail total does not reconcile with the aggregate.
 
 ### Remaining items before production approval
 
 - Add integration tests for receipt, issue, transfer in both directions, allocation/release by reference, adjustment, rollback, duplicate submissions, and concurrent edits/deletes.
 - Review `ensurePeriodBalances()` and opening-balance propagation under concurrent requests; ensure period initialization is idempotent and locking is consistent.
-- Verify transfer counterpart rows are immutable as a pair across every edit/delete and import path.
+- Verify transfer counterpart rows are immutable as a pair across every edit/delete and import path.\n- Confirm the oldest-allocation-first policy with warehouse/production users. Before deployment, reconcile any historical mismatch created by earlier production runs that reduced aggregate allocated stock without reducing per-reference allocation rows; the new guard intentionally blocks production when these totals differ.
 - Reconcile cached period balances against movement-ledger sums on a restored production-like database.
 - Verify quantity precision, unit conversions, expiry/batch metadata, and formulation-to-chemical consumption calculations with representative textile recipes.
 - Review the movement update/delete behavior for each movement type, especially allocation/release and transfer pairs, with tests before widening permissions.
