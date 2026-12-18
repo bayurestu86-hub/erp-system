@@ -684,6 +684,9 @@ class FinishingFormulationStocks extends BaseController
             }
             $label = trim((string) ($item['trade_name'] ?? '')) !== '' ? $item['trade_name'] : $item['part_no'];
             $consumeKgMilli = (int) round($quantityMilli * (float) $item['dosage'] / 100);
+            if ($consumeKgMilli <= 0) {
+                continue;
+            }
 
             $stock = $db->query(
                 'SELECT quantity, allocated_quantity, unit FROM chemical_warehouse_period_stocks
@@ -729,6 +732,11 @@ class FinishingFormulationStocks extends BaseController
                     throw new DomainException('Satuan detail alokasi ' . $label . ' tidak sama dengan satuan saldo kimia.');
                 }
                 $ledgerAllocatedMilli += $this->quantityInMilli((string) $allocation['quantity']);
+            }
+            if ($ledgerAllocatedMilli !== $allocatedMilli) {
+                throw new DomainException(
+                    'Total rincian alokasi kimia ' . $label . ' tidak sama dengan saldo allocated. Rekonsiliasi alokasi sebelum produksi.'
+                );
             }
             if ($ledgerAllocatedMilli < $consumeUnitMilli) {
                 throw new DomainException(
