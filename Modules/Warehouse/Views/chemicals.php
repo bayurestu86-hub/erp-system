@@ -1,14 +1,14 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body">
         <div class="row flex-between-center">
             <div class="col-sm-auto mb-2 mb-sm-0">
                 <h5 class="mb-0 erp-page-title">Master Kimia</h5>
                 <p class="erp-page-subtitle">Daftar bahan kimia untuk proses dyeing dan finishing</p>
             </div>
-            <div class="col-sm-auto">
+            <div class="col-sm-auto erp-page-actions">
                 <button class="btn btn-falcon-default btn-sm me-1" type="button" data-bs-toggle="modal" data-bs-target="#chemicalConversionModal">
                     <span class="fas fa-balance-scale me-1"></span>Converter KG
                 </button>

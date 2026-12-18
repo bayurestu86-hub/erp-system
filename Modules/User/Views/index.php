@@ -2,14 +2,14 @@
 
 <?= $this->section('content') ?>
 
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body">
         <div class="row flex-between-center">
             <div class="col-sm-auto mb-2 mb-sm-0">
                 <h5 class="mb-0 erp-page-title">Manajemen Pengguna</h5>
                 <p class="erp-page-subtitle">Kelola akun pengguna dan hak akses</p>
             </div>
-            <div class="col-sm-auto">
+            <div class="col-sm-auto erp-page-actions">
                 <a class="btn btn-falcon-primary btn-sm" href="<?= base_url('user/create') ?>">
                     <span class="fas fa-plus me-1" data-fa-transform="shrink-3"></span>Tambah Pengguna
                 </a>
