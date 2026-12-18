@@ -110,7 +110,16 @@
                     data: null, orderable: false, searchable: false, className: 'text-end text-nowrap',
                     render: function (data, type, row) {
                         var id = Number(row.id);
+                        var formulationLinks = '';
+                        var assignedTypes = String(row.formulation_types || '').split(',');
+                        if (assignedTypes.indexOf('dyeing') !== -1) {
+                            formulationLinks += '<a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/dyeing-formulations') ?>" title="Master Formulasi Dyeing" aria-label="Master Formulasi Dyeing"><span class="fas fa-flask"></span></a>';
+                        }
+                        if (assignedTypes.indexOf('finishing') !== -1) {
+                            formulationLinks += '<a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/finishing-formulations') ?>" title="Master Formulasi Finishing" aria-label="Master Formulasi Finishing"><span class="fas fa-layer-group"></span></a>';
+                        }
                         return '<div class="d-inline-flex flex-nowrap align-items-center gap-2" role="group" aria-label="Aksi gudang">'
+                            + formulationLinks
                             + '<a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/chemical-warehouses') ?>/' + id + '/stock" aria-label="Lihat stok gudang">'
                             + '<span class="fas fa-boxes"></span></a>'
                             + '<button class="btn btn-falcon-default btn-sm" type="button" aria-label="Ubah gudang"'
@@ -130,7 +139,6 @@
             fixedHeader: { header: true, headerOffset: $('.navbar-top').outerHeight() || 0 },
             order: [[2, 'asc']],
             pageLength: 100,
-            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
             language: {
                 processing: '<div class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">Loading...</span></div>',
                 emptyTable: 'Belum ada gudang kimia',
