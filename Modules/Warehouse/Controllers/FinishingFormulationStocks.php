@@ -414,6 +414,10 @@ class FinishingFormulationStocks extends BaseController
         $now = date('Y-m-d H:i:s');
         $db->transBegin();
         try {
+            if ($movementType === 'production_in') {
+                // Hasil produksi memakai kimia yang sudah dialokasikan, sesuai komposisi resep.
+                $this->consumeAllocatedChemicals($db, (int) $warehouseId, (int) $period['id'], (int) $detailId, $quantityMilli, $now);
+            }
             $this->applyMovement($db, (int) $warehouseId, (int) $period['id'], (int) $detailId, $movementType, $quantityMilli, $transactionDate, $reference, $note, $now);
             if ($db->transStatus() === false) {
                 throw new \RuntimeException('Database menolak transaksi stok formulasi.');
@@ -646,6 +650,72 @@ class FinishingFormulationStocks extends BaseController
             'percent_total' => round($percentTotal, 4),
             'items'         => $rows,
         ]);
+    }
+
+    /**
+     * Memotong kimia yang dialokasikan untuk satu penerimaan hasil formulasi.
+     * Kebutuhan tiap komponen = jumlah KG × dosis persen. Stok fisik (quantity) dan allocated dikurangi bersamaan,
+     * jadi stok on hand kimia tetap sama: berkurang di kimia, bertambah sebagai rincian formulasi.
+     *
+     * @throws DomainException bila resep tidak lengkap atau alokasi tidak cukup
+     */
+    private function consumeAllocatedChemicals($db, int $warehouseId, int $periodId, int $detailId, int $quantityMilli, string $now): void
+    {
+        $items = $db->table(self::ITEMS_TABLE . ' i')
+            ->select('i.chemical_id, i.dosage, i.dosage_unit, c.trade_name, c.part_no')
+            ->join('chemicals c', 'c.id = i.chemical_id', 'left')
+            ->where('i.detail_version_id', $detailId)
+            ->orderBy('i.sequence', 'ASC')
+            ->get()
+            ->getResultArray();
+        if ($items === []) {
+            throw new DomainException('Resep formulasi belum punya komponen kimia, sehingga pemakaian kimia tidak dapat dihitung.');
+        }
+
+        foreach ($items as $item) {
+            if (! $this->isPercentUnit((string) $item['dosage_unit'])) {
+                throw new DomainException('Komponen resep harus memakai satuan persen agar pemakaian kimia dapat dihitung.');
+            }
+            $label = trim((string) ($item['trade_name'] ?? '')) !== '' ? $item['trade_name'] : $item['part_no'];
+            $consumeKgMilli = (int) round($quantityMilli * (float) $item['dosage'] / 100);
+
+            $stock = $db->query(
+                'SELECT quantity, allocated_quantity, unit FROM chemical_warehouse_period_stocks
+                 WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? FOR UPDATE',
+                [$warehouseId, $periodId, (int) $item['chemical_id']]
+            )->getRowArray();
+            if ($stock === null) {
+                throw new DomainException('Kimia ' . $label . ' belum ada di gudang periode ini.');
+            }
+
+            $factor = (float) ($db->table('chemical_unit_conversions')
+                ->select('kg_factor')
+                ->where('unit', (string) $stock['unit'])
+                ->get()
+                ->getRowArray()['kg_factor'] ?? 1);
+            $consumeUnitMilli = (int) round($consumeKgMilli / max($factor, 0.000001));
+            $allocatedMilli = $this->quantityInMilli((string) $stock['allocated_quantity']);
+            if ($allocatedMilli < $consumeUnitMilli) {
+                throw new DomainException(
+                    'Alokasi ' . $label . ' belum cukup: dibutuhkan ' . $this->quantityFromMilli($consumeKgMilli)
+                    . ' KG, teralokasi ' . $this->quantityFromMilli((int) round($allocatedMilli * $factor)) . ' KG.'
+                );
+            }
+
+            $db->query(
+                'UPDATE chemical_warehouse_period_stocks
+                 SET quantity = quantity - ?, allocated_quantity = allocated_quantity - ?, updated_at = ?
+                 WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
+                [
+                    $this->quantityFromMilli($consumeUnitMilli),
+                    $this->quantityFromMilli($consumeUnitMilli),
+                    $now,
+                    $warehouseId,
+                    $periodId,
+                    (int) $item['chemical_id'],
+                ]
+            );
+        }
     }
 
     /** Pengaturan gudang Master Formulasi: id gudang yang ditetapkan untuk finishing; kosong = belum ada pengaturan. */
