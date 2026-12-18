@@ -26,7 +26,7 @@ class UserModel extends Model
         'id'        => 'permit_empty|is_natural_no_zero', // wajib ada agar placeholder {id} bisa dipakai
         'username'  => 'required|alpha_numeric_space|min_length[3]|max_length[100]|is_unique[users.username,id,{id}]',
         'email'     => 'required|valid_email|max_length[255]|is_unique[users.email,id,{id}]',
-        'password'  => 'required|min_length[6]|max_length[255]',
+        'password'  => 'required|min_length[12]|max_length[255]',
         'full_name' => 'permit_empty|max_length[255]',
         'phone'     => 'permit_empty|max_length[20]',
         'role'      => 'required|in_list[admin,manager,user]',
