@@ -35,6 +35,12 @@ body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; 
   background-color: var(--falcon-card-bg, #fff);
   border-bottom-color: var(--erp-border);
 }
+/* Override Falcon/Bootstrap contextual background utilities on panel headers. */
+.card > .card-header.bg-body-tertiary,
+.card > .card-header.bg-light {
+  --bs-card-cap-bg: #fff;
+  background-color: #fff !important;
+}
 .card-header h1, .card-header h2, .card-header h3, .card-header h4, .card-header h5, .card-header h6 { font-weight: 700; }
 .btn { border-radius: .45rem; font-weight: 600; transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease; }
 .btn:focus-visible, .form-control:focus-visible, .form-select:focus-visible, a:focus-visible {
