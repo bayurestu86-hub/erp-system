@@ -25,7 +25,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          extensions: intl, mbstring, mysqli, json, xml, curl, gd, zip
+          extensions: intl, mbstring, mysqli, sqlite3, pdo_sqlite, json, xml, curl, gd, zip
           tools: composer:v2
 
       - name: Validate Composer
