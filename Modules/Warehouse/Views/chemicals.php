@@ -23,11 +23,6 @@
     </div>
 </div>
 
-<div class="alert alert-info border-0" role="note">
-    <span class="fas fa-info-circle me-2"></span>
-    Master ini menyimpan identitas dan penggunaan kimia. Faktor konversi satuan dapat diatur melalui tombol Converter KG. Saldo per lokasi dikelola pada <a href="<?= site_url('warehouse/chemical-warehouses') ?>">Gudang Kimia</a>; lot/kedaluwarsa dan harga pembelian belum dicatat.
-</div>
-
 <div class="card">
     <div class="card-body">
         <div class="table-responsive scrollbar">
@@ -227,6 +222,7 @@
                     data: null, orderable: false, searchable: false, className: 'text-end text-nowrap',
                     render: function (data, type, row) {
                         var id = Number(row.id);
+                        var protectedWater = ['air', 'softwater', 'softener water'].indexOf(String(row.trade_name || '').trim().toLocaleLowerCase()) !== -1;
                         return '<div class="d-inline-flex flex-nowrap align-items-center gap-2" role="group" aria-label="Aksi kimia">'
                             + '<button class="btn btn-falcon-default btn-sm" type="button" aria-label="Ubah kimia"'
                             + ' data-bs-toggle="modal" data-bs-target="#chemicalModal" data-mode="edit"'
@@ -235,11 +231,11 @@
                             + ' data-tracked="' + (Number(row.is_tracked) === 0 ? '0' : '1') + '"'
                             + ' data-usage-tags="' + escapeHtml(row.usage_tags) + '" data-supplier="' + escapeHtml(row.supplier) + '">'
                             + '<span class="fas fa-edit" aria-hidden="true"></span></button>'
-                            + '<form class="d-inline-flex m-0" action="<?= site_url('warehouse/chemicals/delete') ?>/' + id + '" method="POST"'
+                            + (protectedWater ? '' : '<form class="d-inline-flex m-0" action="<?= site_url('warehouse/chemicals/delete') ?>/' + id + '" method="POST"'
                             + ' data-confirm="' + escapeHtml('Hapus data kimia ' + (row.trade_name || '') + '?') + '" data-confirm-ok="Hapus">'
                             + '<input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">'
                             + '<button class="btn btn-falcon-default btn-sm text-danger" type="submit" aria-label="Hapus kimia">'
-                            + '<span class="fas fa-trash-alt" aria-hidden="true"></span></button></form></div>';
+                            + '<span class="fas fa-trash-alt" aria-hidden="true"></span></button></form>') + '</div>';
                     }
                 }
             ],
@@ -247,9 +243,7 @@
             fixedHeader: { header: true, headerOffset: $('.navbar-top').outerHeight() || 0 },
             order: [[2, 'asc']],
             pageLength: 100,
-            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
             language: {
-                processing: '<div class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">Loading...</span></div>',
                 emptyTable: 'Belum ada data kimia',
                 zeroRecords: 'Tidak ada data kimia yang cocok',
                 search: 'Cari:',
