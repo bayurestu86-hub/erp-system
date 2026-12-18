@@ -5,8 +5,8 @@
     <div class="card-body">
         <div class="row flex-between-center">
             <div class="col-sm-auto mb-2 mb-sm-0">
-                <h5 class="mb-0">Periode Akuntansi</h5>
-                <p class="fs-10 mb-0">Kelola rentang waktu dan status pembukuan</p>
+                <h5 class="mb-0 erp-page-title">Periode Akuntansi</h5>
+                <p class="erp-page-subtitle">Kelola rentang waktu dan status pembukuan</p>
             </div>
             <div class="col-sm-auto">
                 <button class="btn btn-falcon-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#periodModal" data-mode="create">

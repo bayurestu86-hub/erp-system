@@ -5,8 +5,8 @@
     <div class="card-body">
         <div class="row flex-between-center">
             <div class="col-sm-auto mb-2 mb-sm-0">
-                <h5 class="mb-0">Master Kimia</h5>
-                <p class="fs-10 mb-0">Daftar bahan kimia untuk proses dyeing dan finishing</p>
+                <h5 class="mb-0 erp-page-title">Master Kimia</h5>
+                <p class="erp-page-subtitle">Daftar bahan kimia untuk proses dyeing dan finishing</p>
             </div>
             <div class="col-sm-auto">
                 <button class="btn btn-falcon-default btn-sm me-1" type="button" data-bs-toggle="modal" data-bs-target="#chemicalConversionModal">
