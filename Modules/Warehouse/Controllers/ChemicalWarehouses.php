@@ -72,7 +72,7 @@ class ChemicalWarehouses extends BaseController
         $order = $this->request->getPost('order');
         $orderColumn = (int) ($order[0]['column'] ?? 1);
         $orderDirection = strtolower((string) ($order[0]['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC';
-        $orderColumns = [1 => 'code', 2 => 'name', 3 => 'location', 4 => 'status'];
+        $orderColumns = [1 => 'code', 2 => 'name', 3 => 'location', 6 => 'status'];
         $orderBy = $orderColumns[$orderColumn] ?? 'name';
         $db = $this->warehouses->db;
 
