@@ -145,6 +145,31 @@ body.modal-open .sticky-top {
   from { -webkit-transform: translateX(-110%); transform: translateX(-110%); }
   to { -webkit-transform: translateX(250%); transform: translateX(250%); }
 }
+
+/* Matikan spinner pseudo-element bawaan DataTables; gunakan progress bar saja. */
+.dt-processing::before,
+.dt-processing::after,
+.dataTables_processing::before,
+.dataTables_processing::after {
+  display: none !important;
+  content: none !important;
+  animation: none !important;
+  border: 0 !important;
+  background: none !important;
+}
+.dt-processing,
+.dataTables_processing {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: .5rem !important;
+  color: var(--falcon-body-color, #5e6e82) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
 .dt-processing .erp-datatable-processing,
 .dataTables_processing .erp-datatable-processing {
   display: flex;
