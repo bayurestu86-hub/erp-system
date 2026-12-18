@@ -17,10 +17,16 @@ The application keeps its existing Falcon visual identity and Bootstrap 5 compon
 - Data-heavy tables retain readable column labels and numeric alignment rather than shrinking text excessively.
 
 ## Implementation
-The shared stylesheet is loaded after the existing ERP/Falcon styles. Existing page-specific behavior and JavaScript are left intact. Pages can adopt the shared page-header classes incrementally without changing routes or controller contracts.
+The shared stylesheet is loaded after the existing ERP/Falcon styles. Existing page-specific behavior, JavaScript, routes, and controller contracts are preserved. The first adoption pass covers the dashboard, user management, warehouse overview, chemical master and import, chemical warehouse master and stock, unit conversion, dyeing/finishing formulation master, formulation editor/history/stock, accounting periods, and the HRM, Inventory, and Production landing pages.
 
 ## Next UI phases
-1. Standardize all module list/detail/form pages on the shared page header and table/form patterns.
+1. Complete the remaining page-level adoption across less-used list/detail screens.
 2. Review dashboard KPIs and operational summaries against real production and warehouse data.
 3. Improve complex chemical allocation, stock movement, and formulation screens with task-oriented sections and validation feedback.
 4. Add visual regression checks for desktop, tablet, mobile, light, and dark themes.
+
+## First adoption pass
+- Shared global UI tokens and responsive behavior in `public/assets/css/erp-ui.css`.
+- Consistent page title/subtitle hierarchy and wrapping action groups on core operational pages.
+- Common table, form, modal, dropdown, navigation, and DataTables styling.
+- No business-rule, API, route, or database changes in this UI pass.
