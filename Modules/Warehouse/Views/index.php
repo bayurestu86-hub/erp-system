@@ -2,11 +2,11 @@
 
 <?= $this->section('content') ?>
 
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0"><span class="fas fa-warehouse me-2 text-primary" aria-hidden="true"></span>Gudang</h5>
-            <p class="fs-10 mb-0">Ringkasan stok bahan kimia dan formulasi.
+            <h5 class="mb-0 erp-page-title"><span class="fas fa-warehouse me-2 text-primary" aria-hidden="true"></span>Gudang</h5>
+            <p class="erp-page-subtitle">Ringkasan stok bahan kimia dan formulasi.
                 <?php if (! empty($isAdmin)): ?>
                     <?php if ($period !== null): ?>
                         Periode: <span class="fw-semi-bold"><?= esc($period['name']) ?></span>.
@@ -17,7 +17,7 @@
             </p>
         </div>
         <?php if (! empty($isAdmin)): ?>
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-2 erp-page-actions">
                 <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/chemical-stocks') ?>"><span class="fas fa-boxes me-1" aria-hidden="true"></span>Stok Kimia</a>
                 <a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/formulation-stocks') ?>">Stok Formulasi</a>
                 <div class="dropdown">

@@ -1,22 +1,22 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3" id="chemicalWarehouseStockPageHeader">
+<div class="card mb-3 erp-page-header" id="chemicalWarehouseStockPageHeader">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Stok Gudang Kimia</h5>
-            <p class="fs-10 mb-0">
+            <h5 class="mb-0 erp-page-title">Stok Gudang Kimia</h5>
+            <p class="erp-page-subtitle">
                 <span class="badge badge-subtle-primary"><?= esc($warehouse['code']) ?></span> <span class="fw-semi-bold"><?= esc($warehouse['name']) ?></span>
                 <?= $warehouse['location'] !== '' ? ' · ' . esc($warehouse['location']) : '' ?>
             </p>
             <?php if ($periodContext['mode'] === 'period' && $periodContext['selected'] !== null): ?>
-                <p class="fs-10 mb-0">
+                <p class="erp-page-subtitle">
                     Periode: <span class="fw-semi-bold"><?= esc($periodContext['selected']['name']) ?></span>
                     (<?= esc($periodContext['selected']['start_date']) ?> — <?= esc($periodContext['selected']['end_date']) ?>)
                 </p>
             <?php endif; ?>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 erp-page-actions">
             <div class="dropdown">
                 <button class="btn btn-falcon-default btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="fas fa-warehouse me-1" aria-hidden="true"></span>Ganti Gudang
@@ -112,7 +112,7 @@
     </div>
 <?php endif; ?>
 
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-header bg-body-tertiary">
         <h6 class="mb-0">Saldo Bahan Kimia</h6>
         <small class="text-700">Total kuantitas pada card dikonversi ke KG menggunakan faktor konversi di Master Kimia. Total Masuk mencakup penerimaan eksternal, transfer masuk, dan adjustment bertambah; tidak termasuk saldo awal atau pengembalian allocated.</small>
@@ -659,7 +659,6 @@
             }
         };
         var pagingLanguage = {
-            processing: '<div class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">Loading...</span></div>',
             emptyTable: 'Belum ada data',
             zeroRecords: 'Tidak ada data yang cocok',
             search: 'Cari:',
@@ -1315,7 +1314,7 @@
         var stockTable = $('#chemicalWarehouseStockTable');
         if (stockTable.length) {
             stockTable.DataTable({
-                processing: true,
+                processing: false,
                 serverSide: true,
                 ajax: {
                     url: '<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/stock/datatable') ?>',
@@ -1437,7 +1436,7 @@
         var movementsTable = $('#chemicalStockMovementsTable');
         if (movementsTable.length) {
             movementsTable.DataTable({
-                processing: true,
+                processing: false,
                 serverSide: true,
                 ajax: {
                     url: '<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/datatable') ?>',

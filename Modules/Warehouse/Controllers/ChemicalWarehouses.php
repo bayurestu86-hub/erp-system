@@ -72,7 +72,7 @@ class ChemicalWarehouses extends BaseController
         $order = $this->request->getPost('order');
         $orderColumn = (int) ($order[0]['column'] ?? 1);
         $orderDirection = strtolower((string) ($order[0]['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC';
-        $orderColumns = [1 => 'code', 2 => 'name', 3 => 'location', 4 => 'status'];
+        $orderColumns = [1 => 'code', 2 => 'name', 3 => 'location', 6 => 'status'];
         $orderBy = $orderColumns[$orderColumn] ?? 'name';
         $db = $this->warehouses->db;
 
@@ -88,6 +88,9 @@ class ChemicalWarehouses extends BaseController
         }
         $filteredRecords = $builder->countAllResults(false);
         $builder->select('id, code, name, location, description, status')
+            ->select("(SELECT GROUP_CONCAT(DISTINCT formulation_type ORDER BY formulation_type SEPARATOR ',') FROM formulation_type_warehouse_settings WHERE warehouse_id = chemical_warehouses.id) AS formulation_types", false)
+            ->select('(SELECT COUNT(DISTINCT chemical_id) FROM chemical_warehouse_period_stocks WHERE warehouse_id = chemical_warehouses.id) AS chemical_total', false)
+            ->select('(SELECT COUNT(DISTINCT header_id) FROM finishing_formulation_warehouse_visibility WHERE warehouse_id = chemical_warehouses.id) AS finishing_formulation_total', false)
             ->orderBy($orderBy, $orderDirection);
         if ($length !== -1) {
             $builder->limit($length, $start);
@@ -1066,6 +1069,9 @@ class ChemicalWarehouses extends BaseController
         if (in_array($movementType, ['external_in', 'external_out', 'adjust_in', 'adjust_out'], true)
             && ($movementPurpose === '' || mb_strlen($movementPurpose) > 100)) {
             return redirect()->to($redirect)->withInput()->with('error', 'Isi tujuan eksternal atau alasan adjustment (maksimal 100 karakter).');
+        }
+        if (in_array($movementType, ['allocate', 'release'], true) && $reference === '') {
+            return redirect()->to($redirect)->withInput()->with('error', 'Referensi resep/dokumen wajib diisi untuk alokasi dan pengembalian allocated.');
         }
         if (in_array($movementType, ['transfer_in', 'transfer_out'], true)
             && ($counterpartWarehouseId === false || $counterpartWarehouseId < 1 || $counterpartWarehouseId === $warehouseId)) {
@@ -2137,6 +2143,56 @@ class ChemicalWarehouses extends BaseController
         return $pairedMovement;
     }
 
+    /**
+     * Lock the movement and its transfer counterpart in deterministic ID order.
+     * This prevents concurrent edit/delete requests from reversing one movement twice.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function lockMovementRows(int $movementId, ?int $pairedMovementId): array
+    {
+        $ids = array_values(array_unique(array_filter(
+            [$movementId, $pairedMovementId],
+            static fn ($id): bool => $id !== null && $id > 0
+        )));
+        sort($ids, SORT_NUMERIC);
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $rows = $this->warehouses->db->query(
+            'SELECT * FROM chemical_stock_movements WHERE id IN (' . $placeholders . ') ORDER BY id ASC FOR UPDATE',
+            $ids
+        )->getResultArray();
+
+        $locked = [];
+        foreach ($rows as $row) {
+            $locked[(int) $row['id']] = $row;
+        }
+
+        return $locked;
+    }
+
+    private function movementSnapshotMatches(array $current, array $snapshot): bool
+    {
+        foreach ([
+            'id',
+            'warehouse_id',
+            'period_id',
+            'chemical_id',
+            'movement_type',
+            'quantity',
+            'unit',
+            'reference',
+            'movement_group_id',
+            'counterpart_warehouse_id',
+        ] as $field) {
+            if ((string) ($current[$field] ?? '') !== (string) ($snapshot[$field] ?? '')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function getMovement(int $warehouseId, int $movementId)
     {
         $warehouse = $this->warehouses->find($warehouseId);
@@ -2242,6 +2298,9 @@ class ChemicalWarehouses extends BaseController
 
         $newQuantity = (string) $validationData['quantity'];
         $reference = trim((string) ($validationData['reference'] ?? ''));
+        if (in_array($oldMovement['movement_type'], ['allocate', 'release'], true) && $reference === '') {
+            return redirect()->back()->withInput()->with('error', 'Referensi resep/dokumen wajib diisi untuk alokasi dan pengembalian allocated.');
+        }
         $note = trim((string) ($validationData['note'] ?? ''));
         $usageCategory = trim((string) ($validationData['usage_category'] ?? ''));
         $expiredDate = trim((string) ($validationData['expired_date'] ?? ''));
@@ -2254,6 +2313,21 @@ class ChemicalWarehouses extends BaseController
 
         try {
             $db->transBegin();
+            $lockedRows = $this->lockMovementRows($movementId, $pairedMovement === null ? null : (int) $pairedMovement['id']);
+            $lockedMovement = $lockedRows[$movementId] ?? null;
+            if ($lockedMovement === null || ! $this->movementSnapshotMatches($lockedMovement, $oldMovement)) {
+                throw new DomainException('Transaksi sudah berubah oleh pengguna lain. Muat ulang riwayat stok.');
+            }
+            $oldMovement = $lockedMovement;
+
+            if ($pairedMovement !== null) {
+                $lockedPair = $lockedRows[(int) $pairedMovement['id']] ?? null;
+                if ($lockedPair === null || ! $this->movementSnapshotMatches($lockedPair, $pairedMovement)) {
+                    throw new DomainException('Pasangan transfer sudah berubah. Muat ulang riwayat stok.');
+                }
+                $pairedMovement = $lockedPair;
+            }
+
             $counterpartWarehouseId = isset($oldMovement['counterpart_warehouse_id'])
                 ? (int) $oldMovement['counterpart_warehouse_id']
                 : null;
@@ -2347,6 +2421,21 @@ class ChemicalWarehouses extends BaseController
 
         try {
             $db->transBegin();
+            $lockedRows = $this->lockMovementRows($movementId, $pairedMovement === null ? null : (int) $pairedMovement['id']);
+            $lockedMovement = $lockedRows[$movementId] ?? null;
+            if ($lockedMovement === null || ! $this->movementSnapshotMatches($lockedMovement, $movement)) {
+                throw new DomainException('Transaksi sudah berubah oleh pengguna lain. Muat ulang riwayat stok.');
+            }
+            $movement = $lockedMovement;
+
+            if ($pairedMovement !== null) {
+                $lockedPair = $lockedRows[(int) $pairedMovement['id']] ?? null;
+                if ($lockedPair === null || ! $this->movementSnapshotMatches($lockedPair, $pairedMovement)) {
+                    throw new DomainException('Pasangan transfer sudah berubah. Muat ulang riwayat stok.');
+                }
+                $pairedMovement = $lockedPair;
+            }
+
             $this->reverseMovement(
                 $warehouseId,
                 (int) $movement['chemical_id'],

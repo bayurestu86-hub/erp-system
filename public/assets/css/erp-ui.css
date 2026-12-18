@@ -1,0 +1,381 @@
+/* ERP UI foundation — Bootstrap 5 + Falcon-compatible design layer. */
+:root {
+  --erp-brand: #2c7be5;
+  --erp-brand-strong: #1f66c1;
+  --erp-surface: var(--bs-card-bg, var(--falcon-card-bg, #fff));
+  --erp-surface-muted: var(
+    --bs-tertiary-bg,
+    var(--falcon-tertiary-bg, #f9fafd)
+  );
+  --erp-border: var(--bs-border-color, var(--falcon-border-color, #d8e2ef));
+  --erp-radius: 0.75rem;
+  --erp-shadow-sm: 0 0.125rem 0.5rem rgba(31, 45, 61, 0.055);
+  --erp-shadow-md: 0 0.5rem 1.5rem rgba(31, 45, 61, 0.08);
+}
+[data-bs-theme="dark"],
+.dark,
+body.dark {
+  --erp-surface: var(--bs-card-bg, #1e293b);
+  --erp-surface-muted: var(--bs-tertiary-bg, #121824);
+  --erp-border: var(--bs-border-color, #334155);
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+.main > .container-fluid {
+  min-height: 100vh;
+}
+.content {
+  min-width: 0;
+}
+#page-content {
+  min-width: 0;
+}
+#page-content > .alert {
+  border-radius: var(--erp-radius);
+}
+.erp-page-header {
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  background: var(--erp-surface);
+  box-shadow: var(--erp-shadow-sm);
+}
+.erp-page-header .card-body {
+  padding: 1.125rem 1.25rem;
+}
+.erp-page-title {
+  color: var(--falcon-heading-color, #344050);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.erp-page-subtitle {
+  color: var(--falcon-secondary-color, #748194);
+  font-size: 0.78rem;
+  margin: 0.25rem 0 0;
+}
+.erp-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.card {
+  border-color: var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
+}
+.card-header {
+  border-bottom-color: var(--erp-border);
+}
+.card-header h1,
+.card-header h2,
+.card-header h3,
+.card-header h4,
+.card-header h5,
+.card-header h6 {
+  font-weight: 700;
+}
+.btn {
+  border-radius: 0.45rem;
+  font-weight: 600;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.12s ease;
+}
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(44, 123, 229, 0.65);
+  outline-offset: 2px;
+}
+.btn-primary {
+  box-shadow: 0 2px 5px rgba(44, 123, 229, 0.16);
+}
+.btn-primary:hover {
+  background-color: var(--erp-brand-strong);
+}
+.form-control,
+.form-select {
+  min-height: 2.45rem;
+  border-radius: 0.45rem;
+}
+.form-label {
+  color: var(--falcon-heading-color, #344050);
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.form-text {
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+.input-group > .form-control,
+.input-group > .form-select {
+  min-height: 2.45rem;
+}
+.table {
+  --bs-table-bg: transparent;
+}
+.table thead th {
+  color: var(--falcon-secondary-color, #748194);
+  background: var(--erp-surface-muted);
+  border-bottom: 1px solid var(--erp-border);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.table tbody td {
+  vertical-align: middle;
+}
+.table > :not(caption) > * > * {
+  padding: 0.65rem 0.7rem;
+}
+.table-striped > tbody > tr:nth-of-type(odd) > * {
+  --bs-table-bg-type: rgba(116, 129, 148, 0.035);
+}
+.table-hover > tbody > tr:hover > * {
+  --bs-table-bg-state: rgba(44, 123, 229, 0.055);
+}
+.table-responsive {
+  border-radius: 0.4rem;
+}
+.dataTables_wrapper,
+.dt-container {
+  color: var(--falcon-body-color, #5e6e82);
+  font-size: 0.78rem;
+}
+.dataTables_wrapper .dataTables_filter input,
+.dt-search input {
+  margin-left: 0.4rem;
+}
+.dataTables_wrapper .dataTables_length select,
+.dt-length select {
+  width: 5.25rem !important;
+  min-width: 5.25rem;
+  margin: 0 0.35rem;
+  display: inline-block;
+}
+.dataTables_wrapper .dataTables_info,
+.dt-info {
+  color: var(--falcon-secondary-color, #748194);
+  font-size: 0.72rem;
+  padding-top: 0.85rem;
+}
+.dataTables_wrapper .pagination,
+.dt-paging .pagination {
+  gap: 0.2rem;
+}
+.dataTables_wrapper .page-link,
+.dt-paging .page-link {
+  border-radius: 0.35rem !important;
+}
+.badge {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.modal-content {
+  border: 1px solid var(--erp-border);
+  border-radius: 0.85rem;
+  box-shadow: var(--erp-shadow-md);
+}
+.modal-header,
+.modal-footer {
+  border-color: var(--erp-border);
+}
+.dropdown-menu {
+  border-color: var(--erp-border);
+  border-radius: 0.65rem;
+  box-shadow: var(--erp-shadow-md);
+}
+.navbar-top {
+  border-bottom: 1px solid var(--erp-border);
+  box-shadow: 0 2px 8px rgba(31, 45, 61, 0.035);
+}
+.navbar-vertical .nav-link {
+  border-radius: 0.45rem;
+  margin: 0.08rem 0.45rem;
+}
+.navbar-vertical .nav-link.active {
+  font-weight: 700;
+}
+.erp-module-tile {
+  min-height: 4.25rem;
+  background: var(--erp-surface);
+}
+.erp-module-tile:focus-visible {
+  outline: 2px solid var(--erp-brand);
+  outline-offset: 2px;
+}
+.erp-dashboard-welcome {
+  border-radius: 1rem;
+  box-shadow: var(--erp-shadow-md);
+}
+.erp-dashboard-welcome .card-body {
+  padding: clamp(1.25rem, 2vw, 2rem);
+}
+.erp-kpi-card {
+  height: 100%;
+}
+.erp-kpi-card .card-body {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.erp-kpi-card .erp-kpi-value {
+  letter-spacing: -0.03em;
+}
+.erp-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+.erp-section-heading h2,
+.erp-section-heading h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+@media (max-width: 767.98px) {
+  .erp-page-header .card-body {
+    padding: 1rem;
+  }
+  .erp-page-actions {
+    width: 100%;
+  }
+  .erp-page-actions > .btn,
+  .erp-page-actions > a {
+    flex: 1 1 auto;
+  }
+  .table > :not(caption) > * > * {
+    padding: 0.55rem 0.6rem;
+  }
+  .dataTables_wrapper .dataTables_filter,
+  .dataTables_wrapper .dataTables_length,
+  .dt-search,
+  .dt-length {
+    float: none !important;
+    text-align: left !important;
+    margin: 0.35rem 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Bootstrap modal stability
+   Reserve the scrollbar gutter and prevent Bootstrap's body padding
+   compensation from shifting the page when the modal opens/closes.
+   -------------------------------------------------------------------------- */
+html {
+  scrollbar-gutter: stable;
+}
+body.modal-open {
+  padding-right: 0 !important;
+}
+body.modal-open .navbar-top,
+body.modal-open .navbar-vertical,
+body.modal-open .fixed-top,
+body.modal-open .fixed-bottom,
+body.modal-open .sticky-top {
+  padding-right: 0 !important;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  will-change: opacity;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.modal.fade .modal-dialog {
+  transition: transform 0.2s ease-out;
+}
+.modal.show .modal-dialog {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-processing::before,
+  .dataTables_processing::before {
+    animation-duration: 1.5s;
+  }
+  .modal.fade .modal-dialog {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Centered compact ERP DataTables loading block.
+   DataTables native processing indicator remains disabled globally.
+   -------------------------------------------------------------------------- */
+.dataTables_wrapper,
+.dt-container {
+  position: relative;
+}
+.dataTables_wrapper.erp-dt-loading::before,
+.dt-container.erp-dt-loading::before {
+  content: "";
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.58);
+  pointer-events: none;
+}
+.dataTables_wrapper.erp-dt-loading::after,
+.dt-container.erp-dt-loading::after {
+  content: "Memuat data";
+  position: absolute;
+  z-index: 21;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 116px;
+  padding: 0.7rem 0.9rem 1.05rem;
+  border: 1px solid var(--falcon-border-color, #d8e2ef);
+  border-radius: 0.65rem;
+  background: var(--falcon-card-bg, #fff);
+  color: var(--falcon-body-color, #344050);
+  box-shadow: 0 0.35rem 1rem rgba(0, 0, 0, 0.12);
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.dataTables_wrapper.erp-dt-loading .dataTables_scroll,
+.dt-container.erp-dt-loading .dt-scroll {
+  opacity: 0.55;
+}
+.dataTables_wrapper.erp-dt-loading::after,
+.dt-container.erp-dt-loading::after {
+  background-image: linear-gradient(
+    var(--falcon-primary, #2c7be5),
+    var(--falcon-primary, #2c7be5)
+  );
+  background-size: 54px 3px;
+  background-repeat: no-repeat;
+  background-position: center calc(100% - 0.42rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dataTables_wrapper.erp-dt-loading::before,
+  .dt-container.erp-dt-loading::before {
+    background: rgba(255, 255, 255, 0.4);
+  }
+}

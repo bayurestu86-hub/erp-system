@@ -1,13 +1,13 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Master Formulasi Dyeing</h5>
-            <p class="fs-10 mb-0">Kelola header formulasi dan seluruh versi detail beserta komposisi bahannya.</p>
+            <h5 class="mb-0 erp-page-title">Master Formulasi Dyeing</h5>
+            <p class="erp-page-subtitle">Kelola header formulasi dan seluruh versi detail beserta komposisi bahannya.</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2 erp-page-actions">
             <form method="POST" action="<?= site_url('warehouse/dyeing-formulations/warehouse-settings') ?>" class="d-flex align-items-center gap-2" id="warehouseSettingsForm">
                 <?= csrf_field() ?>
                 <label class="form-label mb-0 fs-10 text-700">Gudang:</label>

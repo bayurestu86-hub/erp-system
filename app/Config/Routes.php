@@ -20,7 +20,7 @@ $routes->group('auth', static function ($routes) {
     $routes->get('register', 'Auth::register');
     $routes->post('processRegister', 'Auth::processRegister');
 
-    $routes->get('logout', 'Auth::logout');
+    $routes->post('logout', 'Auth::logout');
     $routes->get('signed-out', 'Auth::signedOut');
 
     // Lock screen

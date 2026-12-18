@@ -77,11 +77,11 @@ $formAction = $isEdit
     ? site_url('warehouse/finishing-formulations/update/' . $formulation['id'])
     : site_url('warehouse/finishing-formulations/store');
 ?>
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0"><?= esc($title) ?></h5>
-            <p class="fs-10 mb-0">Lengkapi informasi header, detail versi, dan komposisi bahan formulasi.</p>
+            <h5 class="mb-0 erp-page-title"><?= esc($title) ?></h5>
+            <p class="erp-page-subtitle">Lengkapi informasi header, detail versi, dan komposisi bahan formulasi.</p>
         </div>
         <a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/finishing-formulations') ?>">
             <span class="fas fa-arrow-left me-1" aria-hidden="true"></span>Master Formulasi

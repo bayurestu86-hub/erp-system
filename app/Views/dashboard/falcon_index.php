@@ -9,7 +9,7 @@ $lockLabel = $erp->lockTimeout <= 0
 ?>
 
 <!-- Welcome -->
-<div class="card mb-3 erp-vibrant erp-vibrant-primary overflow-hidden">
+<div class="card mb-3 erp-vibrant erp-vibrant-primary erp-dashboard-welcome overflow-hidden">
     <div class="card-body position-relative py-4">
         <img class="erp-banner-logo d-none d-md-block" src="<?= base_url($erp->logo) ?>" alt="">
         <div class="position-relative">

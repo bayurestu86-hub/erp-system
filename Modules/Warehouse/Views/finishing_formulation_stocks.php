@@ -1,6 +1,21 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<style>
+    @keyframes custom-spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    .spinner-border {
+        animation: custom-spin 3s linear infinite !important;
+    }
+</style>
 <?php
 $periodReady     = $periodContext['mode'] === 'period' && $periodContext['selected'] !== null;
 $periodOpen      = $periodReady && $periodContext['selected']['status'] === 'open';
@@ -12,11 +27,11 @@ $fmt = static function ($value): string {
     return rtrim(rtrim(number_format((float) $value, 3, ',', '.'), '0'), ',');
 };
 ?>
-<div class="card mb-3" id="formulationStockPageHeader">
+<div class="card mb-3 erp-page-header" id="formulationStockPageHeader">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Stok Formulasi</h5>
-            <p class="fs-10 mb-0">
+            <h5 class="mb-0 erp-page-title">Stok Formulasi</h5>
+            <p class="erp-page-subtitle">
                 <?php if ($warehouse !== null): ?>
                     <span class="badge badge-subtle-primary me-1"><?= esc($warehouse['code']) ?></span><span class="fw-semi-bold"><?= esc($warehouse['name']) ?></span><?= trim((string) ($warehouse['location'] ?? '')) !== '' ? ' · ' . esc($warehouse['location']) : '' ?>
                 <?php else: ?>
@@ -24,13 +39,13 @@ $fmt = static function ($value): string {
                 <?php endif; ?>
             </p>
             <?php if ($periodReady): ?>
-                <p class="fs-10 mb-0">
+                <p class="erp-page-subtitle">
                     Periode: <span class="fw-semi-bold"><?= esc($periodContext['selected']['name']) ?></span>
                     (<?= esc($periodContext['selected']['start_date']) ?> — <?= esc($periodContext['selected']['end_date']) ?>)
                 </p>
             <?php endif; ?>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 erp-page-actions">
             <?= view('Modules\\Warehouse\\Views\\partials\\warehouse_switcher', [
                 'warehouses'  => $warehouses,
                 'currentId'   => $warehouse !== null ? (int) $warehouse['id'] : 0,
@@ -39,12 +54,12 @@ $fmt = static function ($value): string {
                 'footerLabel' => 'Atur gudang di Master Formulasi',
             ]) ?>
             <?php if ($canOpening): ?>
-                <button class="btn btn-falcon-default btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#formulationOpeningModal">
+                <button class="btn btn-falcon-default btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#formulationOpeningModal" title="Input saldo awal formulasi">
                     <span class="fas fa-balance-scale me-1" aria-hidden="true"></span>Input Saldo Awal
                 </button>
             <?php endif; ?>
             <?php if ($canRecord): ?>
-                <button class="btn btn-falcon-primary btn-sm" type="button" id="toggleFormulationStockMovementForm" aria-expanded="false" aria-controls="formulationStockMovementCard">
+                <button class="btn btn-falcon-primary btn-sm" type="button" id="toggleFormulationStockMovementForm" aria-expanded="false" aria-controls="formulationStockMovementCard" title="Catat transaksi stok masuk/keluar">
                     <span class="fas fa-exchange-alt me-1" aria-hidden="true"></span><span id="toggleFormulationStockMovementFormLabel">Catat Stok</span>
                 </button>
             <?php endif; ?>
@@ -74,16 +89,16 @@ $fmt = static function ($value): string {
 <?php endif; ?>
 
 <?php if ($periodReady): ?>
-    <div class="card mb-3">
+    <div class="card mb-3 erp-page-header">
         <div class="card-body d-flex flex-wrap align-items-center gap-3">
             <div>
                 <label class="form-label fs-11 mb-1 text-700" for="formulationAsOf">Saldo per tanggal</label>
                 <input class="form-control form-control-sm" type="date" id="formulationAsOf"
-                       min="<?= esc($periodContext['selected']['start_date'], 'attr') ?>"
-                       max="<?= esc($periodContext['selected']['end_date'], 'attr') ?>"
-                       value="<?= esc((string) ($asOf ?? ''), 'attr') ?>">
+                    min="<?= esc($periodContext['selected']['start_date'], 'attr') ?>"
+                    max="<?= esc($periodContext['selected']['end_date'], 'attr') ?>"
+                    value="<?= esc((string) ($asOf ?? ''), 'attr') ?>">
             </div>
-            <button class="btn btn-falcon-default btn-sm" type="button" id="formulationAsOfReset">Akhir periode</button>
+            <button class="btn btn-falcon-default btn-sm" type="button" id="formulationAsOfReset" title="Reset tanggal ke akhir periode">Akhir periode</button>
             <p class="fs-10 mb-0 text-700 ms-md-auto" id="formulationAsOfHint">
                 <?= $asOf !== null ? 'Saldo akhir dihitung sampai ' . esc($asOf) . ' (saldo awal + masuk − keluar).' : 'Menampilkan saldo akhir periode. Pilih tanggal untuk melihat saldo pada tanggal tertentu.' ?>
             </p>
@@ -197,12 +212,16 @@ $fmt = static function ($value): string {
             <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfVersion">Versi</label><input class="form-control form-control-sm" id="fsfVersion" type="number" min="1" name="version" placeholder="Semua"></div>
             <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="fsfGroup">Group</label><input class="form-control form-control-sm" id="fsfGroup" type="search" name="group_name" placeholder="Nama group"></div>
             <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="fsfProcess">Process</label><input class="form-control form-control-sm" id="fsfProcess" type="search" name="process_name" placeholder="Nama process"></div>
-            <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfStatus">Status</label><select class="form-select form-select-sm" id="fsfStatus" name="status"><option value="">Semua</option><option value="active">Aktif</option><option value="inactive">Tidak aktif</option></select></div>
+            <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfStatus">Status</label><select class="form-select form-select-sm" id="fsfStatus" name="status">
+                    <option value="">Semua</option>
+                    <option value="active">Aktif</option>
+                    <option value="inactive">Tidak aktif</option>
+                </select></div>
             <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfMin">Saldo ≥ KG</label><input class="form-control form-control-sm text-end" id="fsfMin" type="number" step="0.001" name="min_stock" placeholder="0"></div>
             <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfMax">Saldo ≤ KG</label><input class="form-control form-control-sm text-end" id="fsfMax" type="number" step="0.001" name="max_stock" placeholder="∞"></div>
-            <div class="col-12 col-xl-auto"><button class="btn btn-falcon-default btn-sm w-100" type="button" id="formulationStockFilterReset"><span class="fas fa-undo me-1" aria-hidden="true"></span>Reset</button></div>
+            <div class="col-12 col-xl-auto"><button class="btn btn-falcon-default btn-sm w-100" type="button" id="formulationStockFilterReset" title="Reset filter pencarian tabel saldo"><span class="fas fa-undo me-1" aria-hidden="true"></span>Reset</button></div>
         </div>
-                <div class="table-responsive scrollbar">
+        <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped fs-10 mb-0 w-100 text-nowrap" id="formulationStockBalanceTable">
                 <thead class="bg-200">
                     <tr>
@@ -232,12 +251,20 @@ $fmt = static function ($value): string {
     <div class="card-body">
         <div class="row g-2 align-items-end mb-3" id="formulationMovementFilters">
             <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="mfPart">Part No</label><input class="form-control form-control-sm" id="mfPart" type="search" name="part_no" placeholder="Cari part no"></div>
-            <div class="col-6 col-md-3 col-xl-3"><label class="form-label fs-11 mb-1" for="mfType">Jenis</label><select class="form-select form-select-sm" id="mfType" name="movement_type"><option value="">Semua jenis</option><option value="opening">Saldo awal</option><option value="opening_adjust">Koreksi saldo awal</option><option value="production_in">Penerimaan hasil formulasi</option><option value="issue">Pengeluaran / pemakaian</option><option value="adjust_in">Adjustment bertambah</option><option value="adjust_out">Adjustment berkurang</option></select></div>
+            <div class="col-6 col-md-3 col-xl-3"><label class="form-label fs-11 mb-1" for="mfType">Jenis</label><select class="form-select form-select-sm" id="mfType" name="movement_type">
+                    <option value="">Semua jenis</option>
+                    <option value="opening">Saldo awal</option>
+                    <option value="opening_adjust">Koreksi saldo awal</option>
+                    <option value="production_in">Penerimaan hasil formulasi</option>
+                    <option value="issue">Pengeluaran / pemakaian</option>
+                    <option value="adjust_in">Adjustment bertambah</option>
+                    <option value="adjust_out">Adjustment berkurang</option>
+                </select></div>
             <div class="col-6 col-md-2 col-xl-2"><label class="form-label fs-11 mb-1" for="mfFrom">Dari tanggal</label><input class="form-control form-control-sm" id="mfFrom" type="date" name="date_from"></div>
             <div class="col-6 col-md-2 col-xl-2"><label class="form-label fs-11 mb-1" for="mfTo">Sampai tanggal</label><input class="form-control form-control-sm" id="mfTo" type="date" name="date_to"></div>
-            <div class="col-12 col-xl-auto"><button class="btn btn-falcon-default btn-sm w-100" type="button" id="formulationMovementFilterReset"><span class="fas fa-undo me-1" aria-hidden="true"></span>Reset</button></div>
+            <div class="col-12 col-xl-auto"><button class="btn btn-falcon-default btn-sm w-100" type="button" id="formulationMovementFilterReset" title="Reset filter pencarian riwayat"><span class="fas fa-undo me-1" aria-hidden="true"></span>Reset</button></div>
         </div>
-                <div class="table-responsive scrollbar">
+        <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped align-middle fs-10 mb-0 w-100 text-nowrap" id="formulationStockMovementTable">
                 <thead class="bg-200">
                     <tr>
@@ -304,8 +331,8 @@ $fmt = static function ($value): string {
                                                 <span class="fs-11 text-700">Sudah ada. Gunakan Edit.</span>
                                             <?php else: ?>
                                                 <input class="form-control form-control-sm text-end erp-num" type="text" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="0"
-                                                       name="quantities[<?= (int) $formulation['id'] ?>]"
-                                                       aria-label="Saldo awal <?= esc($formulation['part_no'] . ' versi ' . $formulation['version'], 'attr') ?>">
+                                                    name="quantities[<?= (int) $formulation['id'] ?>]"
+                                                    aria-label="Saldo awal <?= esc($formulation['part_no'] . ' versi ' . $formulation['version'], 'attr') ?>">
                                             <?php endif; ?>
                                         </td>
                                     </tr>
@@ -395,270 +422,476 @@ $fmt = static function ($value): string {
 
 <?= $this->section('scripts') ?>
 <script>
-(function () {
-    var warehouseId = <?= json_encode($warehouse === null ? 0 : (int) $warehouse['id']) ?>;
-    var periodAvailable = <?= json_encode($periodReady) ?>;
-    var reopen = <?= json_encode($reopen) ?>;
-    var summaryUrl = '<?= site_url('warehouse/formulation-stocks/summary') ?>';
-    var recipeUrl = '<?= site_url('warehouse/formulation-stocks/recipe') ?>/';
-    var toggleButton = document.getElementById('toggleFormulationStockMovementForm');
-    var toggleLabel = document.getElementById('toggleFormulationStockMovementFormLabel');
-    var movementCard = document.getElementById('formulationStockMovementCard');
-    var cancelButton = document.getElementById('cancelFormulationStockMovementForm');
-    var csrfName = '<?= csrf_token() ?>';
-    var csrfHash = '<?= csrf_hash() ?>';
+    (function() {
+        var warehouseId = <?= json_encode($warehouse === null ? 0 : (int) $warehouse['id']) ?>;
+        var periodAvailable = <?= json_encode($periodReady) ?>;
+        var reopen = <?= json_encode($reopen) ?>;
+        var summaryUrl = '<?= site_url('warehouse/formulation-stocks/summary') ?>';
+        var recipeUrl = '<?= site_url('warehouse/formulation-stocks/recipe') ?>/';
+        var toggleButton = document.getElementById('toggleFormulationStockMovementForm');
+        var toggleLabel = document.getElementById('toggleFormulationStockMovementFormLabel');
+        var movementCard = document.getElementById('formulationStockMovementCard');
+        var cancelButton = document.getElementById('cancelFormulationStockMovementForm');
+        var csrfName = '<?= csrf_token() ?>';
+        var csrfHash = '<?= csrf_hash() ?>';
 
-    if (toggleButton && movementCard) {
-        var setFormOpen = function (open) {
-            movementCard.classList.toggle('d-none', !open);
-            toggleButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-            if (toggleLabel) { toggleLabel.textContent = open ? 'Tutup Form' : 'Catat Stok'; }
-        };
-        toggleButton.addEventListener('click', function () { setFormOpen(movementCard.classList.contains('d-none')); });
-        if (cancelButton) { cancelButton.addEventListener('click', function () { setFormOpen(false); }); }
-        if (reopen === null && <?= json_encode((bool) session()->getFlashdata('error')) ?>) { setFormOpen(true); }
-    }
-
-    var openingModal = document.getElementById('formulationOpeningModal');
-    if (openingModal && window.bootstrap) {
-        var openingFilter = document.getElementById('formulationOpeningFilter');
-        var openingFilled = document.getElementById('formulationOpeningFilled');
-        var openingRows = openingModal.querySelectorAll('#formulationOpeningTable tbody tr');
-        var openingInputs = openingModal.querySelectorAll('#formulationOpeningTable input[name^="quantities"]');
-        var refreshFilled = function () {
-            var filled = 0;
-            Array.prototype.forEach.call(openingInputs, function (i) { if (i.value.trim() !== '') { filled++; } });
-            openingFilled.textContent = filled;
-        };
-        openingFilter.addEventListener('input', function () {
-            var term = openingFilter.value.trim().toLowerCase();
-            Array.prototype.forEach.call(openingRows, function (row) {
-                row.classList.toggle('d-none', term !== '' && row.getAttribute('data-search').indexOf(term) === -1);
-            });
-        });
-        Array.prototype.forEach.call(openingInputs, function (i) { i.addEventListener('input', refreshFilled); });
-        refreshFilled();
-        if (reopen === 'opening') { window.bootstrap.Modal.getOrCreateInstance(openingModal).show(); }
-    }
-
-    if (!periodAvailable || !warehouseId) { return; }
-
-    var escapeHtml = function (value) { return $('<div>').text(value == null ? '' : String(value)).html(); };
-    var formatQuantity = function (value, type) {
-        var quantity = Number(value);
-        if (!Number.isFinite(quantity)) { return ''; }
-        if (type !== undefined && type !== 'display') { return quantity; }
-        return quantity.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
-    };
-    var tintCell = function (cssClass) { return function (td) { td.classList.add(cssClass); }; };
-    var numberColumn = {
-        data: null, orderable: false, searchable: false, className: 'text-center',
-        render: function (data, type, row, meta) { return meta.row + meta.settings._iDisplayStart + 1; }
-    };
-    var offset = $('.navbar-top').outerHeight() || 0;
-    var pagingLanguage = {
-        processing: '<div class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">Loading...</span></div>',
-        emptyTable: 'Belum ada data', zeroRecords: 'Tidak ada data yang cocok', search: 'Cari:',
-        lengthMenu: 'Tampilkan _MENU_ data', info: 'Menampilkan _START_-_END_ dari _TOTAL_ data',
-        infoEmpty: 'Tidak ada data', infoFiltered: '(disaring dari _MAX_ data)',
-        paginate: { first: '«', previous: '‹', next: '›', last: '»' }
-    };
-    var pageSize = { pageLength: 100, lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']] };
-    var asOfInput = document.getElementById('formulationAsOf');
-    var asOfHint = document.getElementById('formulationAsOfHint');
-
-    var currentAsOf = function () { return asOfInput ? asOfInput.value : ''; };
-    var readFilters = function (container) {
-        var out = {};
-        container.querySelectorAll('input, select').forEach(function (el) {
-            if (el.name) { out[el.name] = el.value; }
-        });
-        return out;
-    };
-    var stockFilterBox = document.getElementById('formulationStockFilters');
-    var movementFilterBox = document.getElementById('formulationMovementFilters');
-
-    var ajaxConfig = function (extra) {
-        return {
-            type: 'POST',
-            data: function (data) {
-                data.warehouse_id = warehouseId;
-                data.as_of = currentAsOf();
-                data[csrfName] = csrfHash;
-                if (extra) { data.filters = extra(); }
-            }
-        };
-    };
-
-    var balanceTable = $('#formulationStockBalanceTable').DataTable({
-        processing: true, serverSide: true, autoWidth: false,
-        fixedHeader: { header: true, headerOffset: offset },
-        pageLength: pageSize.pageLength, lengthMenu: pageSize.lengthMenu,
-        ajax: $.extend({}, ajaxConfig(function () {
-            var f = readFilters(stockFilterBox);
-            return f;
-        }), { url: '<?= site_url('warehouse/formulation-stocks/stock/datatable') ?>' }),
-        columns: [
-            numberColumn,
-            { data: 'part_no', render: $.fn.dataTable.render.text() },
-            { data: 'version', render: function (value) { return 'v' + Number(value); } },
-            { data: 'group_name', render: $.fn.dataTable.render.text(), defaultContent: '' },
-            { data: 'process_name', render: $.fn.dataTable.render.text(), defaultContent: '' },
-            {
-                data: 'status',
-                render: function (value) {
-                    var active = value === 'active';
-                    return '<span class="badge badge-subtle-' + (active ? 'success' : 'secondary') + '">' + (active ? 'Aktif' : 'Tidak Aktif') + '</span>';
+        if (toggleButton && movementCard) {
+            var setFormOpen = function(open) {
+                movementCard.classList.toggle('d-none', !open);
+                toggleButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (toggleLabel) {
+                    toggleLabel.textContent = open ? 'Tutup Form' : 'Catat Stok';
                 }
-            },
-            { data: 'opening_quantity', className: 'text-end', render: formatQuantity, defaultContent: '0' },
-            { data: 'incoming_quantity', className: 'text-end', createdCell: tintCell('text-success'), render: formatQuantity, defaultContent: '0' },
-            { data: 'outgoing_quantity', className: 'text-end', createdCell: tintCell('text-danger'), render: formatQuantity, defaultContent: '0' },
-            { data: 'stock_quantity', className: 'text-end fw-bold', render: formatQuantity, defaultContent: '0' },
-            {
-                data: null, orderable: false, searchable: false, className: 'text-center text-nowrap',
-                render: function (row) {
-                    var id = Number(row.formulation_detail_id);
-                    var html = '<button class="btn btn-falcon-default btn-sm me-1" type="button" data-recipe-id="' + id + '" title="Rincian resep" aria-label="Rincian resep"><span class="fas fa-flask" aria-hidden="true"></span></button>';
-                    <?php if ($canOpening): ?>
-                    if (Number(row.can_edit_opening) === 1) {
-                        html += '<button class="btn btn-falcon-default btn-sm" type="button" data-edit-opening="' + id + '" data-part="' + escapeHtml(row.part_no + ' v' + row.version) + '" data-current="' + Number(row.opening_quantity) + '" title="Edit saldo awal" aria-label="Edit saldo awal"><span class="fas fa-pen" aria-hidden="true"></span></button>';
+            };
+            toggleButton.addEventListener('click', function() {
+                setFormOpen(movementCard.classList.contains('d-none'));
+            });
+            if (cancelButton) {
+                cancelButton.addEventListener('click', function() {
+                    setFormOpen(false);
+                });
+            }
+            if (reopen === null && <?= json_encode((bool) session()->getFlashdata('error')) ?>) {
+                setFormOpen(true);
+            }
+        }
+
+        var openingModal = document.getElementById('formulationOpeningModal');
+        if (openingModal && window.bootstrap) {
+            var openingFilter = document.getElementById('formulationOpeningFilter');
+            var openingFilled = document.getElementById('formulationOpeningFilled');
+            var openingRows = openingModal.querySelectorAll('#formulationOpeningTable tbody tr');
+            var openingInputs = openingModal.querySelectorAll('#formulationOpeningTable input[name^="quantities"]');
+            var refreshFilled = function() {
+                var filled = 0;
+                Array.prototype.forEach.call(openingInputs, function(i) {
+                    if (i.value.trim() !== '') {
+                        filled++;
                     }
-                    <?php endif; ?>
-                    return html;
-                }
-            }
-        ],
-        order: [[1, 'asc'], [2, 'desc']],
-        language: Object.assign({}, pagingLanguage, { emptyTable: 'Belum ada formulasi di gudang ini' })
-    });
-
-    var movementTable = $('#formulationStockMovementTable').DataTable({
-        processing: true, serverSide: true, autoWidth: false,
-        fixedHeader: { header: true, headerOffset: offset },
-        pageLength: pageSize.pageLength, lengthMenu: pageSize.lengthMenu,
-        ajax: $.extend({}, ajaxConfig(function () { return readFilters(movementFilterBox); }), { url: '<?= site_url('warehouse/formulation-stocks/movements/datatable') ?>' }),
-        columns: [
-            numberColumn,
-            { data: 'transaction_date', render: $.fn.dataTable.render.text() },
-            { data: 'part_no', render: $.fn.dataTable.render.text() },
-            { data: 'version', render: function (value) { return 'v' + Number(value); } },
-            {
-                data: 'movement_type',
-                render: function (value) {
-                    var labels = {
-                        opening: 'Saldo awal', opening_adjust: 'Koreksi saldo awal', production_in: 'Penerimaan hasil formulasi',
-                        issue: 'Pengeluaran / pemakaian', adjust_in: 'Adjustment bertambah', adjust_out: 'Adjustment berkurang'
-                    };
-                    return escapeHtml(labels[value] || value);
-                }
-            },
-            { data: 'reference', render: $.fn.dataTable.render.text() },
-            {
-                data: 'quantity', className: 'text-end',
-                render: function (value, type, row) {
-                    if (type !== 'display') { return value; }
-                    var n = Number(value);
-                    var outgoing = row.movement_type === 'issue' || row.movement_type === 'adjust_out';
-                    var sign = row.movement_type === 'opening_adjust' ? (n < 0 ? '−' : '+') : (outgoing ? '−' : '+');
-                    return sign + formatQuantity(Math.abs(n));
-                }
-            },
-            { data: 'created_by_name', render: $.fn.dataTable.render.text(), defaultContent: '—' },
-            { data: 'note', render: $.fn.dataTable.render.text(), defaultContent: '' }
-        ],
-        order: [[1, 'desc']],
-        language: Object.assign({}, pagingLanguage, { emptyTable: 'Belum ada transaksi' })
-    });
-
-    // Filter kolom: kirim ulang tabel saat nilai berubah (ditunda sedikit saat mengetik).
-    var debounce = function (fn) { var t; return function () { clearTimeout(t); t = setTimeout(fn, 300); }; };
-    stockFilterBox.querySelectorAll('input, select').forEach(function (el) {
-        el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', debounce(function () { balanceTable.ajax.reload(); }));
-    });
-    movementFilterBox.querySelectorAll('input, select').forEach(function (el) {
-        el.addEventListener(el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input', debounce(function () { movementTable.ajax.reload(); }));
-    });
-    document.getElementById('formulationStockFilterReset').addEventListener('click', function () {
-        stockFilterBox.querySelectorAll('input, select').forEach(function (el) { el.value = ''; });
-        balanceTable.ajax.reload();
-    });
-    document.getElementById('formulationMovementFilterReset').addEventListener('click', function () {
-        movementFilterBox.querySelectorAll('input, select').forEach(function (el) { el.value = ''; });
-        movementTable.ajax.reload();
-    });
-
-    // Saldo per tanggal: ringkasan dan tabel ikut berubah tanpa muat ulang halaman.
-    var refreshSummary = function () {
-        var url = summaryUrl + '?warehouse_id=' + warehouseId + (currentAsOf() ? '&as_of=' + encodeURIComponent(currentAsOf()) : '');
-        fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
-            ['formulation_count', 'opening_total', 'incoming_total', 'outgoing_total', 'ending_total'].forEach(function (key) {
-                var el = document.querySelector('[data-summary="' + key + '"]');
-                if (!el) { return; }
-                var v = Number(d[key] || 0);
-                var text = key === 'formulation_count' ? v.toLocaleString('id-ID') : v.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
-                if ((key === 'incoming_total' || key === 'outgoing_total') && v !== 0) { text = (key === 'incoming_total' ? '+' : '-') + text.replace('-', ''); }
-                el.textContent = text;
+                });
+                openingFilled.textContent = filled;
+            };
+            openingFilter.addEventListener('input', function() {
+                var term = openingFilter.value.trim().toLowerCase();
+                Array.prototype.forEach.call(openingRows, function(row) {
+                    row.classList.toggle('d-none', term !== '' && row.getAttribute('data-search').indexOf(term) === -1);
+                });
             });
-            if (asOfHint) {
-                asOfHint.textContent = d.as_of
-                    ? 'Saldo akhir dihitung sampai ' + d.as_of + ' (saldo awal + masuk − keluar).'
-                    : 'Menampilkan saldo akhir periode. Pilih tanggal untuk melihat saldo pada tanggal tertentu.';
+            Array.prototype.forEach.call(openingInputs, function(i) {
+                i.addEventListener('input', refreshFilled);
+            });
+            refreshFilled();
+            if (reopen === 'opening') {
+                window.bootstrap.Modal.getOrCreateInstance(openingModal).show();
             }
-        });
-    };
-    if (asOfInput) {
-        asOfInput.addEventListener('change', function () { refreshSummary(); balanceTable.ajax.reload(null, false); });
-    }
-    document.getElementById('formulationAsOfReset').addEventListener('click', function () {
-        if (asOfInput) { asOfInput.value = ''; }
-        refreshSummary(); balanceTable.ajax.reload(null, false);
-    });
+        }
 
-    // Rincian resep.
-    var recipeModalEl = document.getElementById('formulationRecipeModal');
-    var recipeModal = window.bootstrap ? window.bootstrap.Modal.getOrCreateInstance(recipeModalEl) : null;
-    $('#formulationStockBalanceTable').on('click', '[data-recipe-id]', function () {
-        var id = this.getAttribute('data-recipe-id');
-        var url = recipeUrl + id + '?warehouse_id=' + warehouseId + (currentAsOf() ? '&as_of=' + encodeURIComponent(currentAsOf()) : '');
-        var tbody = document.querySelector('#formulationRecipeTable tbody');
-        var warn = document.getElementById('formulationRecipeWarning');
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center">Memuat…</td></tr>';
-        warn.classList.add('d-none');
-        if (recipeModal) { recipeModal.show(); }
-        fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
-            if (d.error) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">' + escapeHtml(d.error) + '</td></tr>'; return; }
-            document.getElementById('formulationRecipeLabel').textContent = 'Rincian Resep · ' + d.detail.part_no + ' v' + d.detail.version;
-            document.getElementById('formulationRecipeMeta').textContent = 'Stok formulasi ' + formatQuantity(d.stock_kg) + ' KG' + (d.as_of ? ' pada ' + d.as_of : ' (saldo akhir periode)') + ' · ' + d.detail.group_name + ' · ' + d.detail.process_name;
-            if (Math.abs(d.percent_total - 100) > 0.0001 && d.items.length) {
-                warn.textContent = 'Total dosis persen resep ' + formatQuantity(d.percent_total) + '%, belum 100%. Periksa resep sebelum dipakai untuk perhitungan.';
-                warn.classList.remove('d-none');
+        if (!periodAvailable || !warehouseId) {
+            return;
+        }
+
+        var escapeHtml = function(value) {
+            return $('<div>').text(value == null ? '' : String(value)).html();
+        };
+        var formatQuantity = function(value, type) {
+            var quantity = Number(value);
+            if (!Number.isFinite(quantity)) {
+                return '';
             }
-            if (!d.items.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-center">Resep ini belum punya komponen kimia.</td></tr>'; return; }
-            tbody.innerHTML = d.items.map(function (item, i) {
-                var kg = item.kg === null ? '<span class="text-600">satuan tidak dihitung</span>' : formatQuantity(item.kg);
-                var untracked = item.is_tracked === false ? ' <span class="badge badge-subtle-secondary">Tidak dilacak</span>' : '';
-                return '<tr><td class="text-center">' + (i + 1) + '</td><td>' + escapeHtml(item.part_no) + '</td><td>' + escapeHtml(item.trade_name) + untracked + '</td>'
-                    + '<td class="text-end erp-num">' + formatQuantity(item.dosage) + ' ' + escapeHtml(item.dosage_unit) + '</td>'
-                    + '<td class="text-end erp-num fw-bold">' + kg + '</td></tr>';
-            }).join('');
-        }).catch(function () {
-            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">Rincian resep gagal dimuat.</td></tr>';
-        });
-    });
+            if (type !== undefined && type !== 'display') {
+                return quantity;
+            }
+            return quantity.toLocaleString('id-ID', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3
+            });
+        };
+        var tintCell = function(cssClass) {
+            return function(td) {
+                td.classList.add(cssClass);
+            };
+        };
+        var numberColumn = {
+            data: null,
+            orderable: false,
+            searchable: false,
+            className: 'text-center',
+            render: function(data, type, row, meta) {
+                return meta.row + meta.settings._iDisplayStart + 1;
+            }
+        };
+        var offset = $('.navbar-top').outerHeight() || 0;
+        var pagingLanguage = {
+            processing: '<div class="d-flex align-items-center justify-content-center gap-2 py-1"><div class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">Loading...</span></div><span class="fw-semibold text-700">Memproses...</span></div>',
+            emptyTable: 'Belum ada data',
+            zeroRecords: 'Tidak ada data yang cocok',
+            search: 'Cari:',
+            lengthMenu: 'Tampilkan _MENU_ data',
+            info: 'Menampilkan _START_-_END_ dari _TOTAL_ data',
+            infoEmpty: 'Tidak ada data',
+            infoFiltered: '(disaring dari _MAX_ data)',
+            paginate: {
+                first: '«',
+                previous: '‹',
+                next: '›',
+                last: '»'
+            }
+        };
+        var pageSize = {
+            pageLength: 100,
+            lengthMenu: [
+                [10, 25, 50, 100, -1],
+                [10, 25, 50, 100, 'Semua']
+            ]
+        };
+        var asOfInput = document.getElementById('formulationAsOf');
+        var asOfHint = document.getElementById('formulationAsOfHint');
 
-    // Edit saldo awal (satu versi).
-    var editModalEl = document.getElementById('formulationEditOpeningModal');
-    if (editModalEl && window.bootstrap) {
-        var editModal = window.bootstrap.Modal.getOrCreateInstance(editModalEl);
-        $('#formulationStockBalanceTable').on('click', '[data-edit-opening]', function () {
-            document.getElementById('formulationEditDetailId').value = this.getAttribute('data-edit-opening');
-            document.getElementById('formulationEditLabel').textContent = this.getAttribute('data-part');
-            document.getElementById('formulationEditCurrent').textContent = formatQuantity(this.getAttribute('data-current'));
-            document.getElementById('formulationEditQuantity').value = this.getAttribute('data-current');
-            editModal.show();
+        var currentAsOf = function() {
+            return asOfInput ? asOfInput.value : '';
+        };
+        var readFilters = function(container) {
+            var out = {};
+            container.querySelectorAll('input, select').forEach(function(el) {
+                if (el.name) {
+                    out[el.name] = el.value;
+                }
+            });
+            return out;
+        };
+        var stockFilterBox = document.getElementById('formulationStockFilters');
+        var movementFilterBox = document.getElementById('formulationMovementFilters');
+
+        var ajaxConfig = function(extra) {
+            return {
+                type: 'POST',
+                data: function(data) {
+                    data.warehouse_id = warehouseId;
+                    data.as_of = currentAsOf();
+                    data[csrfName] = csrfHash;
+                    if (extra) {
+                        data.filters = extra();
+                    }
+                }
+            };
+        };
+
+        var balanceTable = $('#formulationStockBalanceTable').DataTable({
+            processing: false,
+            serverSide: true,
+            autoWidth: false,
+            fixedHeader: {
+                header: true,
+                headerOffset: offset
+            },
+            pageLength: pageSize.pageLength,
+            lengthMenu: pageSize.lengthMenu,
+            ajax: $.extend({}, ajaxConfig(function() {
+                var f = readFilters(stockFilterBox);
+                return f;
+            }), {
+                url: '<?= site_url('warehouse/formulation-stocks/stock/datatable') ?>'
+            }),
+            columns: [
+                numberColumn,
+                {
+                    data: 'part_no',
+                    render: $.fn.dataTable.render.text()
+                },
+                {
+                    data: 'version',
+                    render: function(value) {
+                        return 'v' + Number(value);
+                    }
+                },
+                {
+                    data: 'group_name',
+                    render: $.fn.dataTable.render.text(),
+                    defaultContent: ''
+                },
+                {
+                    data: 'process_name',
+                    render: $.fn.dataTable.render.text(),
+                    defaultContent: ''
+                },
+                {
+                    data: 'status',
+                    render: function(value) {
+                        var active = value === 'active';
+                        return '<span class="badge badge-subtle-' + (active ? 'success' : 'secondary') + '">' + (active ? 'Aktif' : 'Tidak Aktif') + '</span>';
+                    }
+                },
+                {
+                    data: 'opening_quantity',
+                    className: 'text-end',
+                    render: formatQuantity,
+                    defaultContent: '0'
+                },
+                {
+                    data: 'incoming_quantity',
+                    className: 'text-end',
+                    createdCell: tintCell('text-success'),
+                    render: formatQuantity,
+                    defaultContent: '0'
+                },
+                {
+                    data: 'outgoing_quantity',
+                    className: 'text-end',
+                    createdCell: tintCell('text-danger'),
+                    render: formatQuantity,
+                    defaultContent: '0'
+                },
+                {
+                    data: 'stock_quantity',
+                    className: 'text-end fw-bold',
+                    render: formatQuantity,
+                    defaultContent: '0'
+                },
+                {
+                    data: null,
+                    orderable: false,
+                    searchable: false,
+                    className: 'text-center text-nowrap',
+                    render: function(row) {
+                        var id = Number(row.formulation_detail_id);
+                        var html = '<button class="btn btn-falcon-default btn-sm me-1" type="button" data-recipe-id="' + id + '" title="Rincian resep" aria-label="Rincian resep"><span class="fas fa-flask" aria-hidden="true"></span></button>';
+                        <?php if ($canOpening): ?>
+                            if (Number(row.can_edit_opening) === 1) {
+                                html += '<button class="btn btn-falcon-default btn-sm" type="button" data-edit-opening="' + id + '" data-part="' + escapeHtml(row.part_no + ' v' + row.version) + '" data-current="' + Number(row.opening_quantity) + '" title="Edit saldo awal" aria-label="Edit saldo awal"><span class="fas fa-pen" aria-hidden="true"></span></button>';
+                            }
+                        <?php endif; ?>
+                        return html;
+                    }
+                }
+            ],
+            order: [
+                [1, 'asc'],
+                [2, 'desc']
+            ],
+            language: Object.assign({}, pagingLanguage, {
+                emptyTable: 'Belum ada formulasi di gudang ini'
+            })
         });
-    }
-})();
+
+        var movementTable = $('#formulationStockMovementTable').DataTable({
+            processing: false,
+            serverSide: true,
+            autoWidth: false,
+            fixedHeader: {
+                header: true,
+                headerOffset: offset
+            },
+            pageLength: pageSize.pageLength,
+            lengthMenu: pageSize.lengthMenu,
+            ajax: $.extend({}, ajaxConfig(function() {
+                return readFilters(movementFilterBox);
+            }), {
+                url: '<?= site_url('warehouse/formulation-stocks/movements/datatable') ?>'
+            }),
+            columns: [
+                numberColumn,
+                {
+                    data: 'transaction_date',
+                    render: $.fn.dataTable.render.text()
+                },
+                {
+                    data: 'part_no',
+                    render: $.fn.dataTable.render.text()
+                },
+                {
+                    data: 'version',
+                    render: function(value) {
+                        return 'v' + Number(value);
+                    }
+                },
+                {
+                    data: 'movement_type',
+                    render: function(value) {
+                        var labels = {
+                            opening: 'Saldo awal',
+                            opening_adjust: 'Koreksi saldo awal',
+                            production_in: 'Penerimaan hasil formulasi',
+                            issue: 'Pengeluaran / pemakaian',
+                            adjust_in: 'Adjustment bertambah',
+                            adjust_out: 'Adjustment berkurang'
+                        };
+                        return escapeHtml(labels[value] || value);
+                    }
+                },
+                {
+                    data: 'reference',
+                    render: $.fn.dataTable.render.text()
+                },
+                {
+                    data: 'quantity',
+                    className: 'text-end',
+                    render: function(value, type, row) {
+                        if (type !== 'display') {
+                            return value;
+                        }
+                        var n = Number(value);
+                        var outgoing = row.movement_type === 'issue' || row.movement_type === 'adjust_out';
+                        var sign = row.movement_type === 'opening_adjust' ? (n < 0 ? '−' : '+') : (outgoing ? '−' : '+');
+                        return sign + formatQuantity(Math.abs(n));
+                    }
+                },
+                {
+                    data: 'created_by_name',
+                    render: $.fn.dataTable.render.text(),
+                    defaultContent: '—'
+                },
+                {
+                    data: 'note',
+                    render: $.fn.dataTable.render.text(),
+                    defaultContent: ''
+                }
+            ],
+            order: [
+                [1, 'desc']
+            ],
+            language: Object.assign({}, pagingLanguage, {
+                emptyTable: 'Belum ada transaksi'
+            })
+        });
+
+        // Filter kolom: kirim ulang tabel saat nilai berubah (ditunda sedikit saat mengetik).
+        var debounce = function(fn) {
+            var t;
+            return function() {
+                clearTimeout(t);
+                t = setTimeout(fn, 300);
+            };
+        };
+        stockFilterBox.querySelectorAll('input, select').forEach(function(el) {
+            el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', debounce(function() {
+                balanceTable.ajax.reload();
+            }));
+        });
+        movementFilterBox.querySelectorAll('input, select').forEach(function(el) {
+            el.addEventListener(el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input', debounce(function() {
+                movementTable.ajax.reload();
+            }));
+        });
+        document.getElementById('formulationStockFilterReset').addEventListener('click', function() {
+            stockFilterBox.querySelectorAll('input, select').forEach(function(el) {
+                el.value = '';
+            });
+            balanceTable.ajax.reload();
+        });
+        document.getElementById('formulationMovementFilterReset').addEventListener('click', function() {
+            movementFilterBox.querySelectorAll('input, select').forEach(function(el) {
+                el.value = '';
+            });
+            movementTable.ajax.reload();
+        });
+
+        // Saldo per tanggal: ringkasan dan tabel ikut berubah tanpa muat ulang halaman.
+        var refreshSummary = function() {
+            var url = summaryUrl + '?warehouse_id=' + warehouseId + (currentAsOf() ? '&as_of=' + encodeURIComponent(currentAsOf()) : '');
+            fetch(url, {
+                credentials: 'same-origin'
+            }).then(function(r) {
+                return r.json();
+            }).then(function(d) {
+                ['formulation_count', 'opening_total', 'incoming_total', 'outgoing_total', 'ending_total'].forEach(function(key) {
+                    var el = document.querySelector('[data-summary="' + key + '"]');
+                    if (!el) {
+                        return;
+                    }
+                    var v = Number(d[key] || 0);
+                    var text = key === 'formulation_count' ? v.toLocaleString('id-ID') : v.toLocaleString('id-ID', {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 3
+                    });
+                    if ((key === 'incoming_total' || key === 'outgoing_total') && v !== 0) {
+                        text = (key === 'incoming_total' ? '+' : '-') + text.replace('-', '');
+                    }
+                    el.textContent = text;
+                });
+                if (asOfHint) {
+                    asOfHint.textContent = d.as_of ?
+                        'Saldo akhir dihitung sampai ' + d.as_of + ' (saldo awal + masuk − keluar).' :
+                        'Menampilkan saldo akhir periode. Pilih tanggal untuk melihat saldo pada tanggal tertentu.';
+                }
+            });
+        };
+        if (asOfInput) {
+            asOfInput.addEventListener('change', function() {
+                refreshSummary();
+                balanceTable.ajax.reload(null, false);
+            });
+        }
+        document.getElementById('formulationAsOfReset').addEventListener('click', function() {
+            if (asOfInput) {
+                asOfInput.value = '';
+            }
+            refreshSummary();
+            balanceTable.ajax.reload(null, false);
+        });
+
+        // Rincian resep.
+        var recipeModalEl = document.getElementById('formulationRecipeModal');
+        var recipeModal = window.bootstrap ? window.bootstrap.Modal.getOrCreateInstance(recipeModalEl) : null;
+        $('#formulationStockBalanceTable').on('click', '[data-recipe-id]', function() {
+            var id = this.getAttribute('data-recipe-id');
+            var url = recipeUrl + id + '?warehouse_id=' + warehouseId + (currentAsOf() ? '&as_of=' + encodeURIComponent(currentAsOf()) : '');
+            var tbody = document.querySelector('#formulationRecipeTable tbody');
+            var warn = document.getElementById('formulationRecipeWarning');
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center">Memuat…</td></tr>';
+            warn.classList.add('d-none');
+            if (recipeModal) {
+                recipeModal.show();
+            }
+            fetch(url, {
+                credentials: 'same-origin'
+            }).then(function(r) {
+                return r.json();
+            }).then(function(d) {
+                if (d.error) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">' + escapeHtml(d.error) + '</td></tr>';
+                    return;
+                }
+                document.getElementById('formulationRecipeLabel').textContent = 'Rincian Resep · ' + d.detail.part_no + ' v' + d.detail.version;
+                document.getElementById('formulationRecipeMeta').textContent = 'Stok formulasi ' + formatQuantity(d.stock_kg) + ' KG' + (d.as_of ? ' pada ' + d.as_of : ' (saldo akhir periode)') + ' · ' + d.detail.group_name + ' · ' + d.detail.process_name;
+                if (Math.abs(d.percent_total - 100) > 0.0001 && d.items.length) {
+                    warn.textContent = 'Total dosis persen resep ' + formatQuantity(d.percent_total) + '%, belum 100%. Periksa resep sebelum dipakai untuk perhitungan.';
+                    warn.classList.remove('d-none');
+                }
+                if (!d.items.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center">Resep ini belum punya komponen kimia.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = d.items.map(function(item, i) {
+                    var kg = item.kg === null ? '<span class="text-600">satuan tidak dihitung</span>' : formatQuantity(item.kg);
+                    var untracked = item.is_tracked === false ? ' <span class="badge badge-subtle-secondary">Tidak dilacak</span>' : '';
+                    return '<tr><td class="text-center">' + (i + 1) + '</td><td>' + escapeHtml(item.part_no) + '</td><td>' + escapeHtml(item.trade_name) + untracked + '</td>' +
+                        '<td class="text-end erp-num">' + formatQuantity(item.dosage) + ' ' + escapeHtml(item.dosage_unit) + '</td>' +
+                        '<td class="text-end erp-num fw-bold">' + kg + '</td></tr>';
+                }).join('');
+            }).catch(function() {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">Rincian resep gagal dimuat.</td></tr>';
+            });
+        });
+
+        // Edit saldo awal (satu versi).
+        var editModalEl = document.getElementById('formulationEditOpeningModal');
+        if (editModalEl && window.bootstrap) {
+            var editModal = window.bootstrap.Modal.getOrCreateInstance(editModalEl);
+            $('#formulationStockBalanceTable').on('click', '[data-edit-opening]', function() {
+                document.getElementById('formulationEditDetailId').value = this.getAttribute('data-edit-opening');
+                document.getElementById('formulationEditLabel').textContent = this.getAttribute('data-part');
+                document.getElementById('formulationEditCurrent').textContent = formatQuantity(this.getAttribute('data-current'));
+                document.getElementById('formulationEditQuantity').value = this.getAttribute('data-current');
+                editModal.show();
+            });
+        }
+
+        // Initialize Bootstrap tooltips
+        if (window.bootstrap && window.bootstrap.Tooltip) {
+            [].slice.call(document.querySelectorAll('[title]')).map(function(el) {
+                return new window.bootstrap.Tooltip(el);
+            });
+        }
+    })();
 </script>
 <?= $this->endSection() ?>
