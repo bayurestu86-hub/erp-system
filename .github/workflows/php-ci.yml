@@ -24,7 +24,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          coverage: none
+          coverage: pcov
           extensions: intl, mbstring, mysqli, sqlite3, pdo_sqlite, json, xml, curl, gd, zip
           tools: composer:v2
 
