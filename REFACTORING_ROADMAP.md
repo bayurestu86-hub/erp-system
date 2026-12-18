@@ -43,7 +43,7 @@ This roadmap is intentionally incremental. The existing modular CodeIgniter appl
 ### P4 — ERP transactional domains
 - [x] Require a non-empty reference for chemical allocate/release transactions and edits.\n- [x] Lock chemical movement rows (and transfer pairs) in deterministic ID order before edits/deletes to reject stale concurrent operations.\n- [ ] Chemical master and unit conversion integrity.
 - [ ] Chemical warehouse opening balance, receipts, issues, transfers, allocation, adjustment, and return.
-- [ ] Formulation master/versioning, recipe detail, formulation inventory, and consumption.
+- [x] Production consumption decrements both aggregate chemical allocated stock and per-reference allocation rows oldest-first; the operation rejects a ledger/aggregate mismatch.\n- [ ] Confirm the FIFO allocation-consumption policy and reconcile legacy balances before deployment.\n- [ ] Formulation master/versioning, recipe detail, formulation inventory, and consumption regression tests.
 - [ ] Accounting period enforcement across all stock and formulation writes.
 - [ ] Locking, idempotency, duplicate prevention, and immutable audit/ledger history.
 - [ ] Production integration and material mass-balance workflows.
