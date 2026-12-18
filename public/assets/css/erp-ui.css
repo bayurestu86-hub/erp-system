@@ -159,7 +159,7 @@ body.modal-open .sticky-top {
 }
 .dt-processing,
 .dataTables_processing {
-  display: flex !important;
+  /* Jangan override display inline DataTables: ia mengatur show/hide sendiri. */
   align-items: center;
   justify-content: center;
   min-height: 0;
