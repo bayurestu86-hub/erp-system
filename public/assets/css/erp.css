@@ -176,3 +176,7 @@ table.dataTable td.text-end, table.dataTable th.text-end { font-variant-numeric:
 .erp-kpi-value { font-size: 1.5rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .erp-pointer { cursor: pointer; }
 .erp-num { font-variant-numeric: tabular-nums; }
+.erp-maxw-120 { max-width: 120px; }
+.erp-maxw-140 { max-width: 140px; }
+.erp-maxw-160 { max-width: 160px; }
+.erp-maxw-190 { max-width: 190px; }

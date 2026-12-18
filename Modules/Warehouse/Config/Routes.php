@@ -65,7 +65,10 @@ $routes->group('warehouse', [
         $routes->post('stock/datatable', 'FinishingFormulationStocks::stockDatatable');
         $routes->post('movements/datatable', 'FinishingFormulationStocks::movementDatatable');
         $routes->post('movements/store', 'FinishingFormulationStocks::storeMovement');
-        $routes->post('opening-balances/store', 'FinishingFormulationStocks::storeOpeningBalance');
+        $routes->get('summary', 'FinishingFormulationStocks::summary');
+        $routes->get('recipe/(:num)', 'FinishingFormulationStocks::recipe/$1');
+        $routes->post('opening-balances/store', 'FinishingFormulationStocks::storeOpeningBalances');
+        $routes->post('opening-balances/update', 'FinishingFormulationStocks::updateOpeningBalance');
     });
     $routes->group('finishing-formulations', ['filter' => 'auth:admin'], static function ($routes) {
         $routes->get('/', 'FinishingFormulations::index');
