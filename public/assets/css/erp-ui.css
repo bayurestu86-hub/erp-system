@@ -134,39 +134,31 @@ body.modal-open .sticky-top {
   }
 }
 
-/* Calm, consistent rotation for DataTables loading indicators.
-   Keep the Bootstrap ring and icon spinners linear; do not alter pulsing indicators. */
-.dt-processing .spinner-border,
-.dataTables_processing .spinner-border,
-.dt-processing .fa-spin,
-.dataTables_processing .fa-spin {
-  animation-duration: 2s !important;
-  animation-timing-function: linear !important;
-  -webkit-animation-duration: 2s !important;
-  -webkit-animation-timing-function: linear !important;
+/* --------------------------------------------------------------------------
+   Global ERP loading indicator
+   One animation standard for Bootstrap/Falcon spinners across all modules.
+   -------------------------------------------------------------------------- */
+@-webkit-keyframes erp-spinner-rotate {
+  to { -webkit-transform: rotate(360deg); transform: rotate(360deg); }
+}
+@keyframes erp-spinner-rotate {
+  to { -webkit-transform: rotate(360deg); transform: rotate(360deg); }
+}
+.spinner-border,
+.fa-spin {
+  -webkit-animation: erp-spinner-rotate 3s linear infinite !important;
+  animation: erp-spinner-rotate 3s linear infinite !important;
 }
 
-/* DataTables processing indicator: override Falcon's theme spinner speed. */
-@-webkit-keyframes erp-custom-spin {
-  to { -webkit-transform: rotate(360deg); transform: rotate(360deg); }
+/* Falcon's card background is white by default; map it to the dark surface. */
+[data-bs-theme="dark"] {
+  --falcon-card-bg: var(--falcon-tertiary-bg, #162231);
+  --erp-surface: var(--falcon-card-bg);
+  --erp-surface-muted: var(--falcon-tertiary-bg, #162231);
 }
-@keyframes erp-custom-spin {
-  to { -webkit-transform: rotate(360deg); transform: rotate(360deg); }
-}
-.dt-processing .spinner-border,
-.dataTables_processing .spinner-border {
-  -webkit-animation: erp-custom-spin 3s linear infinite !important;
-  animation: erp-custom-spin 3s linear infinite !important;
-}
-.dt-processing .erp-datatable-processing,
-.dataTables_processing .erp-datatable-processing {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .55rem;
-  white-space: nowrap;
-}
-.dt-processing .erp-datatable-processing .spinner-border,
-.dataTables_processing .erp-datatable-processing .spinner-border {
-  flex: 0 0 auto;
+[data-bs-theme="dark"] .card,
+[data-bs-theme="dark"] .modal-content,
+[data-bs-theme="dark"] .dropdown-menu {
+  color: var(--falcon-body-color);
+  background-color: var(--falcon-card-bg);
 }
