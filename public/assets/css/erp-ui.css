@@ -201,3 +201,11 @@ body.modal-open .sticky-top {
   .dataTables_wrapper.erp-dt-loading::before,
   .dt-container.erp-dt-loading::before { background: rgba(255, 255, 255, .4); }
 }
+
+
+/* Explicit light panel header for warehouse stock panels. */
+.card-header.erp-panel-header-light {
+  background: #fff !important;
+  background-color: #fff !important;
+  --bs-card-cap-bg: #fff;
+}
