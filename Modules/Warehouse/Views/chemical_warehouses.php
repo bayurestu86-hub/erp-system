@@ -1,11 +1,11 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Master Gudang</h5>
-            <p class="fs-10 mb-0">Kelola lokasi penyimpanan bahan kimia. Buka stok tiap gudang lewat tombol di kolom Aksi.</p>
+            <h5 class="mb-0 erp-page-title">Master Gudang</h5>
+            <p class="erp-page-subtitle">Kelola lokasi penyimpanan bahan kimia. Buka stok tiap gudang lewat tombol di kolom Aksi.</p>
         </div>
         <button class="btn btn-falcon-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#chemicalWarehouseModal" data-mode="create">
             <span class="fas fa-plus me-1"></span>Tambah Gudang

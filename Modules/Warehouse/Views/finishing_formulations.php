@@ -1,13 +1,13 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Master Formulasi Finishing</h5>
-            <p class="fs-10 mb-0">Kelola header formulasi dan seluruh versi detail beserta komposisi bahannya.</p>
+            <h5 class="mb-0 erp-page-title">Master Formulasi Finishing</h5>
+            <p class="erp-page-subtitle">Kelola header formulasi dan seluruh versi detail beserta komposisi bahannya.</p>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 erp-page-actions">
             <div class="dropdown">
                 <button class="btn btn-falcon-default btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="fas fa-warehouse me-1" aria-hidden="true"></span>Ganti Gudang
