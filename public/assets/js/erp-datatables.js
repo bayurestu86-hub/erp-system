@@ -11,14 +11,34 @@
   var $ = window.jQuery;
   var lastToast = 0;
 
-  // Satu standar indikator proses untuk seluruh DataTables di semua modul.
+  // Matikan processing indicator bawaan DataTables secara global.
+  // Loading ditampilkan oleh progress bar ERP melalui event Ajax di bawah.
   if ($.fn.dataTable) {
     $.extend(true, $.fn.dataTable.defaults, {
-      language: {
-        processing: '<div class="erp-datatable-processing" role="status" aria-live="polite"><span>Memproses data...</span><span class="erp-datatable-progress-track" aria-hidden="true"><span class="erp-datatable-progress-bar"></span></span></div>'
-      }
+      processing: false
     });
   }
+
+  function setTableLoading(settings, loading) {
+    var table = settings && settings.nTable;
+    if (!table) { return; }
+    var wrapper = table.closest('.dataTables_wrapper, .dt-container');
+    if (!wrapper) { return; }
+    wrapper.classList.toggle('erp-dt-loading', !!loading);
+    if (loading) {
+      wrapper.setAttribute('aria-busy', 'true');
+    } else {
+      wrapper.removeAttribute('aria-busy');
+    }
+  }
+
+  // Progress bar milik ERP, terpisah dari fitur processing DataTables.
+  $(document).on('preXhr.dt', function (e, settings) {
+    setTableLoading(settings, true);
+  });
+  $(document).on('xhr.dt draw.dt error.dt dt-error.dt', function (e, settings) {
+    setTableLoading(settings, false);
+  });
 
   // DataTables 2.x memakai "dt-error"; "error.dt" untuk versi 1.x.
   $(document).on('dt-error.dt error.dt', function (e, settings) {
