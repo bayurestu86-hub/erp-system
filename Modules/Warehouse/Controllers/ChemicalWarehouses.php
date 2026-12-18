@@ -1067,6 +1067,9 @@ class ChemicalWarehouses extends BaseController
             && ($movementPurpose === '' || mb_strlen($movementPurpose) > 100)) {
             return redirect()->to($redirect)->withInput()->with('error', 'Isi tujuan eksternal atau alasan adjustment (maksimal 100 karakter).');
         }
+        if (in_array($movementType, ['allocate', 'release'], true) && $reference === '') {
+            return redirect()->to($redirect)->withInput()->with('error', 'Referensi resep/dokumen wajib diisi untuk alokasi dan pengembalian allocated.');
+        }
         if (in_array($movementType, ['transfer_in', 'transfer_out'], true)
             && ($counterpartWarehouseId === false || $counterpartWarehouseId < 1 || $counterpartWarehouseId === $warehouseId)) {
             return redirect()->to($redirect)->withInput()->with('error', 'Pilih gudang lain sebagai pasangan transfer.');
@@ -2242,6 +2245,9 @@ class ChemicalWarehouses extends BaseController
 
         $newQuantity = (string) $validationData['quantity'];
         $reference = trim((string) ($validationData['reference'] ?? ''));
+        if (in_array($oldMovement['movement_type'], ['allocate', 'release'], true) && $reference === '') {
+            return redirect()->back()->withInput()->with('error', 'Referensi resep/dokumen wajib diisi untuk alokasi dan pengembalian allocated.');
+        }
         $note = trim((string) ($validationData['note'] ?? ''));
         $usageCategory = trim((string) ($validationData['usage_category'] ?? ''));
         $expiredDate = trim((string) ($validationData['expired_date'] ?? ''));
