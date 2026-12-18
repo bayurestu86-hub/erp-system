@@ -134,3 +134,14 @@ body.modal-open .sticky-top {
   }
 }
 
+/* Slow down the native Bootstrap/Falcon indicators inside DataTables loading card.
+   Covers both rotating rings (.spinner-border) and pulsing dots (.spinner-grow). */
+.dt-processing .spinner-border,
+.dt-processing .spinner-grow,
+.dataTables_processing .spinner-border,
+.dataTables_processing .spinner-grow,
+.dt-processing .fa-spin,
+.dataTables_processing .fa-spin {
+  animation-duration: 1.4s !important;
+  -webkit-animation-duration: 1.4s !important;
+}
