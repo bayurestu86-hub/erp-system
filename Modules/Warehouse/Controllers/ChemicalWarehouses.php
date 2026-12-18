@@ -193,7 +193,7 @@ class ChemicalWarehouses extends BaseController
                 'SELECT c.id, c.part_no, c.trade_name, c.usage_tags, '
                 . '(s.quantity - s.allocated_quantity) AS available_quantity, s.unit '
                 . 'FROM chemical_warehouse_period_stocks s '
-                . 'INNER JOIN chemicals c ON c.id = s.chemical_id '
+                . 'INNER JOIN chemicals c ON c.id = s.chemical_id AND c.is_tracked = 1 '
                 . 'WHERE s.warehouse_id = ? AND s.period_id = ? AND s.opening_quantity > 0 '
                 . 'ORDER BY c.trade_name ASC',
                 [$warehouseId, $periodId]
@@ -201,7 +201,7 @@ class ChemicalWarehouses extends BaseController
             $summaryRow = $this->warehouses->db->query(
                 'SELECT COUNT(DISTINCT s.chemical_id) AS chemical_count, '
                 . 'COALESCE(SUM(s.opening_available_quantity * COALESCE(cv.kg_factor, 1)), 0) AS opening_available, '
-                . 'COALESCE(SUM(s.opening_quantity * COALESCE(cv.kg_factor, 1)), 0) AS opening_on_hand, '
+                . 'ROUND(COALESCE(SUM(COALESCE(s.opening_available_quantity, 0) * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId, '', 'fb.opening_quantity') . ', 3) AS opening_on_hand, '
                 . 'COALESCE(SUM((SELECT COALESCE(SUM(m.quantity), 0) FROM chemical_stock_movements m '
                 . 'WHERE m.warehouse_id = s.warehouse_id AND m.period_id = s.period_id AND m.chemical_id = s.chemical_id '
                 . "AND m.movement_type IN ('in', 'external_in', 'transfer_in', 'adjust_in', 'big_warehouse_in')) * COALESCE(cv.kg_factor, 1)), 0) AS incoming, "
@@ -209,7 +209,7 @@ class ChemicalWarehouses extends BaseController
                 . 'WHERE m.warehouse_id = s.warehouse_id AND m.period_id = s.period_id AND m.chemical_id = s.chemical_id '
                 . "AND m.movement_type IN ('out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return')) * COALESCE(cv.kg_factor, 1)), 0) AS outgoing, "
                 . 'COALESCE(SUM((s.quantity - s.allocated_quantity) * COALESCE(cv.kg_factor, 1)), 0) AS ending_available, '
-                . 'COALESCE(SUM(s.quantity * COALESCE(cv.kg_factor, 1)), 0) AS ending_on_hand '
+                . 'ROUND(COALESCE(SUM(s.quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . ', 3) AS ending_on_hand '
                 . 'FROM chemical_warehouse_period_stocks s '
                 . 'LEFT JOIN chemical_unit_conversions cv ON cv.unit = s.unit '
                 . 'WHERE s.warehouse_id = ? AND s.period_id = ?',
@@ -276,7 +276,7 @@ class ChemicalWarehouses extends BaseController
             'title'           => 'Stok Gudang Kimia',
             'warehouse'       => $warehouse,
             'warehouses'      => $this->warehouses->select('id, code, name, status')->orderBy('name', 'ASC')->findAll(),
-            'chemicals'       => $this->chemicals->select('id, part_no, trade_name, usage_tags')->orderBy('trade_name')->findAll(),
+            'chemicals'       => $this->chemicals->select('id, part_no, trade_name, usage_tags')->where('is_tracked', 1)->orderBy('trade_name')->findAll(),
             'transactionChemicals' => $transactionChemicals,
             'otherWarehouses' => $this->warehouses->where('status', 'active')->where('id !=', $warehouseId)->orderBy('name')->findAll(),
             'unitOptions'     => $unitOptions,
@@ -854,7 +854,7 @@ class ChemicalWarehouses extends BaseController
         $orderBy = $orderColumns[$orderColumn] ?? 'chemicals.trade_name';
         $db = $this->warehouses->db;
         $builder = $db->table('chemical_warehouse_period_stocks')
-            ->join('chemicals', 'chemicals.id = chemical_warehouse_period_stocks.chemical_id')
+            ->join('chemicals', 'chemicals.id = chemical_warehouse_period_stocks.chemical_id AND chemicals.is_tracked = 1')
             ->where('chemical_warehouse_period_stocks.warehouse_id', $warehouseId)
             ->where('chemical_warehouse_period_stocks.period_id', $periodId);
         $totalRecords = (clone $builder)->countAllResults();
@@ -868,9 +868,10 @@ class ChemicalWarehouses extends BaseController
         $filteredRecords = (clone $builder)->countAllResults();
         $builder->select(
             'chemical_warehouse_period_stocks.chemical_id, chemicals.part_no, chemicals.trade_name, '
-            . 'chemical_warehouse_period_stocks.opening_quantity, chemical_warehouse_period_stocks.opening_available_quantity, '
+            . 'ROUND(COALESCE(chemical_warehouse_period_stocks.opening_available_quantity, 0) + ' . $this->formulationShareUnitSql($warehouseId, $periodId, 'fb.opening_quantity') . ', 3) AS opening_quantity, chemical_warehouse_period_stocks.opening_available_quantity, '
             . '(chemical_warehouse_period_stocks.quantity - chemical_warehouse_period_stocks.allocated_quantity) AS available_quantity, '
-            . 'chemical_warehouse_period_stocks.allocated_quantity, chemical_warehouse_period_stocks.quantity AS on_hand_quantity, '
+            . 'chemical_warehouse_period_stocks.allocated_quantity, '
+            . 'ROUND(chemical_warehouse_period_stocks.quantity + ' . $this->formulationShareUnitSql($warehouseId, $periodId) . ', 3) AS on_hand_quantity, '
             . 'chemical_warehouse_period_stocks.unit, '
             . '(SELECT COALESCE(SUM(m.quantity), 0) FROM chemical_stock_movements m '
             . 'WHERE m.warehouse_id = ' . (int) $warehouseId
@@ -3222,4 +3223,28 @@ class ChemicalWarehouses extends BaseController
 
         return is_string($value) || is_numeric($value) ? (string) $value : '';
     }
+    /**
+     * Porsi kimia dari stok formulasi (KG) pada gudang dan periode. Dihitung dari stok akhir tiap versi
+     * formulasi × dosis persen resepnya. Dipakai untuk menambah stok on hand kimia.
+     */
+    private function formulationShareKgSql(int $warehouseId, int $periodId, string $chemicalExpr = '', string $balanceColumn = 'fb.quantity'): string
+    {
+        $chemicalSql = $chemicalExpr !== '' ? ' AND i.chemical_id = ' . $chemicalExpr : '';
+
+        return '(SELECT COALESCE(SUM(' . $balanceColumn . ' * i.dosage / 100), 0)
+            FROM finishing_formulation_stock_period_balances fb
+            JOIN finishing_formulation_items i ON i.detail_version_id = fb.formulation_detail_id
+            JOIN chemicals tc ON tc.id = i.chemical_id AND tc.is_tracked = 1
+            WHERE fb.warehouse_id = ' . $warehouseId . ' AND fb.period_id = ' . $periodId
+            . " AND LOWER(TRIM(i.dosage_unit)) IN ('%', 'persen', 'percent')" . $chemicalSql . ')';
+    }
+
+    /** Porsi formulasi per chemical, dikonversi dari KG ke satuan stok kimia tersebut. */
+    private function formulationShareUnitSql(int $warehouseId, int $periodId, string $balanceColumn = 'fb.quantity'): string
+    {
+        return '(' . $this->formulationShareKgSql($warehouseId, $periodId, 'chemical_warehouse_period_stocks.chemical_id', $balanceColumn) . ')'
+            . ' / COALESCE((SELECT cv.kg_factor FROM chemical_unit_conversions cv'
+            . ' WHERE cv.unit = chemical_warehouse_period_stocks.unit LIMIT 1), 1)';
+    }
+
 }

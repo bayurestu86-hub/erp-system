@@ -159,7 +159,7 @@ class Chemicals extends BaseController
         }
         $filteredRecords = $builder->countAllResults(false);
         $builder
-            ->select('id, part_no, trade_name, usage_tags, supplier')
+            ->select('id, part_no, trade_name, usage_tags, supplier, is_tracked')
             ->orderBy($orderBy, $orderDirection);
         if ($length !== -1) {
             $builder->limit($length, $start);
@@ -868,6 +868,7 @@ class Chemicals extends BaseController
             'trade_name' => trim((string) $this->request->getPost('trade_name')),
             'usage_tags' => implode(', ', array_values($tags)),
             'supplier'   => trim((string) $this->request->getPost('supplier')),
+            'is_tracked' => $this->request->getPost('is_tracked') ? 1 : 0,
         ];
     }
 

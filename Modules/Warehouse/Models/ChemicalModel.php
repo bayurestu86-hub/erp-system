@@ -11,7 +11,7 @@ class ChemicalModel extends Model
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $protectFields    = true;
-    protected $allowedFields    = ['part_no', 'trade_name', 'usage_tags', 'supplier'];
+    protected $allowedFields    = ['part_no', 'trade_name', 'usage_tags', 'supplier', 'is_tracked'];
     protected $useTimestamps    = true;
     protected $dateFormat       = 'datetime';
     protected $createdField     = 'created_at';
