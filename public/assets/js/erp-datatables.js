@@ -11,6 +11,15 @@
   var $ = window.jQuery;
   var lastToast = 0;
 
+  // Satu standar indikator proses untuk seluruh DataTables di semua modul.
+  if ($.fn.dataTable) {
+    $.extend(true, $.fn.dataTable.defaults, {
+      language: {
+        processing: '<div class="erp-datatable-processing" role="status"><span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span><span>Memproses...</span></div>'
+      }
+    });
+  }
+
   // DataTables 2.x memakai "dt-error"; "error.dt" untuk versi 1.x.
   $(document).on('dt-error.dt error.dt', function (e, settings) {
     var xhr = settings && settings.jqXHR;
