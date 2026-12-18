@@ -193,7 +193,7 @@ class ChemicalWarehouses extends BaseController
                 'SELECT c.id, c.part_no, c.trade_name, c.usage_tags, '
                 . '(s.quantity - s.allocated_quantity) AS available_quantity, s.unit '
                 . 'FROM chemical_warehouse_period_stocks s '
-                . 'INNER JOIN chemicals c ON c.id = s.chemical_id '
+                . 'INNER JOIN chemicals c ON c.id = s.chemical_id AND c.is_tracked = 1 '
                 . 'WHERE s.warehouse_id = ? AND s.period_id = ? AND s.opening_quantity > 0 '
                 . 'ORDER BY c.trade_name ASC',
                 [$warehouseId, $periodId]
@@ -276,7 +276,7 @@ class ChemicalWarehouses extends BaseController
             'title'           => 'Stok Gudang Kimia',
             'warehouse'       => $warehouse,
             'warehouses'      => $this->warehouses->select('id, code, name, status')->orderBy('name', 'ASC')->findAll(),
-            'chemicals'       => $this->chemicals->select('id, part_no, trade_name, usage_tags')->orderBy('trade_name')->findAll(),
+            'chemicals'       => $this->chemicals->select('id, part_no, trade_name, usage_tags')->where('is_tracked', 1)->orderBy('trade_name')->findAll(),
             'transactionChemicals' => $transactionChemicals,
             'otherWarehouses' => $this->warehouses->where('status', 'active')->where('id !=', $warehouseId)->orderBy('name')->findAll(),
             'unitOptions'     => $unitOptions,
@@ -854,7 +854,7 @@ class ChemicalWarehouses extends BaseController
         $orderBy = $orderColumns[$orderColumn] ?? 'chemicals.trade_name';
         $db = $this->warehouses->db;
         $builder = $db->table('chemical_warehouse_period_stocks')
-            ->join('chemicals', 'chemicals.id = chemical_warehouse_period_stocks.chemical_id')
+            ->join('chemicals', 'chemicals.id = chemical_warehouse_period_stocks.chemical_id AND chemicals.is_tracked = 1')
             ->where('chemical_warehouse_period_stocks.warehouse_id', $warehouseId)
             ->where('chemical_warehouse_period_stocks.period_id', $periodId);
         $totalRecords = (clone $builder)->countAllResults();
@@ -3234,6 +3234,7 @@ class ChemicalWarehouses extends BaseController
         return '(SELECT COALESCE(SUM(' . $balanceColumn . ' * i.dosage / 100), 0)
             FROM finishing_formulation_stock_period_balances fb
             JOIN finishing_formulation_items i ON i.detail_version_id = fb.formulation_detail_id
+            JOIN chemicals tc ON tc.id = i.chemical_id AND tc.is_tracked = 1
             WHERE fb.warehouse_id = ' . $warehouseId . ' AND fb.period_id = ' . $periodId
             . " AND LOWER(TRIM(i.dosage_unit)) IN ('%', 'persen', 'percent')" . $chemicalSql . ')';
     }

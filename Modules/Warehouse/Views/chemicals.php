@@ -85,6 +85,13 @@
                         </select>
                         <div class="form-text">Pilih supplier yang sudah ada atau tekan Enter untuk menambahkan supplier baru.</div>
                     </div>
+                    <div class="mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" id="chemicalIsTracked" name="is_tracked" type="checkbox" value="1" checked>
+                            <label class="form-check-label" for="chemicalIsTracked">Stok dilacak</label>
+                        </div>
+                        <div class="form-text">Matikan untuk bahan yang tidak dihitung stoknya, contohnya air. Bahan ini tidak punya saldo, tidak dialokasikan, dan tidak dipotong saat produksi.</div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-falcon-default" type="button" data-bs-dismiss="modal">Batal</button>
@@ -198,7 +205,14 @@
                     render: function (data, type, row, meta) { return meta.row + meta.settings._iDisplayStart + 1; }
                 },
                 { data: 'part_no', render: $.fn.dataTable.render.text() },
-                { data: 'trade_name', render: $.fn.dataTable.render.text() },
+                {
+                    data: 'trade_name',
+                    render: function (data, type, row) {
+                        if (type !== 'display') { return data; }
+                        var badge = Number(row.is_tracked) === 0 ? ' <span class="badge badge-subtle-secondary">Tidak dilacak</span>' : '';
+                        return escapeHtml(data) + badge;
+                    }
+                },
                 {
                     data: 'usage_tags',
                     render: function (value) {
@@ -218,6 +232,7 @@
                             + ' data-bs-toggle="modal" data-bs-target="#chemicalModal" data-mode="edit"'
                             + ' data-id="' + id + '" data-part-no="' + escapeHtml(row.part_no) + '"'
                             + ' data-trade-name="' + escapeHtml(row.trade_name) + '"'
+                            + ' data-tracked="' + (Number(row.is_tracked) === 0 ? '0' : '1') + '"'
                             + ' data-usage-tags="' + escapeHtml(row.usage_tags) + '" data-supplier="' + escapeHtml(row.supplier) + '">'
                             + '<span class="fas fa-edit" aria-hidden="true"></span></button>'
                             + '<form class="d-inline-flex m-0" action="<?= site_url('warehouse/chemicals/delete') ?>/' + id + '" method="POST"'
@@ -338,6 +353,7 @@
             : '<?= site_url('warehouse/chemicals/store') ?>';
         document.getElementById('chemicalPartNo').value = edit ? trigger.dataset.partNo : '';
         document.getElementById('chemicalTradeName').value = edit ? trigger.dataset.tradeName : '';
+        document.getElementById('chemicalIsTracked').checked = edit ? trigger.dataset.tracked !== '0' : true;
         var usageTags = edit ? trigger.dataset.usageTags.split(',').map(function (tag) { return tag.trim(); }) : [];
         var supplier = edit ? trigger.dataset.supplier : '';
         window.ERPChoices.setChoice(document.getElementById('chemicalSupplier'), supplier);

@@ -637,7 +637,8 @@ $fmt = static function ($value): string {
             if (!d.items.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-center">Resep ini belum punya komponen kimia.</td></tr>'; return; }
             tbody.innerHTML = d.items.map(function (item, i) {
                 var kg = item.kg === null ? '<span class="text-600">satuan tidak dihitung</span>' : formatQuantity(item.kg);
-                return '<tr><td class="text-center">' + (i + 1) + '</td><td>' + escapeHtml(item.part_no) + '</td><td>' + escapeHtml(item.trade_name) + '</td>'
+                var untracked = item.is_tracked === false ? ' <span class="badge badge-subtle-secondary">Tidak dilacak</span>' : '';
+                return '<tr><td class="text-center">' + (i + 1) + '</td><td>' + escapeHtml(item.part_no) + '</td><td>' + escapeHtml(item.trade_name) + untracked + '</td>'
                     + '<td class="text-end erp-num">' + formatQuantity(item.dosage) + ' ' + escapeHtml(item.dosage_unit) + '</td>'
                     + '<td class="text-end erp-num fw-bold">' + kg + '</td></tr>';
             }).join('');

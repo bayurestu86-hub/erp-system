@@ -618,7 +618,7 @@ class FinishingFormulationStocks extends BaseController
         $stockKg = $this->stockKgFor((int) $warehouseId, (int) $period['id'], $detailId, $asOf);
 
         $items = $db->table(self::ITEMS_TABLE . ' i')
-            ->select('i.chemical_id, i.dosage, i.dosage_unit, i.sequence, c.part_no, c.trade_name')
+            ->select('i.chemical_id, i.dosage, i.dosage_unit, i.sequence, c.part_no, c.trade_name, c.is_tracked')
             ->join('chemicals c', 'c.id = i.chemical_id', 'left')
             ->where('i.detail_version_id', $detailId)
             ->orderBy('i.sequence', 'ASC')
@@ -640,6 +640,7 @@ class FinishingFormulationStocks extends BaseController
                 'dosage_unit' => $item['dosage_unit'],
                 // Hanya satuan persen yang bisa dihitung ke KG; satuan lain ditampilkan apa adanya.
                 'kg'          => $percent ? round($stockKg * $dosage / 100, 3) : null,
+                'is_tracked'  => (int) ($item['is_tracked'] ?? 1) === 1,
             ];
         }
 
@@ -662,7 +663,7 @@ class FinishingFormulationStocks extends BaseController
     private function consumeAllocatedChemicals($db, int $warehouseId, int $periodId, int $detailId, int $quantityMilli, string $now): void
     {
         $items = $db->table(self::ITEMS_TABLE . ' i')
-            ->select('i.chemical_id, i.dosage, i.dosage_unit, c.trade_name, c.part_no')
+            ->select('i.chemical_id, i.dosage, i.dosage_unit, c.trade_name, c.part_no, c.is_tracked')
             ->join('chemicals c', 'c.id = i.chemical_id', 'left')
             ->where('i.detail_version_id', $detailId)
             ->orderBy('i.sequence', 'ASC')
@@ -673,6 +674,10 @@ class FinishingFormulationStocks extends BaseController
         }
 
         foreach ($items as $item) {
+            // Kimia non-tracked (mis. air) tidak punya saldo, jadi tidak dipotong.
+            if ((int) ($item['is_tracked'] ?? 1) === 0) {
+                continue;
+            }
             if (! $this->isPercentUnit((string) $item['dosage_unit'])) {
                 throw new DomainException('Komponen resep harus memakai satuan persen agar pemakaian kimia dapat dihitung.');
             }
