@@ -113,7 +113,7 @@
 <?php endif; ?>
 
 <div class="card mb-3 erp-page-header">
-    <div class="card-header bg-body-tertiary">
+    <div class="card-header erp-panel-header-light">
         <h6 class="mb-0">Saldo Bahan Kimia</h6>
         <small class="text-700">Total kuantitas pada card dikonversi ke KG menggunakan faktor konversi di Master Kimia. Total Masuk mencakup penerimaan eksternal, transfer masuk, dan adjustment bertambah; tidak termasuk saldo awal atau pengembalian allocated.</small>
     </div>
@@ -145,7 +145,7 @@
 </div>
 
 <div class="card">
-    <div class="card-header bg-body-tertiary">
+    <div class="card-header erp-panel-header-light">
         <h6 class="mb-0">Riwayat Stok</h6>
     </div>
     <div class="card-body">
@@ -174,7 +174,7 @@
 </div>
 
 <div class="card mb-3 <?= $reopenForm === 'movement' ? '' : 'd-none' ?>" id="chemicalStockMovementForm" data-create-action="<?= esc(site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/store'), 'attr') ?>" data-movement-url="<?= esc(site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements'), 'attr') ?>">
-    <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+    <div class="card-header erp-panel-header-light d-flex justify-content-between align-items-center">
         <h6 class="mb-0" id="chemicalStockMovementFormTitle">Catat Stok</h6>
         <div class="d-flex gap-2">
             <button class="btn btn-falcon-default btn-sm d-none" type="button" id="cancelChemicalStockMovementEdit">Batal Edit</button>
