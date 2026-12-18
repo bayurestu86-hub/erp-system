@@ -1314,7 +1314,7 @@
         var stockTable = $('#chemicalWarehouseStockTable');
         if (stockTable.length) {
             stockTable.DataTable({
-                processing: true,
+                processing: false,
                 serverSide: true,
                 ajax: {
                     url: '<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/stock/datatable') ?>',
@@ -1436,7 +1436,7 @@
         var movementsTable = $('#chemicalStockMovementsTable');
         if (movementsTable.length) {
             movementsTable.DataTable({
-                processing: true,
+                processing: false,
                 serverSide: true,
                 ajax: {
                     url: '<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/datatable') ?>',

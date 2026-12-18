@@ -150,7 +150,7 @@
         };
         var dataTableOptions = function(mode) {
             return {
-                processing: true,
+                processing: false,
                 serverSide: true,
                 ajax: {
                     url: endpoint,
