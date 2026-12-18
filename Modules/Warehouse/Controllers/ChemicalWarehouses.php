@@ -201,7 +201,7 @@ class ChemicalWarehouses extends BaseController
             $summaryRow = $this->warehouses->db->query(
                 'SELECT COUNT(DISTINCT s.chemical_id) AS chemical_count, '
                 . 'COALESCE(SUM(s.opening_available_quantity * COALESCE(cv.kg_factor, 1)), 0) AS opening_available, '
-                . 'COALESCE(SUM(s.opening_quantity * COALESCE(cv.kg_factor, 1)), 0) AS opening_on_hand, '
+                . 'ROUND(COALESCE(SUM(COALESCE(s.opening_available_quantity, 0) * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId, '', 'fb.opening_quantity') . ', 3) AS opening_on_hand, '
                 . 'COALESCE(SUM((SELECT COALESCE(SUM(m.quantity), 0) FROM chemical_stock_movements m '
                 . 'WHERE m.warehouse_id = s.warehouse_id AND m.period_id = s.period_id AND m.chemical_id = s.chemical_id '
                 . "AND m.movement_type IN ('in', 'external_in', 'transfer_in', 'adjust_in', 'big_warehouse_in')) * COALESCE(cv.kg_factor, 1)), 0) AS incoming, "
@@ -868,7 +868,7 @@ class ChemicalWarehouses extends BaseController
         $filteredRecords = (clone $builder)->countAllResults();
         $builder->select(
             'chemical_warehouse_period_stocks.chemical_id, chemicals.part_no, chemicals.trade_name, '
-            . 'chemical_warehouse_period_stocks.opening_quantity, chemical_warehouse_period_stocks.opening_available_quantity, '
+            . 'ROUND(COALESCE(chemical_warehouse_period_stocks.opening_available_quantity, 0) + ' . $this->formulationShareUnitSql($warehouseId, $periodId, 'fb.opening_quantity') . ', 3) AS opening_quantity, chemical_warehouse_period_stocks.opening_available_quantity, '
             . '(chemical_warehouse_period_stocks.quantity - chemical_warehouse_period_stocks.allocated_quantity) AS available_quantity, '
             . 'chemical_warehouse_period_stocks.allocated_quantity, '
             . 'ROUND(chemical_warehouse_period_stocks.quantity + ' . $this->formulationShareUnitSql($warehouseId, $periodId) . ', 3) AS on_hand_quantity, '
@@ -3227,11 +3227,11 @@ class ChemicalWarehouses extends BaseController
      * Porsi kimia dari stok formulasi (KG) pada gudang dan periode. Dihitung dari stok akhir tiap versi
      * formulasi × dosis persen resepnya. Dipakai untuk menambah stok on hand kimia.
      */
-    private function formulationShareKgSql(int $warehouseId, int $periodId, string $chemicalExpr = ''): string
+    private function formulationShareKgSql(int $warehouseId, int $periodId, string $chemicalExpr = '', string $balanceColumn = 'fb.quantity'): string
     {
         $chemicalSql = $chemicalExpr !== '' ? ' AND i.chemical_id = ' . $chemicalExpr : '';
 
-        return '(SELECT COALESCE(SUM(fb.quantity * i.dosage / 100), 0)
+        return '(SELECT COALESCE(SUM(' . $balanceColumn . ' * i.dosage / 100), 0)
             FROM finishing_formulation_stock_period_balances fb
             JOIN finishing_formulation_items i ON i.detail_version_id = fb.formulation_detail_id
             WHERE fb.warehouse_id = ' . $warehouseId . ' AND fb.period_id = ' . $periodId
@@ -3239,9 +3239,9 @@ class ChemicalWarehouses extends BaseController
     }
 
     /** Porsi formulasi per chemical, dikonversi dari KG ke satuan stok kimia tersebut. */
-    private function formulationShareUnitSql(int $warehouseId, int $periodId): string
+    private function formulationShareUnitSql(int $warehouseId, int $periodId, string $balanceColumn = 'fb.quantity'): string
     {
-        return '(' . $this->formulationShareKgSql($warehouseId, $periodId, 'chemical_warehouse_period_stocks.chemical_id') . ')'
+        return '(' . $this->formulationShareKgSql($warehouseId, $periodId, 'chemical_warehouse_period_stocks.chemical_id', $balanceColumn) . ')'
             . ' / COALESCE((SELECT cv.kg_factor FROM chemical_unit_conversions cv'
             . ' WHERE cv.unit = chemical_warehouse_period_stocks.unit LIMIT 1), 1)';
     }
