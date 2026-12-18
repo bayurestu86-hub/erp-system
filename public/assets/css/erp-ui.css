@@ -145,3 +145,28 @@ body.modal-open .sticky-top {
   -webkit-animation-duration: 2s !important;
   -webkit-animation-timing-function: linear !important;
 }
+
+/* DataTables processing indicator: override Falcon's theme spinner speed. */
+@-webkit-keyframes erp-custom-spin {
+  to { -webkit-transform: rotate(360deg); transform: rotate(360deg); }
+}
+@keyframes erp-custom-spin {
+  to { -webkit-transform: rotate(360deg); transform: rotate(360deg); }
+}
+.dt-processing .spinner-border,
+.dataTables_processing .spinner-border {
+  -webkit-animation: erp-custom-spin 3s linear infinite !important;
+  animation: erp-custom-spin 3s linear infinite !important;
+}
+.dt-processing .erp-datatable-processing,
+.dataTables_processing .erp-datatable-processing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  white-space: nowrap;
+}
+.dt-processing .erp-datatable-processing .spinner-border,
+.dataTables_processing .erp-datatable-processing .spinner-border {
+  flex: 0 0 auto;
+}
