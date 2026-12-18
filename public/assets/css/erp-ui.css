@@ -61,7 +61,12 @@ body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; 
 .table-responsive { border-radius: .4rem; }
 .dataTables_wrapper, .dt-container { color: var(--falcon-body-color, #5e6e82); font-size: .78rem; }
 .dataTables_wrapper .dataTables_filter input, .dt-search input { margin-left: .4rem; }
-.dataTables_wrapper .dataTables_length select, .dt-length select { margin: 0 .35rem; }
+.dataTables_wrapper .dataTables_length select, .dt-length select {
+  width: 5.25rem !important;
+  min-width: 5.25rem;
+  margin: 0 .35rem;
+  display: inline-block;
+}
 .dataTables_wrapper .dataTables_info, .dt-info { color: var(--falcon-secondary-color, #748194); font-size: .72rem; padding-top: .85rem; }
 .dataTables_wrapper .pagination, .dt-paging .pagination { gap: .2rem; }
 .dataTables_wrapper .page-link, .dt-paging .page-link { border-radius: .35rem !important; }
