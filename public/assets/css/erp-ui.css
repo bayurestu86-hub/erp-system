@@ -31,8 +31,6 @@ body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; 
   box-shadow: var(--erp-shadow-sm);
 }
 .card-header {
-  --bs-card-cap-bg: var(--erp-surface-muted);
-  background-color: var(--erp-surface-muted);
   border-bottom-color: var(--erp-border);
 }
 .card-header h1, .card-header h2, .card-header h3, .card-header h4, .card-header h5, .card-header h6 { font-weight: 700; }
@@ -197,8 +195,3 @@ body.modal-open .sticky-top {
 }
 
 
-/* Theme-aware panel header for warehouse stock panels. */
-.card-header.erp-panel-header {
-  --bs-card-cap-bg: var(--erp-surface-muted);
-  background-color: var(--erp-surface-muted);
-}
