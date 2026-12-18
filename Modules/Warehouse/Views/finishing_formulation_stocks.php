@@ -75,22 +75,22 @@ $fmt = static function ($value): string {
 
 <?php if ($periodReady): ?>
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-end gap-2">
+        <div class="card-body d-flex flex-wrap align-items-center gap-3">
             <div>
-                <label class="form-label fs-10 mb-1" for="formulationAsOf">Saldo per tanggal</label>
+                <label class="form-label fs-11 mb-1 text-700" for="formulationAsOf">Saldo per tanggal</label>
                 <input class="form-control form-control-sm" type="date" id="formulationAsOf"
                        min="<?= esc($periodContext['selected']['start_date'], 'attr') ?>"
                        max="<?= esc($periodContext['selected']['end_date'], 'attr') ?>"
                        value="<?= esc((string) ($asOf ?? ''), 'attr') ?>">
             </div>
             <button class="btn btn-falcon-default btn-sm" type="button" id="formulationAsOfReset">Akhir periode</button>
-            <p class="fs-10 mb-0 text-700 ms-auto" id="formulationAsOfHint">
+            <p class="fs-10 mb-0 text-700 ms-md-auto" id="formulationAsOfHint">
                 <?= $asOf !== null ? 'Saldo akhir dihitung sampai ' . esc($asOf) . ' (saldo awal + masuk − keluar).' : 'Menampilkan saldo akhir periode. Pilih tanggal untuk melihat saldo pada tanggal tertentu.' ?>
             </p>
         </div>
     </div>
 
-    <div class="row g-3 mb-3" id="formulationSummaryCards">
+    <div class="row row-cols-2 row-cols-xl-5 g-3 mb-3" id="formulationSummaryCards">
         <?php
         $cards = [
             ['key' => 'formulation_count', 'label' => 'Jumlah Formulasi', 'icon' => 'fa-layer-group', 'unit' => 'versi'],
@@ -109,7 +109,7 @@ $fmt = static function ($value): string {
             }
             $valueClass = $isIn ? 'text-success' : ($isOut ? 'text-danger' : '');
         ?>
-            <div class="col-12 col-sm-6 col-xl-3">
+            <div class="col">
                 <div class="card h-100">
                     <div class="card-body d-flex justify-content-between align-items-center">
                         <div>
@@ -192,35 +192,31 @@ $fmt = static function ($value): string {
         <small class="text-700">Semua versi formulasi gudang ini tampil otomatis sesuai pengaturan gudang di Master Formulasi. Saldo akhir mengikuti tanggal yang dipilih di atas.</small>
     </div>
     <div class="card-body">
-        <div class="d-flex flex-wrap gap-2 mb-2" id="formulationStockFilters">
-            <input class="form-control form-control-sm erp-maxw-190" type="search" name="part_no" placeholder="Part No" aria-label="Filter part no">
-            <input class="form-control form-control-sm erp-maxw-120" type="number" min="1" name="version" placeholder="Versi" aria-label="Filter versi">
-            <input class="form-control form-control-sm erp-maxw-190" type="search" name="group_name" placeholder="Group" aria-label="Filter group">
-            <input class="form-control form-control-sm erp-maxw-190" type="search" name="process_name" placeholder="Process" aria-label="Filter process">
-            <select class="form-select form-select-sm erp-maxw-140" name="status" aria-label="Filter status">
-                <option value="">Semua status</option>
-                <option value="active">Aktif</option>
-                <option value="inactive">Tidak aktif</option>
-            </select>
-            <input class="form-control form-control-sm erp-maxw-120" type="number" step="0.001" name="min_stock" placeholder="Saldo akhir ≥ KG" aria-label="Saldo akhir minimum">
-            <input class="form-control form-control-sm erp-maxw-120" type="number" step="0.001" name="max_stock" placeholder="Saldo akhir ≤ KG" aria-label="Saldo akhir maksimum">
-            <button class="btn btn-falcon-default btn-sm" type="button" id="formulationStockFilterReset">Reset filter</button>
+        <div class="row g-2 align-items-end mb-3" id="formulationStockFilters">
+            <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="fsfPart">Part No</label><input class="form-control form-control-sm" id="fsfPart" type="search" name="part_no" placeholder="Cari part no"></div>
+            <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfVersion">Versi</label><input class="form-control form-control-sm" id="fsfVersion" type="number" min="1" name="version" placeholder="Semua"></div>
+            <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="fsfGroup">Group</label><input class="form-control form-control-sm" id="fsfGroup" type="search" name="group_name" placeholder="Nama group"></div>
+            <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="fsfProcess">Process</label><input class="form-control form-control-sm" id="fsfProcess" type="search" name="process_name" placeholder="Nama process"></div>
+            <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfStatus">Status</label><select class="form-select form-select-sm" id="fsfStatus" name="status"><option value="">Semua</option><option value="active">Aktif</option><option value="inactive">Tidak aktif</option></select></div>
+            <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfMin">Saldo ≥ KG</label><input class="form-control form-control-sm text-end" id="fsfMin" type="number" step="0.001" name="min_stock" placeholder="0"></div>
+            <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfMax">Saldo ≤ KG</label><input class="form-control form-control-sm text-end" id="fsfMax" type="number" step="0.001" name="max_stock" placeholder="∞"></div>
+            <div class="col-12 col-xl-auto"><button class="btn btn-falcon-default btn-sm w-100" type="button" id="formulationStockFilterReset"><span class="fas fa-undo me-1" aria-hidden="true"></span>Reset</button></div>
         </div>
-        <div class="table-responsive scrollbar">
+                <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped fs-10 mb-0 w-100 text-nowrap" id="formulationStockBalanceTable">
                 <thead class="bg-200">
                     <tr>
-                        <th rowspan="2">No</th>
-                        <th rowspan="2">Part No</th>
-                        <th rowspan="2">Version</th>
-                        <th rowspan="2">Group Name</th>
-                        <th rowspan="2">Process</th>
-                        <th rowspan="2">Status</th>
-                        <th class="text-end" rowspan="2">Saldo Awal</th>
-                        <th class="text-end" rowspan="2">Total Masuk</th>
-                        <th class="text-end" rowspan="2">Total Keluar</th>
-                        <th class="text-end" rowspan="2">Saldo Akhir</th>
-                        <th class="text-center" rowspan="2">Aksi</th>
+                        <th>No</th>
+                        <th>Part No</th>
+                        <th>Version</th>
+                        <th>Group Name</th>
+                        <th>Process</th>
+                        <th>Status</th>
+                        <th class="text-end">Saldo Awal</th>
+                        <th class="text-end">Total Masuk</th>
+                        <th class="text-end">Total Keluar</th>
+                        <th class="text-end">Saldo Akhir</th>
+                        <th class="text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -234,22 +230,14 @@ $fmt = static function ($value): string {
         <h6 class="mb-0">Riwayat Stok Formulasi</h6>
     </div>
     <div class="card-body">
-        <div class="d-flex flex-wrap gap-2 mb-2" id="formulationMovementFilters">
-            <input class="form-control form-control-sm erp-maxw-190" type="search" name="part_no" placeholder="Part No" aria-label="Filter part no riwayat">
-            <select class="form-select form-select-sm erp-maxw-190" name="movement_type" aria-label="Filter jenis">
-                <option value="">Semua jenis</option>
-                <option value="opening">Saldo awal</option>
-                <option value="opening_adjust">Koreksi saldo awal</option>
-                <option value="production_in">Penerimaan hasil formulasi</option>
-                <option value="issue">Pengeluaran / pemakaian</option>
-                <option value="adjust_in">Adjustment bertambah</option>
-                <option value="adjust_out">Adjustment berkurang</option>
-            </select>
-            <input class="form-control form-control-sm erp-maxw-160" type="date" name="date_from" aria-label="Dari tanggal">
-            <input class="form-control form-control-sm erp-maxw-160" type="date" name="date_to" aria-label="Sampai tanggal">
-            <button class="btn btn-falcon-default btn-sm" type="button" id="formulationMovementFilterReset">Reset filter</button>
+        <div class="row g-2 align-items-end mb-3" id="formulationMovementFilters">
+            <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="mfPart">Part No</label><input class="form-control form-control-sm" id="mfPart" type="search" name="part_no" placeholder="Cari part no"></div>
+            <div class="col-6 col-md-3 col-xl-3"><label class="form-label fs-11 mb-1" for="mfType">Jenis</label><select class="form-select form-select-sm" id="mfType" name="movement_type"><option value="">Semua jenis</option><option value="opening">Saldo awal</option><option value="opening_adjust">Koreksi saldo awal</option><option value="production_in">Penerimaan hasil formulasi</option><option value="issue">Pengeluaran / pemakaian</option><option value="adjust_in">Adjustment bertambah</option><option value="adjust_out">Adjustment berkurang</option></select></div>
+            <div class="col-6 col-md-2 col-xl-2"><label class="form-label fs-11 mb-1" for="mfFrom">Dari tanggal</label><input class="form-control form-control-sm" id="mfFrom" type="date" name="date_from"></div>
+            <div class="col-6 col-md-2 col-xl-2"><label class="form-label fs-11 mb-1" for="mfTo">Sampai tanggal</label><input class="form-control form-control-sm" id="mfTo" type="date" name="date_to"></div>
+            <div class="col-12 col-xl-auto"><button class="btn btn-falcon-default btn-sm w-100" type="button" id="formulationMovementFilterReset"><span class="fas fa-undo me-1" aria-hidden="true"></span>Reset</button></div>
         </div>
-        <div class="table-responsive scrollbar">
+                <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped align-middle fs-10 mb-0 w-100 text-nowrap" id="formulationStockMovementTable">
                 <thead class="bg-200">
                     <tr>
