@@ -34,5 +34,8 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
 
+      - name: Check PHP syntax
+        run: find app Modules tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
       - name: Run PHPUnit
         run: vendor/bin/phpunit -c phpunit.dist.xml
