@@ -57,13 +57,21 @@ Setiap modul dapat memiliki `Config/Routes.php`, `Controllers/`, `Models/`, `Vie
 
    Periksa migration modul yang tersedia dan instruksi modul terkait sebelum menjalankan di lingkungan yang sudah berisi data.
 
-5. Jalankan server pengembangan:
+5. (Opsional) Bootstrap administrator pertama. Isi variabel `ERP_BOOTSTRAP_ADMIN_USERNAME`, `ERP_BOOTSTRAP_ADMIN_EMAIL`, dan `ERP_BOOTSTRAP_ADMIN_PASSWORD` di `.env` dengan kredensial unik (password minimal 12 karakter), lalu jalankan:
+
+   ```bash
+   php spark db:seed AdminSeeder
+   ```
+
+   Seeder tidak membuat akun dengan password bawaan dan tidak menimpa akun yang sudah ada. Hapus nilai bootstrap dari environment setelah akun administrator dibuat.
+
+6. Jalankan server pengembangan:
 
    ```bash
    php spark serve
    ```
 
-6. Buka URL lokal yang ditampilkan oleh Spark.
+7. Buka URL lokal yang ditampilkan oleh Spark.
 
 ## Database dan data awal
 
