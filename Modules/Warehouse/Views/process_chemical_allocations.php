@@ -46,6 +46,7 @@
                                 <?= esc($process['part_no']) ?> V<?= esc($process['version']) ?> ·
                                 <?= esc($process['group_name']) ?>
                             </small>
+                            <div class="mt-2"><a class="btn btn-outline-primary btn-sm" href="<?= site_url('warehouse/process-chemical-requirements/' . (int) $process['process_id']) ?>">Requirement Preview</a></div>
                         </div>
                         <span class="badge bg-secondary-subtle text-secondary align-self-start"><?= esc(ucfirst($process['process_status'])) ?></span>
                     </div>
