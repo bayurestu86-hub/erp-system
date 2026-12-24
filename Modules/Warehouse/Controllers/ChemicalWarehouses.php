@@ -1662,6 +1662,7 @@ class ChemicalWarehouses extends BaseController
                                 'period_id'              => (int) $period['id'],
                                 'chemical_id'            => (int) $balance['chemical_id'],
                                 'formulation_reference'  => $allocation['formulation_reference'],
+                                'production_batch_process_id' => $allocation['production_batch_process_id'] ?? null,
                                 'opening_quantity'       => $allocation['quantity'],
                                 'quantity'               => $allocation['quantity'],
                                 'unit'                   => $balance['unit'],
@@ -1683,7 +1684,8 @@ class ChemicalWarehouses extends BaseController
                                 (string) $period['start_date'],
                                 null,
                                 null,
-                                null
+                                null,
+                                $allocation['production_batch_process_id'] === null ? null : (int) $allocation['production_batch_process_id']
                             );
                         }
                     }
@@ -2056,7 +2058,8 @@ class ChemicalWarehouses extends BaseController
         string $transactionDate,
         ?string $usageCategory = null,
         ?string $expiredDate = null,
-        ?string $batchNumber = null
+        ?string $batchNumber = null,
+        ?int $productionBatchProcessId = null
     ): void {
         $this->warehouses->db->table('chemical_stock_movements')->insert([
             'warehouse_id'             => $warehouseId,
@@ -2073,6 +2076,7 @@ class ChemicalWarehouses extends BaseController
             'usage_category'           => $usageCategory,
             'expired_date'             => $expiredDate,
             'batch_number'             => $batchNumber,
+            'production_batch_process_id' => $productionBatchProcessId,
             'created_by'               => session()->get('user_id') ?: null,
             'created_at'               => $transactionDate . ' ' . date('H:i:s'),
         ]);
