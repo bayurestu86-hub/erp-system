@@ -73,6 +73,17 @@ $fmt = static function ($value): string {
 <?php if ($message = session()->getFlashdata('error')): ?>
     <div class="alert alert-danger" role="alert"><?= esc($message) ?></div>
 <?php endif; ?>
+<div class="card mb-3 border-start border-3 border-primary">
+    <div class="card-body py-3">
+        <h6 class="mb-2">Alur Stok Formulasi</h6>
+        <div class="row g-2 small">
+            <div class="col-12 col-md-4"><strong>1. Saldo awal</strong><div class="text-body-secondary">Input jumlah formulasi yang sudah tersedia hanya pada periode pertama.</div></div>
+            <div class="col-12 col-md-4"><strong>2. Periode berikutnya</strong><div class="text-body-secondary">Saldo awal otomatis disalin dari saldo akhir periode sebelumnya. Tidak perlu input ulang.</div></div>
+            <div class="col-12 col-md-4"><strong>3. Transaksi</strong><div class="text-body-secondary">Catat hasil formulasi masuk, pengeluaran/pemakaian, dan adjustment pada periode berjalan.</div></div>
+        </div>
+        <div class="small text-body-secondary mt-2">Saldo formulasi adalah stok produk formulasi jadi (KG), bukan saldo kimia Available. Rincian resep dapat dibuka melalui tombol ikon flask pada tabel.</div>
+    </div>
+</div>
 <?php if ($warehouses === []): ?>
     <div class="alert alert-warning" role="alert">Belum ada gudang untuk formulasi. Buat gudang lebih dulu, lalu tetapkan di <a href="<?= site_url('warehouse/finishing-formulations') ?>">Master Formulasi</a>.</div>
 <?php endif; ?>
