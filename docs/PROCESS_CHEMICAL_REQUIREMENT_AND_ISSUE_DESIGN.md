@@ -291,3 +291,23 @@ The return/loss workflow is available at `/warehouse/process-chemical-reconcilia
 - Return, loss request, and loss decision records are protected by database immutability triggers. Legacy movements with NULL process identity are unchanged.
 
 Migration: `2026-12-24-160000_CreateProcessChemicalReturnsAndLosses.php`.
+
+
+## 17. Process Chemical Mass Balance Dashboard
+
+Dashboard `/warehouse/process-chemical-mass-balance` menyajikan rekonsiliasi per periode, Process Batch, chemical, dan satuan. Kebutuhan berasal dari requirement snapshot terbaru per process; alokasi berasal dari saldo allocation; issue/consumption/return/loss berasal dari event ledger. Dashboard tidak menjumlahkan kuantitas lintas satuan atau lintas periode. Requirement yang `calculated_unverified` tetap ditandai belum terverifikasi dan tidak menjadi otorisasi issue. Variance konsumsi terhadap requirement hanya ditampilkan bila unit hasil snapshot sama persis dengan unit ledger; konversi massa-volume atau konversi unit implisit tidak dilakukan.
+
+Perhitungan saldo menggunakan integer milli-unit (tiga desimal): `Unreconciled = Issued - Consumed - Returned - Approved Loss`. Pending loss dicadangkan secara terpisah dan belum mengurangi unreconciled. Status `over_reconciled` dan `invalid_pending_reservation` ditampilkan sebagai anomali.
+
+## 18. Demo data seeder
+
+File `app/Database/Seeds/DemoChemicalMassBalanceSeeder.php` membuat satu dataset sintetis dengan marker `DEMO` pada master, order, batch, formulasi, gudang, dan seluruh catatan. Seeder hanya membuat data; tidak memperbarui master atau transaksi yang sudah ada. Idempotent berdasarkan `DEMO-BATCH-MB-001` dan memerlukan accounting period terbuka yang mencakup hari eksekusi.
+
+Jalankan hanya pada database development/demo:
+
+1. Set `ERP_ENABLE_DEMO_SEED=true` pada `.env`.
+2. Jalankan `php spark db:seed DemoChemicalMassBalanceSeeder`.
+3. Buka menu Warehouse → Process Chemical Mass Balance dan pilih periode terbuka yang sama.
+4. Setelah seeding, hapus/nonaktifkan flag `ERP_ENABLE_DEMO_SEED`.
+
+Data contoh: opening 100 kg, allocation 20 kg, issue 18 kg, consumption 15.5 kg, return 1 kg, approved loss 0.5 kg, pending loss request 0.25 kg. Saldo fisik gudang 83 kg; sisa issue belum direkonsiliasi 1 kg; 0.25 kg direservasi oleh loss request yang menunggu keputusan. Formula demo menggunakan dosis `g/m` dengan registry `needs_review`, sehingga requirement tetap blocked dan tidak menghasilkan angka teoritis yang seolah-olah tervalidasi. Semua chemical, gudang, formulasi, order, dan lot berlabel DEMO ONLY.
