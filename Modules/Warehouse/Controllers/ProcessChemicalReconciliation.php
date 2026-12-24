@@ -171,8 +171,10 @@ class ProcessChemicalReconciliation extends BaseController
             $period=$this->periodContext->requireWritablePeriod(date('Y-m-d'));$db->transBegin();
             $pr=$db->query('SELECT id,status FROM accounting_periods WHERE id=? FOR UPDATE',[(int)$period['id']])->getRowArray();
             if($pr===null||$pr['status']!=='open') throw new DomainException('Periode akuntansi tidak terbuka.');
-            $identity=$db->table('process_chemical_loss_requests')->select('issue_id')->where('id',$requestId)->get()->getRowArray();
+            $identity=$db->table('process_chemical_loss_requests')->select('issue_id,requested_by')->where('id',$requestId)->get()->getRowArray();
             if($identity===null) throw new DomainException('Loss request tidak ditemukan.');
+            $actorId=(int)(session()->get('user_id')?:0);
+            if($actorId>0 && (int)($identity['requested_by']??0)===$actorId) throw new DomainException('Maker-checker: pembuat loss request tidak boleh menyetujui atau menolak request miliknya sendiri.');
             $issue=$this->lockIssue($db,(int)$identity['issue_id'],(int)$period['id']);
             $request=$db->query('SELECT id,requested_quantity FROM process_chemical_loss_requests WHERE id=? FOR UPDATE',[$requestId])->getRowArray();
             if($request===null) throw new DomainException('Loss request tidak ditemukan.');
