@@ -223,7 +223,7 @@ Added append-only run and line tables:
 
 - `process_chemical_requirement_runs`: run code, process ID, exact formulation detail ID, planned/actual basis mode, summary status and line counts, process snapshot JSON, and Fabric Lot/basis snapshot JSON.
 - `process_chemical_requirement_run_lines`: one row per formulation chemical line with formulation item ID, chemical ID, dosage and unit, calculation method, result quantity/unit, validation status/note, and line-level JSON snapshot including the dosage rule and calculation basis.
-- Foreign keys preserve process/formulation/run ownership. Chemical and formulation-item references use nullable historical references so master deletion does not erase the captured JSON snapshot.
+- Foreign keys preserve process/formulation/run ownership. Chemical and formulation-item references use restrictive foreign keys so referenced master records cannot be deleted and mutate the historical relationship.
 - New snapshots are inserted in one database transaction after locking the process row. A failed line insert rolls back the header and every line.
 - Run codes are unique and snapshots are append-only through the application: no update/delete route is provided.
 - Preview exposes the latest 10 runs and a detail view for each run.
