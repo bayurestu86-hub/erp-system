@@ -98,7 +98,7 @@ class ProcessChemicalMassBalance extends BaseController
             // Latest immutable requirement run per process. Calculated values remain
             // labelled unverified until the result unit is checked against stock unit.
             $requirements = $db->query(
-                "SELECT r.id AS run_id,r.run_code,r.basis_mode,r.calculation_status,
+                "SELECT r.id AS run_id,r.production_batch_process_id,r.run_code,r.basis_mode,r.calculation_status,
                         l.chemical_id,l.dosage_unit,l.result_quantity,l.result_unit,l.line_status,
                         c.part_no,c.trade_name
                  FROM process_chemical_requirement_runs r
@@ -116,12 +116,11 @@ class ProcessChemicalMassBalance extends BaseController
                 if ($unit === '') {
                     $unit = 'unit-not-set';
                 }
-                $processId = (int) ($db->table('process_chemical_requirement_runs')
-                    ->select('production_batch_process_id')->where('id', (int) $line['run_id'])->get()->getRow('production_batch_process_id') ?? 0);
+                $processId = (int) $line['production_batch_process_id'];
                 if (! isset($processMap[$processId])) {
                     continue;
                 }
-                $key = $ensureRow($processId, (int) $line['chemical_id'], $unit, $line);
+                $key = $ensureRow($processId, (int) $line['chemical_id'], $unit, $line, $periodId);
                 $rowsByKey[$key]['requirement_run'] = $line['run_code'];
                 $rowsByKey[$key]['requirement_basis'] = $line['basis_mode'];
                 $rowsByKey[$key]['requirement_status'] = $line['line_status'];
