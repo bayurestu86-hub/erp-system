@@ -140,7 +140,7 @@
                     <span class="fas fa-layer-group fs-5 text-primary mb-3" aria-hidden="true"></span>
                     <h6 class="mb-1">Process Batch</h6>
                     <p class="fs-10 text-body-secondary mb-0">Pembuatan batch proses dan pengelompokan lot kain.</p>
-                    <a href="<?= site_url('production/orders') ?>" class="btn btn-falcon-default btn-sm mt-3">Kelola Production Order</a>
+                    <a href="<?= site_url('production/process-batches') ?>" class="btn btn-falcon-default btn-sm mt-3">Buat Process Batch</a>
                 </div>
             </div>
             <div class="col-12 col-md-6 col-xl-3">
