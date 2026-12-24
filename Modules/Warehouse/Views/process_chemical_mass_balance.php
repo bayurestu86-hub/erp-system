@@ -14,7 +14,7 @@
 <?php if($period===null): ?><div class="alert alert-warning">Pilih satu periode akuntansi. Dashboard tidak menjumlahkan transaksi dari periode berbeda.</div>
 <?php else: ?>
 <div class="row g-3 mb-3">
-<?php foreach([['Process', $counts['processes']],['Chemical Lines',$counts['chemical_lines']],['Belum Rekonsiliasi',$counts['unreconciled_lines']],['Loss Menunggu',$counts['pending_loss_lines']],['Over Reconciled',$counts['over_reconciled_lines']]] as $stat): ?>
+<?php foreach([['Process', $counts['processes']],['Chemical Lines',$counts['chemical_lines']],['Belum Rekonsiliasi',$counts['unreconciled_lines']],['Loss Menunggu',$counts['pending_loss_lines']],['Over Reconciled',$counts['over_reconciled_lines']],['Invalid Loss Reserve',$counts['invalid_pending_lines']]] as $stat): ?>
 <div class="col-6 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-body-secondary small"><?= esc($stat[0]) ?></div><div class="fs-4 fw-semibold"><?= number_format((int)$stat[1]) ?></div></div></div></div>
 <?php endforeach ?>
 </div>
