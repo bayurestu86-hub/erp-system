@@ -25,6 +25,7 @@ return [
             ],
         ],
         ['title' => 'Chemical Allocation Process', 'url' => 'warehouse/process-chemical-allocations'],
+        ['title' => 'Process Chemical Mass Balance', 'url' => 'warehouse/process-chemical-mass-balance'],
         ['title' => 'Actual Chemical Consumption', 'url' => 'warehouse/process-chemical-consumption'],
         ['title' => 'Chemical Return & Loss Control', 'url' => 'warehouse/process-chemical-reconciliation'],
         ['title' => 'Master Gudang', 'url' => 'warehouse/chemical-warehouses', 'except' => ['warehouse/chemical-warehouses/*']],
