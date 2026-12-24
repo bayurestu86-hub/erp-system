@@ -101,7 +101,9 @@ class ProcessChemicalMassBalance extends BaseController
             // Latest immutable requirement run per process. Calculated values remain
             // labelled unverified until the result unit is checked against stock unit.
             $requirements = $db->query(
-                "SELECT r.id AS run_id,r.production_batch_process_id,r.run_code,r.basis_mode,r.calculation_status,
+                "SELECT r.id AS run_id,r.production_batch_process_id,r.formulation_detail_id,
+                        fd.part_no AS snapshot_part_no,fd.version AS snapshot_version,
+                        r.run_code,r.basis_mode,r.calculation_status,
                         l.chemical_id,l.dosage_unit,l.result_quantity,l.result_unit,l.line_status,
                         c.part_no,c.trade_name
                  FROM process_chemical_requirement_runs r
@@ -111,6 +113,7 @@ class ProcessChemicalMassBalance extends BaseController
                        GROUP BY production_batch_process_id) latest
                    ON latest.latest_id=r.id
                  JOIN process_chemical_requirement_run_lines l ON l.run_id=r.id
+                 JOIN finishing_formulation_details fd ON fd.id=r.formulation_detail_id
                  LEFT JOIN chemicals c ON c.id=l.chemical_id
                  WHERE l.chemical_id IS NOT NULL
                  ORDER BY r.id,l.id",
@@ -128,6 +131,7 @@ class ProcessChemicalMassBalance extends BaseController
                 }
                 $key = $ensureRow($processId, (int) $line['chemical_id'], $unit, $line, $periodId);
                 $rowsByKey[$key]['requirement_run'] = $line['run_code'];
+                $rowsByKey[$key]['requirement_formulation'] = $line['snapshot_part_no'] . ' V' . $line['snapshot_version'];
                 $rowsByKey[$key]['requirement_basis'] = $line['basis_mode'];
                 $rowsByKey[$key]['requirement_status'] = $line['line_status'];
                 if (is_numeric($line['result_quantity']) && in_array($line['line_status'], ['calculated_unverified', 'ready'], true)) {
