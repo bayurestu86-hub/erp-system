@@ -57,12 +57,12 @@ class ProcessChemicalRequirements extends BaseController
                 [$processId]
             )->getRowArray();
             if ($lockedProcess === null) {
-                throw new \\DomainException('Process tidak ditemukan.');
+                throw new \DomainException('Process tidak ditemukan.');
             }
 
             $data = $this->buildPreviewData($processId, $basisMode);
             if ($data === null) {
-                throw new \\DomainException('Process tidak ditemukan.');
+                throw new \DomainException('Process tidak ditemukan.');
             }
 
             $requirements = $data['requirements'];
@@ -117,7 +117,7 @@ class ProcessChemicalRequirements extends BaseController
             }
 
             if ($db->transStatus() === false) {
-                throw new \\RuntimeException('Database menolak penyimpanan requirement snapshot.');
+                throw new \RuntimeException('Database menolak penyimpanan requirement snapshot.');
             }
             $db->transCommit();
 
@@ -126,7 +126,7 @@ class ProcessChemicalRequirements extends BaseController
         } catch (Throwable $exception) {
             $db->transRollback();
             log_message('error', '[ProcessChemicalRequirements::storeSnapshot] ' . $exception->getMessage());
-            return redirect()->back()->with('error', $exception instanceof \\DomainException
+            return redirect()->back()->with('error', $exception instanceof \DomainException
                 ? $exception->getMessage()
                 : 'Snapshot gagal disimpan. Tidak ada perubahan stok.');
         }
@@ -238,7 +238,7 @@ class ProcessChemicalRequirements extends BaseController
                         $note = $result['status'] === 'ready'
                             ? 'Hasil teoritis berhasil dihitung, tetapi belum diverifikasi terhadap satuan stok chemical pada gudang/periode. Jangan gunakan untuk issue sebelum pemeriksaan satuan.'
                             : $result['note'];
-                    } catch (\\InvalidArgumentException $exception) {
+                    } catch (\InvalidArgumentException $exception) {
                         $note = $exception->getMessage();
                     } catch (Throwable $exception) {
                         log_message('error', '[ProcessChemicalRequirements] ' . $exception->getMessage());
