@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\\Warehouse\\Controllers;
+namespace Modules\Warehouse\Controllers;
 
-use App\\Controllers\\BaseController;
-use Modules\\Warehouse\\Libraries\\ChemicalDosageCalculator;
-use CodeIgniter\\HTTP\\ResponseInterface;
+use App\Controllers\BaseController;
+use Modules\Warehouse\Libraries\ChemicalDosageCalculator;
+use CodeIgniter\HTTP\ResponseInterface;
 use Throwable;
 
 /**
@@ -87,7 +87,7 @@ class ProcessChemicalRequirements extends BaseController
                         $note = $result['status'] === 'ready'
                             ? 'Hasil teoritis berhasil dihitung, tetapi belum diverifikasi terhadap satuan stok chemical pada gudang/periode. Jangan gunakan untuk issue sebelum pemeriksaan satuan.'
                             : $result['note'];
-                    } catch (\\InvalidArgumentException $exception) {
+                    } catch (\InvalidArgumentException $exception) {
                         $note = $exception->getMessage();
                     } catch (Throwable $exception) {
                         log_message('error', '[ProcessChemicalRequirements] ' . $exception->getMessage());
@@ -111,7 +111,7 @@ class ProcessChemicalRequirements extends BaseController
             ];
         }
 
-        return $this->render('Modules\\Warehouse\\Views\\process_chemical_requirements', [
+        return $this->render('Modules\Warehouse\Views\process_chemical_requirements', [
             'title' => 'Requirement Preview per Process',
             'process' => $process,
             'lots' => $lots,
