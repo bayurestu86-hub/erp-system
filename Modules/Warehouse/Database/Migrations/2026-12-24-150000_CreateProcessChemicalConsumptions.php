@@ -22,8 +22,8 @@ class CreateProcessChemicalConsumptions extends Migration
         $this->forge->addKey('id', false, true);
         $this->forge->addKey(['issue_id', 'consumed_at'], false, false, 'idx_process_chemical_consumptions_issue');
         $this->forge->addKey(['production_batch_process_id', 'consumed_at'], false, false, 'idx_process_chemical_consumptions_process');
-        $this->forge->addForeignKey('issue_id', 'process_chemical_issues', 'id', 'RESTRICT', 'RESTRICT');
-        $this->forge->addForeignKey('production_batch_process_id', 'production_batch_processes', 'id', 'RESTRICT', 'RESTRICT');
+        $this->forge->addForeignKey('issue_id', 'process_chemical_issues', 'id', 'RESTRICT', 'RESTRICT', 'fk_pcc_issue');
+        $this->forge->addForeignKey('production_batch_process_id', 'production_batch_processes', 'id', 'RESTRICT', 'RESTRICT', 'fk_pcc_process');
         $this->forge->createTable('process_chemical_consumptions', true);
 
         $this->db->query(
