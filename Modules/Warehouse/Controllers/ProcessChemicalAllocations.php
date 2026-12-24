@@ -253,6 +253,133 @@ class ProcessChemicalAllocations extends BaseController
         }
     }
 
+
+    /**
+     * Issue physical chemical stock from one exact process allocation.
+     */
+    public function issue()
+    {
+        $allocationId = filter_var($this->request->getPost('allocation_id'), FILTER_VALIDATE_INT);
+        $quantity = $this->normalizeQuantity((string) $this->request->getPost('quantity'));
+        $note = trim((string) $this->request->getPost('note'));
+        if ($allocationId === false || $allocationId < 1 || $quantity === null) {
+            return redirect()->back()->withInput()->with('error', 'Data issue tidak valid. Pilih alokasi dan jumlah yang benar.');
+        }
+
+        $db = db_connect();
+        try {
+            $period = $this->periodContext->requireWritablePeriod(date('Y-m-d'));
+            $db->transBegin();
+            $allocation = $db->query(
+                'SELECT a.id, a.warehouse_id, a.period_id, a.chemical_id, a.production_batch_process_id,
+                        a.quantity, a.unit, w.status AS warehouse_status,
+                        c.part_no, c.trade_name, p.process_code, p.status AS process_status,
+                        b.batch_code, b.status AS batch_status
+                 FROM chemical_warehouse_period_allocations a
+                 INNER JOIN chemical_warehouses w ON w.id = a.warehouse_id
+                 INNER JOIN chemicals c ON c.id = a.chemical_id AND c.is_tracked = 1
+                 INNER JOIN production_batch_processes p ON p.id = a.production_batch_process_id
+                 INNER JOIN production_batches b ON b.id = p.batch_id
+                 WHERE a.id = ? AND a.period_id = ? AND a.production_batch_process_id IS NOT NULL
+                 FOR UPDATE',
+                [$allocationId, (int) $period['id']]
+            )->getRowArray();
+            if ($allocation === null) {
+                throw new DomainException('Alokasi process tidak ditemukan pada periode aktif.');
+            }
+            if ($allocation['warehouse_status'] !== 'active'
+                || ! in_array($allocation['process_status'], ['planned', 'in_progress'], true)
+                || ! in_array($allocation['batch_status'], ['draft', 'planned', 'in_progress'], true)) {
+                throw new DomainException('Gudang atau Process Batch tidak mengizinkan issue.');
+            }
+
+            $stock = $db->query(
+                'SELECT quantity, allocated_quantity, unit
+                 FROM chemical_warehouse_period_stocks
+                 WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?
+                 FOR UPDATE',
+                [(int) $allocation['warehouse_id'], (int) $period['id'], (int) $allocation['chemical_id']]
+            )->getRowArray();
+            if ($stock === null || strtoupper((string) $stock['unit']) !== strtoupper((string) $allocation['unit'])) {
+                throw new DomainException('Saldo stok tidak ditemukan atau satuan stok berbeda dengan alokasi.');
+            }
+
+            $issueMilli = $this->quantityToMilli($quantity);
+            if ($issueMilli > $this->quantityToMilli((string) $allocation['quantity'])
+                || $issueMilli > $this->quantityToMilli((string) $stock['allocated_quantity'])
+                || $issueMilli > $this->quantityToMilli((string) $stock['quantity'])) {
+                throw new DomainException('Jumlah issue melebihi sisa alokasi, allocated gudang, atau stok fisik.');
+            }
+
+            $db->query(
+                'UPDATE chemical_warehouse_period_allocations
+                 SET quantity = quantity - ?, updated_at = NOW()
+                 WHERE id = ? AND quantity >= ?',
+                [$quantity, $allocationId, $quantity]
+            );
+            if ($db->affectedRows() !== 1) {
+                throw new DomainException('Saldo alokasi berubah. Muat ulang sebelum issue.');
+            }
+            $db->query(
+                'UPDATE chemical_warehouse_period_stocks
+                 SET quantity = quantity - ?, allocated_quantity = allocated_quantity - ?, updated_at = NOW()
+                 WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?
+                   AND quantity >= ? AND allocated_quantity >= ?',
+                [$quantity, $quantity, (int) $allocation['warehouse_id'], (int) $period['id'],
+                    (int) $allocation['chemical_id'], $quantity, $quantity]
+            );
+            if ($db->affectedRows() !== 1) {
+                throw new DomainException('Saldo stok berubah. Transaksi issue dibatalkan.');
+            }
+
+            $now = date('Y-m-d H:i:s');
+            $reference = $allocation['batch_code'] . '/' . $allocation['process_code'] . '/ALLOC-' . $allocationId;
+            $db->table('chemical_stock_movements')->insert([
+                'warehouse_id' => (int) $allocation['warehouse_id'],
+                'period_id' => (int) $period['id'],
+                'chemical_id' => (int) $allocation['chemical_id'],
+                'production_batch_process_id' => (int) $allocation['production_batch_process_id'],
+                'movement_type' => 'out',
+                'movement_purpose' => 'production',
+                'quantity' => $quantity,
+                'unit' => $stock['unit'],
+                'reference' => $reference,
+                'note' => 'Chemical issue dari allocation #' . $allocationId . ($note !== '' ? ' — ' . mb_substr($note, 0, 500) : ''),
+                'created_by' => session()->get('user_id') ?: null,
+                'created_at' => $now,
+            ]);
+            $movementId = (int) $db->insertID();
+            $db->table('process_chemical_issues')->insert([
+                'production_batch_process_id' => (int) $allocation['production_batch_process_id'],
+                'allocation_id' => $allocationId,
+                'warehouse_id' => (int) $allocation['warehouse_id'],
+                'period_id' => (int) $period['id'],
+                'chemical_id' => (int) $allocation['chemical_id'],
+                'movement_id' => $movementId,
+                'issued_quantity' => $quantity,
+                'unit' => $stock['unit'],
+                'note' => $note !== '' ? mb_substr($note, 0, 500) : null,
+                'issued_by' => session()->get('user_id') ?: null,
+                'issued_at' => $now,
+            ]);
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Database menolak transaksi chemical issue.');
+            }
+            $db->transCommit();
+            return redirect()->to('/warehouse/process-chemical-allocations')->with(
+                'success',
+                'Issue ' . $quantity . ' ' . $stock['unit'] . ' ' . $allocation['trade_name']
+                    . ' berhasil dicatat untuk ' . $allocation['batch_code'] . ' / ' . $allocation['process_code'] . '.'
+            );
+        } catch (Throwable $exception) {
+            $db->transRollback();
+            log_message('error', '[ProcessChemicalAllocations::issue] ' . $exception->getMessage());
+            return redirect()->back()->withInput()->with('error', $exception instanceof DomainException
+                ? $exception->getMessage()
+                : 'Chemical issue gagal. Seluruh perubahan stok dibatalkan.');
+        }
+    }
+
     private function quantityToMilli(string $value): int
     {
         $parts = explode('.', number_format((float) $value, 3, '.', ''));
