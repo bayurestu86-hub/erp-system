@@ -20,6 +20,7 @@ class ProcessChemicalMassBalance extends BaseController
         // aggregated because the same process/chemical may have different stock units
         // or opening balances across periods.
         if ($period !== null) {
+            $calculator = new ProcessChemicalMassBalanceCalculator();
             $periodId = (int) $period['id'];
             $processes = $db->query(
                 "SELECT p.id AS process_id, p.process_code, p.process_type, p.status AS process_status,
@@ -184,18 +185,23 @@ class ProcessChemicalMassBalance extends BaseController
             }
 
             foreach ($rowsByKey as &$row) {
-                $row['unreconciled_quantity'] = $row['issued_quantity']
-                    - $row['consumed_quantity'] - $row['returned_quantity'] - $row['approved_loss'];
-                if (abs($row['unreconciled_quantity']) < 0.0005) {
-                    $row['unreconciled_quantity'] = 0.0;
-                }
+                $balance = $calculator->calculate(
+                    $row['issued_quantity'],
+                    $row['consumed_quantity'],
+                    $row['returned_quantity'],
+                    $row['approved_loss'],
+                    $row['pending_loss']
+                );
+                $row['unreconciled_quantity'] = $balance['unreconciled'];
+                $row['unreserved_unreconciled'] = $balance['unreserved_unreconciled'];
+                $row['balance_status'] = $balance['status'];
                 $row['unit_match'] = $row['requirement_quantity'] !== null
                     && $row['ledger_unit'] !== null
                     && strtoupper(trim((string) $row['unit'])) === strtoupper(trim((string) $row['ledger_unit']));
                 $row['requirement_variance'] = $row['unit_match']
                     ? $row['consumed_quantity'] - (float) $row['requirement_quantity']
                     : null;
-                $row['over_issued'] = $row['unreconciled_quantity'] < -0.0005;
+                $row['over_issued'] = $balance['status'] === 'over_reconciled';
                 if ($row['pending_loss'] > 0) $pendingLossCount++;
             }
             unset($row);
@@ -207,6 +213,8 @@ class ProcessChemicalMassBalance extends BaseController
             'processes' => count($processes),
             'chemical_lines' => count($rows),
             'unreconciled_lines' => count(array_filter($rows, static fn(array $r): bool => $r['unreconciled_quantity'] > 0.0005)),
+            'over_reconciled_lines' => count(array_filter($rows, static fn(array $r): bool => $r['balance_status'] === 'over_reconciled')),
+            'invalid_pending_lines' => count(array_filter($rows, static fn(array $r): bool => $r['balance_status'] === 'invalid_pending_reservation')),
             'pending_loss_lines' => $pendingLossCount,
         ];
 
