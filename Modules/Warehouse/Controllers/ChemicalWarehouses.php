@@ -1460,7 +1460,7 @@ class ChemicalWarehouses extends BaseController
             // kimia yang sudah berada di stok formulasi. Periode berikutnya tetap carry-forward.
             $postedAllocated = trim($this->postString('allocated_quantity'));
             if ($postedAllocated !== '') {
-                if (preg_match('/^\\d{1,15}(?:\\.\\d{1,3})?$/', $postedAllocated) !== 1) {
+                if (preg_match('/^\d{1,15}(?:\.\d{1,3})?$/', $postedAllocated) !== 1) {
                     throw new DomainException('Saldo awal Allocated harus berupa angka nol atau lebih dengan maksimal tiga desimal.');
                 }
                 $postedAllocatedMilli = $this->quantityInMilli($postedAllocated);
@@ -1585,6 +1585,12 @@ class ChemicalWarehouses extends BaseController
                 throw new \RuntimeException('Database menolak pencatatan saldo awal.');
             }
             $db->transCommit();
+        } catch (DomainException $exception) {
+            if ($transactionStarted) {
+                $db->transRollback();
+            }
+
+            return redirect()->to($redirect)->withInput()->with('error', $exception->getMessage());
         } catch (Throwable $exception) {
             if ($transactionStarted) {
                 $db->transRollback();
