@@ -40,8 +40,8 @@ class CreateProcessChemicalReturnsAndLosses extends Migration
         ]);
         $this->forge->addKey('id', false, true);
         $this->forge->addKey(['issue_id', 'requested_at']);
-        $this->forge->addForeignKey('issue_id', 'process_chemical_issues', 'id', 'RESTRICT', 'RESTRICT');
-        $this->forge->addForeignKey('production_batch_process_id', 'production_batch_processes', 'id', 'RESTRICT', 'RESTRICT');
+        $this->forge->addForeignKey('issue_id', 'process_chemical_issues', 'id', 'RESTRICT', 'RESTRICT', 'fk_pcr_issue');
+        $this->forge->addForeignKey('production_batch_process_id', 'production_batch_processes', 'id', 'RESTRICT', 'RESTRICT', 'fk_pcr_process');
         $this->forge->createTable('process_chemical_loss_requests', true);
 
         $this->forge->addField([
