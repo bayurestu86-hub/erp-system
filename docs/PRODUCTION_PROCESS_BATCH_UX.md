@@ -12,7 +12,7 @@ This document defines the first functional scope. It does not introduce FIFO all
 2. A Process Batch may contain multiple fabric types when they share the same formulation/process requirement.
 3. A fabric lot may be split across more than one formulation version.
 4. A fabric lot may have multiple concurrent process requirements, for example Dipping and Coating. Each process requirement is tracked independently.
-5. Every allocation and actual-usage record must retain its Production Order, Process Batch, fabric lot, process, formulation identity/version, warehouse, unit, and transaction history.
+5. Every allocation and actual-usage record must retain its source Production Order (through the canonical fabric-lot record), Process Batch, fabric lot, process, exact formulation identity/version, warehouse, unit, and transaction history. A batch may include multiple Production Orders; order origin must remain visible and queryable per lot.
 6. Never combine different formulation versions into one material requirement line merely because the recipe name is the same.
 7. Stock availability must distinguish on-hand, already allocated, and available-to-allocate quantities. Prevent over-allocation and negative available balances transactionally.
 8. Preserve audit history. Corrections should use controlled reversal/adjustment transactions rather than silently overwriting posted usage.
@@ -35,7 +35,7 @@ Use a guided multi-section form.
 
 **Batch header:** batch date and shift; process type (Dyeing, Dipping, Coating, or configured process); machine/work center; supervisor/responsible operator; notes.
 
-**Production Order and fabric lots:** search and select Production Order; select one or more fabric lots; show fabric code/type, lot number, planned quantity, unit, and remaining unassigned quantity. Permit multiple fabric types in one batch only when the process/formulation requirement is compatible. Prevent assigning more than the unassigned lot quantity.
+**Production Order and fabric lots:** search and select one or more Production Orders, then select their canonical fabric lots. A single Process Batch MAY combine lots from multiple Production Orders when the process requirement and exact formulation version are compatible. Show the source Production Order number on every lot row alongside fabric code/type, lot number, planned quantity, unit, and remaining unassigned quantity. Preserve the canonical source-order-lot reference; never rely on a free-text lot code as the only traceability key. Prevent assigning more than the remaining assignable quantity for that lot and assignment dimension.
 
 **Formulation assignment:** select formulation and immutable version/detail version; show effective recipe and status for review; allow a lot to have multiple formulation assignments by quantity; keep each process requirement separate so a Dipping assignment cannot overwrite a Coating assignment for the same lot. Show reconciliation: lot planned quantity = sum of assigned quantities + unassigned quantity.
 
