@@ -28,8 +28,8 @@ class ProcessChemicalReconciliation extends BaseController
                         i.warehouse_id, i.chemical_id, b.batch_code, p.process_code, c.part_no, c.trade_name,
                         w.code AS warehouse_code, w.name AS warehouse_name,
                         COALESCE(u.used,0) AS consumed_quantity, COALESCE(r.returned,0) AS returned_quantity,
-                        COALESCE(l.approved,0) AS approved_loss,
-                        (i.issued_quantity - COALESCE(u.used,0) - COALESCE(r.returned,0) - COALESCE(l.approved,0)) AS pending_quantity
+                        COALESCE(l.approved,0) AS approved_loss, COALESCE(l.pending,0) AS pending_loss,
+                        (i.issued_quantity - COALESCE(u.used,0) - COALESCE(r.returned,0) - COALESCE(l.approved,0) - COALESCE(l.pending,0)) AS pending_quantity
                  FROM process_chemical_issues i
                  JOIN production_batch_processes p ON p.id=i.production_batch_process_id
                  JOIN production_batches b ON b.id=p.batch_id
@@ -38,9 +38,11 @@ class ProcessChemicalReconciliation extends BaseController
                  LEFT JOIN (SELECT issue_id,SUM(consumed_quantity) used FROM process_chemical_consumptions GROUP BY issue_id) u ON u.issue_id=i.id
                  LEFT JOIN (SELECT issue_id,SUM(returned_quantity) returned FROM process_chemical_returns GROUP BY issue_id) r ON r.issue_id=i.id
                  LEFT JOIN (
-                    SELECT q.issue_id,SUM(q.requested_quantity) approved
+                    SELECT q.issue_id,
+                           SUM(CASE WHEN d.decision='approved' THEN q.requested_quantity ELSE 0 END) approved,
+                           SUM(CASE WHEN d.id IS NULL THEN q.requested_quantity ELSE 0 END) pending
                     FROM process_chemical_loss_requests q
-                    JOIN process_chemical_loss_decisions d ON d.loss_request_id=q.id AND d.decision='approved'
+                    LEFT JOIN process_chemical_loss_decisions d ON d.loss_request_id=q.id
                     GROUP BY q.issue_id
                  ) l ON l.issue_id=i.id
                  WHERE i.period_id=? ORDER BY i.issued_at DESC,i.id DESC",
@@ -87,8 +89,10 @@ class ProcessChemicalReconciliation extends BaseController
             if ($periodRow === null || $periodRow['status'] !== 'open') {
                 throw new DomainException('Periode akuntansi tidak terbuka.');
             }
+            $identity = $db->table('process_chemical_issues')->select('production_batch_process_id')->where('id', $issueId)->where('period_id', (int) $period['id'])->get()->getRowArray();
+            if ($identity === null) throw new DomainException('Issue tidak ditemukan pada periode aktif.');
+            $process = $db->query('SELECT id,status FROM production_batch_processes WHERE id=? FOR UPDATE', [(int) $identity['production_batch_process_id']])->getRowArray();
             $issue = $this->lockIssue($db, $issueId, (int) $period['id']);
-            $process = $db->query('SELECT id,status FROM production_batch_processes WHERE id=? FOR UPDATE', [(int) $issue['production_batch_process_id']])->getRowArray();
             if ($process === null || ! in_array($process['status'], ['in_progress','completed'], true)) {
                 throw new DomainException('Return hanya dapat dicatat untuk proses yang sedang berjalan atau selesai.');
             }
@@ -177,7 +181,7 @@ class ProcessChemicalReconciliation extends BaseController
             if($decision==='approved'){
                 $totals=$this->totals($db,(int)$issue['id']);
                 $qty=$this->milli($request['requested_quantity']);
-                $available=$this->milli($issue['issued_quantity'])-$totals['consumed']-$totals['returned']-$totals['approved'];
+                $available=$this->milli($issue['issued_quantity'])-$totals['consumed']-$totals['returned']-$totals['approved']-max(0,$totals['pending']-$this->milli($request['requested_quantity']));
                 if($qty>$available) throw new DomainException('Loss tidak dapat disetujui karena saldo issue telah berubah.');
             }
             $db->table('process_chemical_loss_decisions')->insert([
