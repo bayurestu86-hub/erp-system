@@ -8,6 +8,7 @@
             <p class="erp-page-subtitle mb-0">Alokasi bahan kimia dipisahkan berdasarkan Process ID, bukan hanya nomor formulasi.</p>
         </div>
         <a href="<?= site_url('production/process-batches') ?>" class="btn btn-falcon-default btn-sm align-self-start">Kembali ke Process Batch</a>
+        <a href="<?= site_url('warehouse/process-chemical-consumption') ?>" class="btn btn-outline-primary btn-sm align-self-start">Actual Consumption</a>
     </div>
 </div>
 
