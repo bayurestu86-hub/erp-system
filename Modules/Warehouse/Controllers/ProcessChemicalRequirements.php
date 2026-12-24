@@ -20,6 +20,120 @@ class ProcessChemicalRequirements extends BaseController
             $basisMode = 'planned';
         }
 
+        $data = $this->buildPreviewData($processId, $basisMode);
+        if ($data === null) {
+            return $this->response->setStatusCode(ResponseInterface::HTTP_NOT_FOUND)
+                ->setBody('Process tidak ditemukan.');
+        }
+
+        $data['title'] = 'Requirement Preview per Process';
+        $data['basisMode'] = $basisMode;
+        $data['history'] = db_connect()->table('process_chemical_requirement_runs')
+            ->select('id, run_code, basis_mode, calculation_status, line_count, calculated_line_count, blocked_line_count, created_by, created_at')
+            ->where('production_batch_process_id', $processId)
+            ->orderBy('id', 'DESC')
+            ->limit(10)
+            ->get()->getResultArray();
+
+        return $this->render('Modules\\Warehouse\\Views\\process_chemical_requirements', $data);
+    }
+
+    /**
+     * Persist an immutable snapshot of the current preview.
+     * This action never posts inventory or changes allocation balances.
+     */
+    public function storeSnapshot(int $processId)
+    {
+        $basisMode = strtolower(trim((string) $this->request->getPost('basis_mode')));
+        if (! in_array($basisMode, ['planned', 'actual'], true)) {
+            return redirect()->back()->with('error', 'Basis snapshot tidak valid.');
+        }
+
+        $db = db_connect();
+        try {
+            $db->transBegin();
+            $lockedProcess = $db->query(
+                'SELECT id FROM production_batch_processes WHERE id = ? FOR UPDATE',
+                [$processId]
+            )->getRowArray();
+            if ($lockedProcess === null) {
+                throw new \\DomainException('Process tidak ditemukan.');
+            }
+
+            $data = $this->buildPreviewData($processId, $basisMode);
+            if ($data === null) {
+                throw new \\DomainException('Process tidak ditemukan.');
+            }
+
+            $requirements = $data['requirements'];
+            $calculated = count(array_filter($requirements, static fn (array $line): bool => $line['status'] === 'calculated_unverified'));
+            $blocked = count($requirements) - $calculated;
+            $summaryStatus = $blocked === 0 ? 'calculated_unverified' : ($calculated > 0 ? 'partially_blocked' : 'blocked');
+            $createdAt = date('Y-m-d H:i:s');
+            $runCode = 'CRQ-' . date('Ymd-His') . '-P' . $processId . '-' . strtoupper(bin2hex(random_bytes(3)));
+
+            $processSnapshot = [
+                'process' => $data['process'],
+                'basis_mode' => $basisMode,
+                'captured_at' => $createdAt,
+                'application_timezone' => date_default_timezone_get(),
+            ];
+            $basisSnapshot = [
+                'lots' => $data['lotBasis'],
+                'aggregate_basis' => $data['aggregateBasisSummary'],
+            ];
+
+            $db->table('process_chemical_requirement_runs')->insert([
+                'run_code' => $runCode,
+                'production_batch_process_id' => $processId,
+                'formulation_detail_id' => (int) $data['process']['formulation_detail_id'],
+                'basis_mode' => $basisMode,
+                'calculation_status' => $summaryStatus,
+                'line_count' => count($requirements),
+                'calculated_line_count' => $calculated,
+                'blocked_line_count' => $blocked,
+                'basis_snapshot_json' => json_encode($basisSnapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'process_snapshot_json' => json_encode($processSnapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'created_by' => session()->get('user_id') ?: null,
+                'created_at' => $createdAt,
+            ]);
+            $runId = (int) $db->insertID();
+
+            foreach ($requirements as $line) {
+                $db->table('process_chemical_requirement_run_lines')->insert([
+                    'run_id' => $runId,
+                    'formulation_item_id' => $line['formulation_item_id'] ?: null,
+                    'chemical_id' => $line['chemical_id'],
+                    'dosage' => is_numeric($line['dosage']) ? $line['dosage'] : null,
+                    'dosage_unit' => $line['dosage_unit'],
+                    'calculation_method' => $line['method'],
+                    'result_quantity' => $line['quantity'],
+                    'result_unit' => $line['result_unit'],
+                    'line_status' => $line['status'],
+                    'validation_note' => $line['note'],
+                    'line_snapshot_json' => json_encode($line['snapshot'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    'created_at' => $createdAt,
+                ]);
+            }
+
+            if ($db->transStatus() === false) {
+                throw new \\RuntimeException('Database menolak penyimpanan requirement snapshot.');
+            }
+            $db->transCommit();
+
+            return redirect()->to(site_url('warehouse/process-chemical-requirements/' . $processId) . '?basis=' . $basisMode)
+                ->with('success', 'Requirement snapshot ' . $runCode . ' berhasil disimpan. Snapshot bersifat immutable dan tidak mengubah stok.');
+        } catch (Throwable $exception) {
+            $db->transRollback();
+            log_message('error', '[ProcessChemicalRequirements::storeSnapshot] ' . $exception->getMessage());
+            return redirect()->back()->with('error', $exception instanceof \\DomainException
+                ? $exception->getMessage()
+                : 'Snapshot gagal disimpan. Tidak ada perubahan stok.');
+        }
+    }
+
+    private function buildPreviewData(int $processId, string $basisMode): ?array
+    {
         $db = db_connect();
         $process = $db->table('production_batch_processes p')
             ->select('p.id AS process_id, p.process_code, p.process_type, p.status AS process_status, '
@@ -32,8 +146,7 @@ class ProcessChemicalRequirements extends BaseController
             ->get()->getRowArray();
 
         if ($process === null) {
-            return $this->response->setStatusCode(ResponseInterface::HTTP_NOT_FOUND)
-                ->setBody('Process tidak ditemukan.');
+            return null;
         }
 
         $lots = $db->table('production_batch_process_lots pl')
@@ -63,6 +176,7 @@ class ProcessChemicalRequirements extends BaseController
         $lotBasis = $this->buildLotBasis($lots, $basisMode);
         $calculator = new ChemicalDosageCalculator();
         $requirements = [];
+        $aggregateSummary = [];
         foreach ($items as $item) {
             $unitKey = $this->normalizeUnit((string) ($item['dosage_unit'] ?? ''));
             $rule = $rulesByUnit[$unitKey] ?? null;
@@ -71,6 +185,7 @@ class ProcessChemicalRequirements extends BaseController
             $resultUnit = null;
             $method = (string) ($rule['calculation_method'] ?? 'unregistered_unit');
             $note = 'Satuan dosis belum terdaftar pada registry; tidak dihitung otomatis.';
+            $basis = ['status' => 'blocked', 'values' => [], 'note' => 'Aturan dosis belum tersedia.'];
 
             if ($item['chemical_id'] === null || $item['part_no'] === null) {
                 $note = 'Referensi bahan kimia pada detail formulasi tidak ditemukan.';
@@ -87,7 +202,7 @@ class ProcessChemicalRequirements extends BaseController
                         $note = $result['status'] === 'ready'
                             ? 'Hasil teoritis berhasil dihitung, tetapi belum diverifikasi terhadap satuan stok chemical pada gudang/periode. Jangan gunakan untuk issue sebelum pemeriksaan satuan.'
                             : $result['note'];
-                    } catch (\InvalidArgumentException $exception) {
+                    } catch (\\InvalidArgumentException $exception) {
                         $note = $exception->getMessage();
                     } catch (Throwable $exception) {
                         log_message('error', '[ProcessChemicalRequirements] ' . $exception->getMessage());
@@ -96,6 +211,17 @@ class ProcessChemicalRequirements extends BaseController
                 }
             }
 
+            $snapshot = [
+                'formulation_item_id' => (int) $item['formulation_item_id'],
+                'chemical_id' => $item['chemical_id'] !== null ? (int) $item['chemical_id'] : null,
+                'chemical_part_no' => (string) ($item['part_no'] ?? '-'),
+                'chemical_name' => (string) ($item['trade_name'] ?? 'Chemical tidak ditemukan'),
+                'sequence' => (int) $item['sequence'],
+                'dosage' => $item['dosage'],
+                'dosage_unit' => (string) ($item['dosage_unit'] ?? ''),
+                'rule_snapshot' => $rule,
+                'basis_snapshot' => $basis,
+            ];
             $requirements[] = [
                 'formulation_item_id' => (int) $item['formulation_item_id'],
                 'chemical_id' => $item['chemical_id'] !== null ? (int) $item['chemical_id'] : null,
@@ -108,17 +234,18 @@ class ProcessChemicalRequirements extends BaseController
                 'quantity' => $quantity,
                 'result_unit' => $resultUnit,
                 'note' => $note,
+                'snapshot' => $snapshot,
             ];
+            $aggregateSummary[(string) $item['formulation_item_id']] = $basis;
         }
 
-        return $this->render('Modules\Warehouse\Views\process_chemical_requirements', [
-            'title' => 'Requirement Preview per Process',
+        return [
             'process' => $process,
             'lots' => $lots,
             'lotBasis' => $lotBasis,
             'requirements' => $requirements,
-            'basisMode' => $basisMode,
-        ]);
+            'aggregateBasisSummary' => $aggregateSummary,
+        ];
     }
 
     private function buildLotBasis(array $lots, string $mode): array
