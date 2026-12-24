@@ -185,6 +185,7 @@ class ChemicalWarehouses extends BaseController
             'opening_on_hand' => 0,
             'incoming' => 0,
             'outgoing' => 0,
+            'total_allocation' => 0,
             'ending_available' => 0,
             'ending_on_hand' => 0,
         ];
@@ -204,14 +205,15 @@ class ChemicalWarehouses extends BaseController
             $summaryRow = $this->warehouses->db->query(
                 'SELECT COUNT(DISTINCT s.chemical_id) AS chemical_count, '
                 . 'COALESCE(SUM(s.opening_available_quantity * COALESCE(cv.kg_factor, 1)), 0) AS opening_available, '
-                . 'ROUND(COALESCE(SUM(COALESCE(s.opening_available_quantity, 0) * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId, '', 'fb.opening_quantity') . ', 3) AS opening_on_hand, '
+                . 'ROUND(COALESCE(SUM((COALESCE(s.opening_available_quantity, 0) + COALESCE(s.opening_allocated_quantity, 0)) * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId, '', 'fb.opening_quantity') . ', 3) AS opening_on_hand, '
                 . 'COALESCE(SUM((SELECT COALESCE(SUM(m.quantity), 0) FROM chemical_stock_movements m '
                 . 'WHERE m.warehouse_id = s.warehouse_id AND m.period_id = s.period_id AND m.chemical_id = s.chemical_id '
                 . "AND m.movement_type IN ('in', 'external_in', 'transfer_in', 'adjust_in', 'big_warehouse_in')) * COALESCE(cv.kg_factor, 1)), 0) AS incoming, "
                 . 'COALESCE(SUM((SELECT COALESCE(SUM(m.quantity), 0) FROM chemical_stock_movements m '
                 . 'WHERE m.warehouse_id = s.warehouse_id AND m.period_id = s.period_id AND m.chemical_id = s.chemical_id '
                 . "AND m.movement_type IN ('out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return')) * COALESCE(cv.kg_factor, 1)), 0) AS outgoing, "
-                . 'COALESCE(SUM((s.quantity - s.allocated_quantity) * COALESCE(cv.kg_factor, 1)), 0) AS ending_available, '
+                . 'ROUND(COALESCE(SUM(s.allocated_quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . ', 3) AS total_allocation, '
+                . 'ROUND((COALESCE(SUM(s.quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . ') - (COALESCE(SUM(s.allocated_quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . '), 3) AS ending_available, '
                 . 'ROUND(COALESCE(SUM(s.quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . ', 3) AS ending_on_hand '
                 . 'FROM chemical_warehouse_period_stocks s '
                 . 'LEFT JOIN chemical_unit_conversions cv ON cv.unit = s.unit '
@@ -848,11 +850,12 @@ class ChemicalWarehouses extends BaseController
             2 => 'chemicals.trade_name',
             3 => 'chemical_warehouse_period_stocks.unit',
             4 => 'chemical_warehouse_period_stocks.opening_available_quantity',
-            5 => 'chemical_warehouse_period_stocks.opening_quantity',
+            5 => 'opening_quantity',
             6 => 'total_incoming',
             7 => 'total_outgoing',
-            8 => 'available_quantity',
-            9 => 'on_hand_quantity',
+            8 => 'allocated_quantity',
+            9 => 'available_quantity',
+            10 => 'on_hand_quantity',
         ];
         $orderBy = $orderColumns[$orderColumn] ?? 'chemicals.trade_name';
         $db = $this->warehouses->db;
@@ -871,9 +874,9 @@ class ChemicalWarehouses extends BaseController
         $filteredRecords = (clone $builder)->countAllResults();
         $builder->select(
             'chemical_warehouse_period_stocks.chemical_id, chemicals.part_no, chemicals.trade_name, '
-            . 'ROUND(COALESCE(chemical_warehouse_period_stocks.opening_available_quantity, 0) + ' . $this->formulationShareUnitSql($warehouseId, $periodId, 'fb.opening_quantity') . ', 3) AS opening_quantity, chemical_warehouse_period_stocks.opening_available_quantity, '
-            . '(chemical_warehouse_period_stocks.quantity - chemical_warehouse_period_stocks.allocated_quantity) AS available_quantity, '
-            . 'chemical_warehouse_period_stocks.allocated_quantity, '
+            . 'ROUND(COALESCE(chemical_warehouse_period_stocks.opening_available_quantity, 0) + COALESCE(chemical_warehouse_period_stocks.opening_allocated_quantity, 0) + ' . $this->formulationShareUnitSql($warehouseId, $periodId, 'fb.opening_quantity') . ', 3) AS opening_quantity, chemical_warehouse_period_stocks.opening_available_quantity, '
+            . 'ROUND(chemical_warehouse_period_stocks.allocated_quantity + ' . $this->formulationShareUnitSql($warehouseId, $periodId) . ', 3) AS allocated_quantity, '
+            . 'ROUND((chemical_warehouse_period_stocks.quantity + ' . $this->formulationShareUnitSql($warehouseId, $periodId) . ') - (chemical_warehouse_period_stocks.allocated_quantity + ' . $this->formulationShareUnitSql($warehouseId, $periodId) . '), 3) AS available_quantity, '
             . 'ROUND(chemical_warehouse_period_stocks.quantity + ' . $this->formulationShareUnitSql($warehouseId, $periodId) . ', 3) AS on_hand_quantity, '
             . 'chemical_warehouse_period_stocks.unit, '
             . '(SELECT COALESCE(SUM(m.quantity), 0) FROM chemical_stock_movements m '
