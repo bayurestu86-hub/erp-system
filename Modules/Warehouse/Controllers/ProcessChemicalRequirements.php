@@ -68,7 +68,7 @@ class ProcessChemicalRequirements extends BaseController
             $requirements = $data['requirements'];
             $calculated = count(array_filter($requirements, static fn (array $line): bool => $line['status'] === 'calculated_unverified'));
             $blocked = count($requirements) - $calculated;
-            $summaryStatus = $blocked === 0 ? 'calculated_unverified' : ($calculated > 0 ? 'partially_blocked' : 'blocked');
+            $summaryStatus = $requirements === [] ? 'blocked' : ($blocked === 0 ? 'calculated_unverified' : ($calculated > 0 ? 'partially_blocked' : 'blocked'));
             $createdAt = date('Y-m-d H:i:s');
             $runCode = 'CRQ-' . date('Ymd-His') . '-P' . $processId . '-' . strtoupper(bin2hex(random_bytes(3)));
 
