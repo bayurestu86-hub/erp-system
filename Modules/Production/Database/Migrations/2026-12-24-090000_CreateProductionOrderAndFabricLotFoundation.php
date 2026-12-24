@@ -72,6 +72,21 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
         );
         $this->forge->createTable('production_order_lots', true);
 
+        // Refuse to proceed before any DDL if historical assignments are inconsistent.
+        $invalid = $this->db->query(
+            'SELECT COUNT(*) AS total
+             FROM production_batch_process_lots pl
+             INNER JOIN production_batch_processes p ON p.id = pl.production_batch_process_id
+             INNER JOIN production_batch_lots l ON l.id = pl.production_batch_lot_id
+             WHERE p.batch_id <> l.batch_id'
+        )->getRowArray();
+
+        if ((int) ($invalid['total'] ?? 0) > 0) {
+            throw new \\RuntimeException(
+                'Cannot enforce same-batch process-lot integrity: existing cross-batch assignments require manual reconciliation.'
+            );
+        }
+
         // Canonical source reference for new batch-lot records. Legacy rows stay NULL.
         $this->forge->addColumn('production_batch_lots', [
             'source_lot_id' => [
