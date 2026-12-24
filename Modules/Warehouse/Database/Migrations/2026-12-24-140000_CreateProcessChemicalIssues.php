@@ -39,14 +39,14 @@ class CreateProcessChemicalIssues extends Migration
         $this->forge->createTable('process_chemical_issues', true);
 
         $this->db->query(
-            'CREATE TRIGGER trg_process_chemical_issues_no_update
+            "CREATE TRIGGER trg_process_chemical_issues_no_update
              BEFORE UPDATE ON process_chemical_issues FOR EACH ROW
-             SIGNAL SQLSTATE "45000" SET MESSAGE_TEXT = "Process chemical issue records are immutable"'
+             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Process chemical issue records are immutable'"
         );
         $this->db->query(
-            'CREATE TRIGGER trg_process_chemical_issues_no_delete
+            "CREATE TRIGGER trg_process_chemical_issues_no_delete
              BEFORE DELETE ON process_chemical_issues FOR EACH ROW
-             SIGNAL SQLSTATE "45000" SET MESSAGE_TEXT = "Process chemical issue records are immutable"'
+             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Process chemical issue records are immutable'"
         );
     }
 
