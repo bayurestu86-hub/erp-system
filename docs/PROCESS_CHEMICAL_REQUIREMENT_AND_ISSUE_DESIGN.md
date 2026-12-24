@@ -311,3 +311,8 @@ Jalankan hanya pada database development/demo:
 4. Setelah seeding, hapus/nonaktifkan flag `ERP_ENABLE_DEMO_SEED`.
 
 Data contoh: opening 100 kg, allocation 20 kg, issue 18 kg, consumption 15.5 kg, return 1 kg, approved loss 0.5 kg, pending loss request 0.25 kg. Saldo fisik gudang 83 kg; sisa issue belum direkonsiliasi 1 kg; 0.25 kg direservasi oleh loss request yang menunggu keputusan. Formula demo menggunakan dosis `g/m` dengan registry `needs_review`, sehingga requirement tetap blocked dan tidak menghasilkan angka teoritis yang seolah-olah tervalidasi. Semua chemical, gudang, formulasi, order, dan lot berlabel DEMO ONLY.
+
+
+## 19. Guard konsumsi setelah return/loss
+
+Actual Chemical Consumption menghitung saldo yang masih boleh dikonsumsi sebagai `Issued - Consumed - Returned - Approved Loss - Pending Loss`. Return, approved loss, dan pending loss tidak dapat dikonsumsi ulang. Pemeriksaan dilakukan kembali dalam transaksi setelah mengunci process dan issue; halaman konsumsi menampilkan komponen tersebut secara terpisah.
