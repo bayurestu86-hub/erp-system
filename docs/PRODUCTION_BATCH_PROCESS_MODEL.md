@@ -14,6 +14,8 @@
 
 | Table | Purpose |
 |---|---|
+| `production_orders` | Stable Production Order identity, customer snapshot, dates and lifecycle |
+| `production_order_lots` | Canonical Fabric Lot identity linked to its source Production Order |
 | `production_batches` | Batch identity, date, status and notes |
 | `production_batch_processes` | A distinct process operation and its exact formulation version |
 | `production_batch_lots` | Fabric lots belonging to a batch |
@@ -87,3 +89,29 @@ That older key can prevent separate process-scoped rows when the same formulatio
 ## Implementation gate
 
 The current repository has no Production Order or canonical Fabric Lot schema, and the Process Batch module is still a schema foundation. Do not enable the new workflow or run this migration against production until source-lot ownership, composite same-batch constraints, allocation index migration, transaction services, and regression tests are implemented and reviewed.
+
+
+## Initial implementation status
+
+The Production module now has an initial operational slice:
+
+- Production Order screen creates an order and one or more canonical Fabric Lots in one database transaction.
+- Process Batch screen selects one or more open Fabric Lots, including lots from different Production Orders.
+- Each Process Detail selects one active `finishing_formulation_details.id`; the process name is taken from the formulation header, not typed as an unrelated free-text value.
+- A Fabric Lot is stored once in the batch and linked to each selected Process Detail through `production_batch_process_lots`.
+- The batch-lot source reference is nullable for legacy rows; new Process Batch records set it to the canonical `production_order_lots.id`.
+- Database composite foreign keys enforce that a process assignment and its batch lot belong to the same batch.
+- Batch membership uniqueness uses canonical source-lot ID, not lot-code text, because identical lot codes may exist under different Production Orders.
+
+Routes:
+- `/production/orders`
+- `/production/process-batches`
+
+## Current implementation limits — do not treat as production-ready
+
+- No process compatibility master exists yet. The user must select the appropriate formulation version; the system currently validates that the selected version exists and is Active, but cannot independently prove fabric/process compatibility.
+- Partial lot splits and per-assignment quantity overrides are not implemented. The current assignment copies the source lot's planned meters and kilograms to each selected process.
+- No batch edit, release, start, complete, cancel, or controlled reversal workflow yet.
+- No chemical allocation/consumption integration has been enabled by this implementation slice.
+- Existing free-text batch lots and legacy chemical allocations remain unmapped. No automatic historical reconciliation is performed.
+- Before production rollout, implement allocation index compatibility, process-scoped warehouse services, material usage/reversal ledger, concurrency tests, and end-to-end regression tests.
