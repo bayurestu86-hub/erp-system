@@ -23,6 +23,10 @@ class DemoChemicalMassBalanceSeeder extends Seeder
 
     public function run()
     {
+        if (defined('ENVIRONMENT') && ENVIRONMENT === 'production') {
+            throw new RuntimeException('Demo seeder tidak boleh dijalankan pada environment production.');
+        }
+
         if (! filter_var(env('ERP_ENABLE_DEMO_SEED', 'false'), FILTER_VALIDATE_BOOLEAN)) {
             throw new RuntimeException(
                 'Demo seeder dinonaktifkan. Set ERP_ENABLE_DEMO_SEED=true hanya pada database development/demo sebelum menjalankannya.'
