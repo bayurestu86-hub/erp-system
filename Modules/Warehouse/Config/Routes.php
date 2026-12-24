@@ -19,6 +19,7 @@ $routes->group('warehouse', [
         $routes->post('store', 'ProcessChemicalAllocations::store');
         $routes->post('issue', 'ProcessChemicalAllocations::issue');
     });
+    $routes->get('process-chemical-mass-balance', 'ProcessChemicalMassBalance::index', ['filter' => 'auth:admin']);
     $routes->get('process-chemical-consumption', 'ProcessChemicalConsumption::index', ['filter' => 'auth:admin']);
     $routes->post('process-chemical-consumption/store', 'ProcessChemicalConsumption::store', ['filter' => 'auth:admin']);
     $routes->group('process-chemical-reconciliation', ['filter' => 'auth:admin'], static function ($routes) {
