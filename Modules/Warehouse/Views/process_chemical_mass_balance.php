@@ -14,7 +14,7 @@
 <?php if($period===null): ?><div class="alert alert-warning">Pilih satu periode akuntansi. Dashboard tidak menjumlahkan transaksi dari periode berbeda.</div>
 <?php else: ?>
 <div class="row g-3 mb-3">
-<?php foreach([['Process', $counts['processes']],['Chemical Lines',$counts['chemical_lines']],['Belum Rekonsiliasi',$counts['unreconciled_lines']],['Loss Menunggu',$counts['pending_loss_lines']]] as $stat): ?>
+<?php foreach([['Process', $counts['processes']],['Chemical Lines',$counts['chemical_lines']],['Belum Rekonsiliasi',$counts['unreconciled_lines']],['Loss Menunggu',$counts['pending_loss_lines']],['Over Reconciled',$counts['over_reconciled_lines']]] as $stat): ?>
 <div class="col-6 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-body-secondary small"><?= esc($stat[0]) ?></div><div class="fs-4 fw-semibold"><?= number_format((int)$stat[1]) ?></div></div></div></div>
 <?php endforeach ?>
 </div>
@@ -36,8 +36,8 @@
 <td class="text-end"><?= number_format((float)$row['consumed_quantity'],3) ?></td>
 <td class="text-end"><?= number_format((float)$row['returned_quantity'],3) ?></td>
 <td class="text-end"><?= number_format((float)$row['approved_loss'],3) ?></td>
-<td class="text-end fw-semibold"><?= number_format((float)$row['unreconciled_quantity'],3) ?> <?= esc($row['unit']) ?><?php if($row['pending_loss']>0): ?><small class="d-block text-warning">Loss pending <?= number_format((float)$row['pending_loss'],3) ?></small><?php endif ?></td>
-<td><?php if($row['over_issued']): ?><span class="badge bg-danger">Over-reconciled</span><?php elseif($row['unreconciled_quantity']>0.0005): ?><span class="badge bg-warning text-dark">Pending</span><?php else: ?><span class="badge bg-success">Balanced</span><?php endif ?>
+<td class="text-end fw-semibold"><?= number_format((float)$row['unreconciled_quantity'],3) ?> <?= esc($row['unit']) ?><?php if($row['pending_loss']>0): ?><small class="d-block text-warning">Loss pending <?= number_format((float)$row['pending_loss'],3) ?> · Available <?= number_format((float)$row['unreserved_unreconciled'],3) ?></small><?php endif ?></td>
+<td><?php if($row['balance_status']==='over_reconciled'): ?><span class="badge bg-danger">Over-reconciled</span><?php elseif($row['balance_status']==='invalid_pending_reservation'): ?><span class="badge bg-danger">Invalid Loss Reserve</span><?php elseif($row['issue_count']===0): ?><span class="badge bg-secondary">Not Issued</span><?php elseif($row['unreconciled_quantity']>0.0005): ?><span class="badge bg-warning text-dark">Pending</span><?php else: ?><span class="badge bg-success">Balanced</span><?php endif ?>
 <?php if($row['requirement_variance']!==null): ?><small class="d-block text-body-secondary mt-1">Δ konsumsi/req: <?= number_format((float)$row['requirement_variance'],3) ?></small><?php endif ?>
 <small class="d-block text-body-secondary"><?= esc($row['requirement_run'] ?? 'No snapshot') ?></small></td>
 </tr>
