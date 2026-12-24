@@ -46,3 +46,44 @@ Existing allocation rows remain unlinked (`production_batch_process_id IS NULL`)
 7. Block editing/deleting a batch process once it has posted allocation or consumption movements, unless a controlled reversal workflow is used.
 
 The schema is the foundation only. The batch/process UI, allocation form integration, posting service and domain regression tests must be completed before enabling this workflow in production.
+
+
+## Cross-Production-Order batch decision
+
+A single Process Batch MAY contain fabric lots originating from multiple Production Orders, provided each assigned process requirement is compatible. Compatibility is evaluated per process assignment, not by Production Order identity.
+
+Required invariants:
+
+- Every fabric lot retains an immutable reference to its source Production Order and canonical order-lot record.
+- A Process Batch may group multiple source order-lots; the source Production Order must never be inferred from a batch code or free-text lot code.
+- Each process detail selects one exact formulation detail/version. Lots assigned to that process detail must satisfy the configured process and formulation compatibility rules.
+- The same canonical fabric lot may be assigned to more than one process detail (for example Dipping and Coating), and may have separate quantity assignments for different formulation versions where the production requirement allows it.
+- The assigned quantity for a source lot/process/formulation must not exceed the lot quantity remaining for that same assignment dimension. The application must define whether quantities are tracked in meters, kilograms, or both and must not add unlike units.
+
+## Source-lot relationship — prerequisite
+
+The current repository does not yet define Production Order or canonical Fabric Lot tables. Therefore, `production_batch_lots.lot_code` is currently only a text snapshot and is insufficient for end-to-end traceability.
+
+Before enabling production transactions, introduce or map the canonical source entities:
+
+- `production_orders`: stable Production Order identity and lifecycle.
+- `production_order_lots` (or the existing canonical lot table if one is added by a future module): stable Fabric Lot identity, source order FK, fabric identity, original quantity and unit.
+- `production_batch_lots`: batch membership/snapshot linked by FK to the canonical source lot; do not make this the only record of the lot's origin.
+
+Do not create duplicate source tables if an equivalent canonical order/lot model is introduced elsewhere. Confirm naming, ownership, existing legacy data, and primary-key types before writing the migration.
+
+## Same-batch referential integrity
+
+The current `production_batch_process_lots` table has independent foreign keys to a process and a batch lot. Those foreign keys do not ensure that both parent rows belong to the same `production_batches.id`.
+
+A follow-up migration should enforce this invariant at database level, preferably by adding unique composite keys `(id, batch_id)` to both parent tables, adding `batch_id` to the junction table, and adding composite foreign keys from `(production_batch_process_id, batch_id)` and `(production_batch_lot_id, batch_id)` to their respective parents. The service layer must still validate this before insert and return a clear validation error.
+
+## Chemical allocation uniqueness compatibility
+
+The original allocation migration creates unique key `(warehouse_id, period_id, chemical_id, formulation_reference)`. The Process Batch migration adds a second unique key `(warehouse_id, period_id, chemical_id, production_batch_process_id)`, but does not remove the older key.
+
+That older key can prevent separate process-scoped rows when the same formulation reference is reused. The follow-up migration must inspect the deployed index name and existing data, then remove the old uniqueness rule (retaining a non-unique lookup index if needed) so the process ID becomes the allocation identity. Keep legacy rows with NULL process IDs unchanged and require explicit reconciliation; do not auto-assign them.
+
+## Implementation gate
+
+The current repository has no Production Order or canonical Fabric Lot schema, and the Process Batch module is still a schema foundation. Do not enable the new workflow or run this migration against production until source-lot ownership, composite same-batch constraints, allocation index migration, transaction services, and regression tests are implemented and reviewed.
