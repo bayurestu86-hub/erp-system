@@ -2,7 +2,7 @@
 
 namespace Modules\Warehouse\Database\Migrations;
 
-use CodeIgniter\\Database\\Migration;
+use CodeIgniter\Database\Migration;
 use RuntimeException;
 
 /**
