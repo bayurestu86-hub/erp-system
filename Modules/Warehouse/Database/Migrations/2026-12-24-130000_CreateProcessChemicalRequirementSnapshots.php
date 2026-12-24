@@ -54,8 +54,8 @@ class CreateProcessChemicalRequirementSnapshots extends Migration
         $this->forge->addKey(['run_id', 'id'], false, false, 'idx_requirement_run_lines');
         $this->forge->addKey('chemical_id', false, false, 'idx_requirement_line_chemical');
         $this->forge->addForeignKey('run_id', 'process_chemical_requirement_runs', 'id', 'RESTRICT', 'RESTRICT', 'fk_requirement_line_run');
-        $this->forge->addForeignKey('formulation_item_id', 'finishing_formulation_items', 'id', 'SET NULL', 'RESTRICT', 'fk_requirement_line_formulation_item');
-        $this->forge->addForeignKey('chemical_id', 'chemicals', 'id', 'SET NULL', 'RESTRICT', 'fk_requirement_line_chemical');
+        $this->forge->addForeignKey('formulation_item_id', 'finishing_formulation_items', 'id', 'RESTRICT', 'RESTRICT', 'fk_requirement_line_formulation_item');
+        $this->forge->addForeignKey('chemical_id', 'chemicals', 'id', 'RESTRICT', 'RESTRICT', 'fk_requirement_line_chemical');
         $this->forge->createTable('process_chemical_requirement_run_lines', true);
 
         // Database-level guards: historical runs and lines cannot be edited or deleted.
