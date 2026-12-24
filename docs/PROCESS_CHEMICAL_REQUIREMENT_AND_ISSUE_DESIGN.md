@@ -163,3 +163,18 @@ Warehouse on-hand is reduced on issue and increased on physical return. Consumpt
 - Do not auto-post loss from a positive unreconciled balance.
 - Do not delete or rewrite old movement rows.
 - Do not use formulation-reference text as a substitute for process identity.
+
+
+## 10. Dosage unit registry migration (implemented)
+
+Migration `2026-12-24-120000_CreateChemicalDosageUnitRegistry.php` creates `chemical_dosage_unit_rules`.
+
+- Existing `finishing_formulation_items.dosage_unit` text values are preserved as-is.
+- Seeded unit keys are normalized for lookup (lowercase); display labels preserve familiar notation.
+- Seeded rules start at `needs_review`. No seeded rule is enabled for production calculations.
+- `g/m`, `g/kg`, `% owf`, `g/m2`, `g/m²`, `g/L`, `ml/L`, and ambiguous `%` are registered with their intended basis and required inputs.
+- Ambiguous `%` uses `blocked_ambiguous`.
+- Fixed inventory units (`kg`, `g`, `L`, `mL`, `pcs`, `unit`) are intentionally not treated as dosage formulas until their per-batch/per-lot semantics are defined.
+- Activating a rule requires review of formulation meaning and compatibility with the chemical's stock unit. No density-based mass/volume conversion is implied.
+
+This migration is metadata groundwork only. It does not yet calculate requirements, alter existing formulation records, or post stock movements.
