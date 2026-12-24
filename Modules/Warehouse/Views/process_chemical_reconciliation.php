@@ -17,7 +17,7 @@
 <td><?= esc($row['part_no'].' · '.$row['trade_name']) ?></td><td><?= esc($row['warehouse_code'].' · '.$row['warehouse_name']) ?></td>
 <td class="text-end"><?= number_format((float)$row['issued_quantity'],3) ?> <?= esc($row['unit']) ?></td>
 <td class="text-end"><?= number_format((float)$row['consumed_quantity'],3) ?></td><td class="text-end"><?= number_format((float)$row['returned_quantity'],3) ?></td><td class="text-end"><?= number_format((float)$row['approved_loss'],3) ?></td>
-<td class="text-end fw-bold"><?= number_format((float)$row['pending_quantity'],3) ?> <?= esc($row['unit']) ?></td>
+<td class="text-end fw-bold"><?= number_format((float)$row['pending_quantity'],3) ?> <?= esc($row['unit']) ?><?php if ((float)$row['pending_loss'] > 0): ?><small class="d-block text-warning">Loss menunggu: <?= number_format((float)$row['pending_loss'],3) ?></small><?php endif ?></td>
 <td style="min-width:260px">
 <?php if($period!==null && $period['status']==='open' && (float)$row['pending_quantity']>0): ?>
 <form method="post" action="<?= site_url('warehouse/process-chemical-reconciliation/return') ?>" class="d-flex gap-1 mb-2"><?= csrf_field() ?><input type="hidden" name="issue_id" value="<?= (int)$row['issue_id'] ?>"><input class="form-control form-control-sm" style="max-width:100px" type="number" name="quantity" min="0.001" max="<?= esc($row['pending_quantity']) ?>" step="0.001" placeholder="Qty" required><input class="form-control form-control-sm" name="note" maxlength="500" placeholder="Catatan return"><button class="btn btn-sm btn-outline-primary">Return</button></form>
