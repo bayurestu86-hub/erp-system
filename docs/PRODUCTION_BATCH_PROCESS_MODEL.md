@@ -115,6 +115,7 @@ Routes:
 - Migration `2026-12-24-100000_ScopeChemicalAllocationsToProductionProcess` removes the old formulation-reference uniqueness rule and preserves a non-unique legacy lookup index. Existing NULL process links are unchanged.
 - The new Warehouse page `/warehouse/process-chemical-allocations` creates and releases allocations against an exact `production_batch_process_id`.
 - Each process allocation updates the warehouse period stock's `allocated_quantity`, the matching allocation balance, and the chemical movement ledger in one database transaction.
+- Process allocation balances and their process IDs are carried into the next accounting period when period balances are initialized; opening allocation movement rows retain the same process identity.
 - Chemical movement rows now also store `production_batch_process_id`. The legacy movement edit/delete endpoints refuse to modify these rows; changes must go through the Process Allocation screen.
 - Legacy generic Warehouse allocation remains available for historical/non-process references. It is not used by the new Process Batch workflow.
 - Existing free-text batch lots and legacy chemical allocations remain unmapped. No automatic historical reconciliation is performed.
