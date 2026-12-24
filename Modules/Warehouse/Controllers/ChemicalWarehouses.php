@@ -211,7 +211,7 @@ class ChemicalWarehouses extends BaseController
                 . "AND m.movement_type IN ('in', 'external_in', 'transfer_in', 'adjust_in', 'big_warehouse_in')) * COALESCE(cv.kg_factor, 1)), 0) AS incoming, "
                 . 'COALESCE(SUM((SELECT COALESCE(SUM(m.quantity), 0) FROM chemical_stock_movements m '
                 . 'WHERE m.warehouse_id = s.warehouse_id AND m.period_id = s.period_id AND m.chemical_id = s.chemical_id '
-                . "AND m.movement_type IN ('out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return')) * COALESCE(cv.kg_factor, 1)), 0) AS outgoing, "
+                . "AND m.movement_type IN ('out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return')) * COALESCE(cv.kg_factor, 1)), 0) + " . $this->formulationIssueShareKgSql($warehouseId, $periodId) . " AS outgoing, "
                 . 'ROUND(COALESCE(SUM(s.allocated_quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . ', 3) AS total_allocation, '
                 . 'ROUND((COALESCE(SUM(s.quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . ') - (COALESCE(SUM(s.allocated_quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . '), 3) AS ending_available, '
                 . 'ROUND(COALESCE(SUM(s.quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . ', 3) AS ending_on_hand '
@@ -888,7 +888,7 @@ class ChemicalWarehouses extends BaseController
             . 'WHERE m.warehouse_id = ' . (int) $warehouseId
             . ' AND m.period_id = ' . $periodId
             . ' AND m.chemical_id = chemical_warehouse_period_stocks.chemical_id '
-            . "AND m.movement_type IN ('out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return')) AS total_outgoing",
+            . "AND m.movement_type IN ('out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return')) + " . $this->formulationIssueShareUnitSql($warehouseId, $periodId) . " AS total_outgoing",
             false
         )
             ->orderBy($orderBy, $orderDirection);
@@ -3326,6 +3326,28 @@ class ChemicalWarehouses extends BaseController
      * Porsi kimia dari stok formulasi (KG) pada gudang dan periode. Dihitung dari stok akhir tiap versi
      * formulasi × dosis persen resepnya. Dipakai untuk menambah stok on hand kimia.
      */
+    /** Ekuivalen kimia yang keluar saat stok formulasi di-issue, dihitung hanya untuk komposisi persen yang terdefinisi. */
+    private function formulationIssueShareKgSql(int $warehouseId, int $periodId, string $chemicalExpr = ''): string
+    {
+        $chemicalSql = $chemicalExpr !== '' ? ' AND i.chemical_id = ' . $chemicalExpr : '';
+
+        return '(SELECT COALESCE(SUM(m.quantity * i.dosage / 100), 0)
+            FROM finishing_formulation_stock_movements m
+            JOIN finishing_formulation_items i ON i.detail_version_id = m.formulation_detail_id
+            JOIN chemicals tc ON tc.id = i.chemical_id AND tc.is_tracked = 1
+            WHERE m.warehouse_id = ' . $warehouseId . ' AND m.period_id = ' . $periodId
+            . " AND m.movement_type IN ('issue', 'adjust_out')"
+            . " AND LOWER(TRIM(i.dosage_unit)) IN ('%', 'persen', 'percent')" . $chemicalSql . ')';
+    }
+
+    /** Ekuivalen issue formulasi dalam satuan stok kimia per chemical. */
+    private function formulationIssueShareUnitSql(int $warehouseId, int $periodId): string
+    {
+        return '(' . $this->formulationIssueShareKgSql($warehouseId, $periodId, 'chemical_warehouse_period_stocks.chemical_id') . ')'
+            . ' / COALESCE((SELECT cv.kg_factor FROM chemical_unit_conversions cv'
+            . ' WHERE cv.unit = chemical_warehouse_period_stocks.unit LIMIT 1), 1)';
+    }
+
     private function formulationShareKgSql(int $warehouseId, int $periodId, string $chemicalExpr = '', string $balanceColumn = 'fb.quantity'): string
     {
         $chemicalSql = $chemicalExpr !== '' ? ' AND i.chemical_id = ' . $chemicalExpr : '';
