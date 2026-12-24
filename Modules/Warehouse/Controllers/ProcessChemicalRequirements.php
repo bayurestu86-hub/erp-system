@@ -81,10 +81,12 @@ class ProcessChemicalRequirements extends BaseController
                 } else {
                     try {
                         $result = $calculator->calculate($rule, (float) $item['dosage'], $basis['values']);
-                        $status = $result['status'];
+                        $status = $result['status'] === 'ready' ? 'calculated_unverified' : $result['status'];
                         $quantity = $result['quantity'];
                         $resultUnit = $result['unit'];
-                        $note = $result['note'];
+                        $note = $result['status'] === 'ready'
+                            ? 'Hasil teoritis berhasil dihitung, tetapi belum diverifikasi terhadap satuan stok chemical pada gudang/periode. Jangan gunakan untuk issue sebelum pemeriksaan satuan.'
+                            : $result['note'];
                     } catch (\\InvalidArgumentException $exception) {
                         $note = $exception->getMessage();
                     } catch (Throwable $exception) {
