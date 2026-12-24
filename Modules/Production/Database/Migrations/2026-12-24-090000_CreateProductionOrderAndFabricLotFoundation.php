@@ -108,6 +108,10 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
             'RESTRICT',
             'fk_production_batch_lot_source'
         );
+        $this->db->query(
+            'ALTER TABLE production_batch_lots
+             ADD UNIQUE KEY uq_production_batch_source_lot (batch_id, source_lot_id)'
+        );
         $this->forge->processIndexes('production_batch_lots');
 
         // Composite parent keys make it possible to enforce same-batch membership.
@@ -195,7 +199,8 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
         $this->forge->dropForeignKey('production_batch_lots', 'fk_production_batch_lot_source');
         $this->db->query(
             'ALTER TABLE production_batch_lots
-             DROP INDEX idx_production_batch_lot_source'
+             DROP INDEX idx_production_batch_lot_source,
+             DROP INDEX uq_production_batch_source_lot'
         );
         $this->forge->dropColumn('production_batch_lots', 'source_lot_id');
 
