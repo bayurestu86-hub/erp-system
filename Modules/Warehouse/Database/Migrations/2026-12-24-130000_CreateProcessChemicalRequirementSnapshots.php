@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\\Warehouse\\Database\\Migrations;
+namespace Modules\Warehouse\Database\Migrations;
 
 use CodeIgniter\\Database\\Migration;
 use RuntimeException;
