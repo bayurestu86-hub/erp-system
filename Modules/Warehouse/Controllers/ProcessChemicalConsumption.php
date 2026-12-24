@@ -23,7 +23,7 @@ class ProcessChemicalConsumption extends BaseController
         $issues = [];
         if ($period !== null) {
             $issues = db_connect()->query(
-                'SELECT i.id AS issue_id, i.production_batch_process_id, i.issued_quantity, i.unit, i.issued_at,
+                "SELECT i.id AS issue_id, i.production_batch_process_id, i.issued_quantity, i.unit, i.issued_at,
                         i.note, i.period_id, i.chemical_id, i.warehouse_id,
                         c.part_no, c.trade_name, w.code AS warehouse_code, w.name AS warehouse_name,
                         p.process_code, b.batch_code,
@@ -56,7 +56,7 @@ class ProcessChemicalConsumption extends BaseController
                     GROUP BY q.issue_id
                  ) ls ON ls.issue_id = i.id
                  WHERE i.period_id = ?
-                 ORDER BY i.issued_at DESC, i.id DESC',
+                 ORDER BY i.issued_at DESC, i.id DESC",
                 [(int) $period['id']]
             )->getResultArray();
         }
