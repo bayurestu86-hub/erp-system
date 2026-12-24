@@ -112,6 +112,7 @@ Routes:
 - No process compatibility master exists yet. The user must select the appropriate formulation version; the system currently validates that the selected version exists and is Active, but cannot independently prove fabric/process compatibility.
 - Partial lot splits and per-assignment quantity overrides are not implemented. The current assignment copies the source lot's planned meters and kilograms to each selected process.
 - No batch edit, release, start, complete, cancel, or controlled reversal workflow yet.
-- No chemical allocation/consumption integration has been enabled by this implementation slice.
+- Migration `2026-12-24-100000_ScopeChemicalAllocationsToProductionProcess` removes the old formulation-reference uniqueness rule and preserves a non-unique legacy lookup index. Existing NULL process links are unchanged.
+- The Warehouse allocation UI and posting/reversal logic still use the legacy formulation-reference path; process-scoped allocation/consumption integration has not yet been enabled.
 - Existing free-text batch lots and legacy chemical allocations remain unmapped. No automatic historical reconciliation is performed.
 - Before production rollout, implement allocation index compatibility, process-scoped warehouse services, material usage/reversal ledger, concurrency tests, and end-to-end regression tests.
