@@ -1514,6 +1514,14 @@ class ChemicalWarehouses extends BaseController
                 'Saldo awal periode ' . $period['name']
                     . ' (Available ' . $availableQuantity . ' + Allocated ' . $allocatedQuantity . ')'
             );
+            $this->replaceOpeningAllocationDetails(
+                $warehouseId,
+                $period,
+                $chemicalId,
+                $allocations,
+                $unit,
+                'Saldo awal allocated kimia pada stok formulasi'
+            );
 
             $periodsById = [];
             foreach ($periods as $candidatePeriod) {
