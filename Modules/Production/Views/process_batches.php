@@ -7,7 +7,7 @@
             <h5 class="erp-page-title mb-1">Process Batch</h5>
             <p class="erp-page-subtitle mb-0">Gabungkan Fabric Lot dari beberapa Production Order dalam satu batch, lalu tetapkan proses dan versi formulasi secara eksplisit.</p>
         </div>
-        <a href="<?= site_url('production') ?>" class="btn btn-falcon-default btn-sm align-self-start">Kembali ke Produksi</a>
+        <div class="d-flex flex-wrap gap-2 align-self-start"><a href="<?= site_url('warehouse/process-chemical-allocations') ?>" class="btn btn-primary btn-sm">Chemical Allocation</a><a href="<?= site_url('production') ?>" class="btn btn-falcon-default btn-sm">Kembali ke Produksi</a></div>
     </div>
 </div>
 
