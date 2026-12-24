@@ -440,16 +440,22 @@
                             </div>
                         </div>
                         <div class="row g-3 mb-3">
-                            <div class="col-sm-7">
-                                <label class="form-label" for="chemicalOpeningQuantity">Saldo Awal Available (belum dialokasikan)</label>
+                            <div class="col-md-5">
+                                <label class="form-label" for="chemicalOpeningQuantity">Saldo Awal Available</label>
                                 <div class="input-group">
                                     <input class="form-control" id="chemicalOpeningQuantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="0,00" data-calculator required>
-                                    <button class="btn btn-falcon-default" type="button" data-calculator-trigger="#chemicalOpeningQuantity" aria-label="Buka kalkulator saldo awal" title="Kalkulator">
+                                    <button class="btn btn-falcon-default" type="button" data-calculator-trigger="#chemicalOpeningQuantity" aria-label="Buka kalkulator saldo awal Available" title="Kalkulator">
                                         <span class="fas fa-calculator" aria-hidden="true"></span>
                                     </button>
                                 </div>
+                                <small class="text-body-secondary">Stok bebas / belum dialokasikan.</small>
                             </div>
-                            <div class="col-sm-5">
+                            <div class="col-md-4">
+                                <label class="form-label" for="chemicalOpeningAllocatedQuantity">Saldo Awal Allocated</label>
+                                <input class="form-control" id="chemicalOpeningAllocatedQuantity" name="allocated_quantity" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="0,000" value="0">
+                                <small class="text-body-secondary">Kimia yang sudah berada di stok formulasi.</small>
+                            </div>
+                            <div class="col-md-3">
                                 <label class="form-label" for="chemicalOpeningUnit">Satuan</label>
                                 <select class="form-select" id="chemicalOpeningUnit" name="unit" required data-choices-add-choices data-placeholder="Pilih atau ketik satuan">
                                     <option value="">Pilih atau ketik satuan</option>
