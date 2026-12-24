@@ -15,4 +15,8 @@ $routes->group('production', [
     $routes->get('orders', 'ProductionOrders::index');
     $routes->post('orders/store', 'ProductionOrders::store');
     $routes->get('orders/(:num)/lots', 'ProductionOrders::lots/$1');
+
+    // Process Batch: multi-order Fabric Lot grouping with exact formulation version.
+    $routes->get('process-batches', 'ProcessBatches::index');
+    $routes->post('process-batches/store', 'ProcessBatches::store');
 });
