@@ -122,6 +122,12 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
         );
         $this->forge->processIndexes('production_batch_lots');
 
+        // Formulation process names are stored up to 150 characters in the master.
+        $this->db->query(
+            'ALTER TABLE production_batch_processes
+             MODIFY process_type VARCHAR(150) NOT NULL'
+        );
+
         // Composite parent keys make it possible to enforce same-batch membership.
         $this->db->query(
             'ALTER TABLE production_batch_processes
@@ -187,6 +193,17 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
 
     public function down()
     {
+        $longProcessNames = $this->db->query(
+            'SELECT COUNT(*) AS total
+             FROM production_batch_processes
+             WHERE CHAR_LENGTH(process_type) > 40'
+        )->getRowArray();
+        if ((int) ($longProcessNames['total'] ?? 0) > 0) {
+            throw new \\RuntimeException(
+                'Cannot roll back process_type to 40 characters: longer process names already exist.'
+            );
+        }
+
         $this->forge->dropForeignKey('production_batch_process_lots', 'fk_process_lot_lot_batch');
         $this->forge->dropForeignKey('production_batch_process_lots', 'fk_process_lot_process_batch');
         $this->db->query(
@@ -198,6 +215,10 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
         $this->db->query(
             'ALTER TABLE production_batch_processes
              DROP INDEX uq_production_process_id_batch'
+        );
+        $this->db->query(
+            'ALTER TABLE production_batch_processes
+             MODIFY process_type VARCHAR(40) NOT NULL'
         );
         $this->db->query(
             'ALTER TABLE production_batch_lots
