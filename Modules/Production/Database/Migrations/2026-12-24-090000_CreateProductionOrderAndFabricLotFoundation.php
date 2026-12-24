@@ -199,7 +199,7 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
              WHERE CHAR_LENGTH(process_type) > 40'
         )->getRowArray();
         if ((int) ($longProcessNames['total'] ?? 0) > 0) {
-            throw new \\RuntimeException(
+            throw new \RuntimeException(
                 'Cannot roll back process_type to 40 characters: longer process names already exist.'
             );
         }
