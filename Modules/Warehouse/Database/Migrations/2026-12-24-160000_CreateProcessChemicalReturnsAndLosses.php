@@ -23,9 +23,9 @@ class CreateProcessChemicalReturnsAndLosses extends Migration
         $this->forge->addKey('id', false, true);
         $this->forge->addUniqueKey('movement_id');
         $this->forge->addKey(['issue_id', 'returned_at']);
-        $this->forge->addForeignKey('issue_id', 'process_chemical_issues', 'id', 'RESTRICT', 'RESTRICT');
-        $this->forge->addForeignKey('production_batch_process_id', 'production_batch_processes', 'id', 'RESTRICT', 'RESTRICT');
-        $this->forge->addForeignKey('movement_id', 'chemical_stock_movements', 'id', 'RESTRICT', 'RESTRICT');
+        $this->forge->addForeignKey('issue_id', 'process_chemical_issues', 'id', 'RESTRICT', 'RESTRICT', 'fk_pcr_issue');
+        $this->forge->addForeignKey('production_batch_process_id', 'production_batch_processes', 'id', 'RESTRICT', 'RESTRICT', 'fk_pcr_process');
+        $this->forge->addForeignKey('movement_id', 'chemical_stock_movements', 'id', 'RESTRICT', 'RESTRICT', 'fk_pcr_movement');
         $this->forge->createTable('process_chemical_returns', true);
 
         $this->forge->addField([
@@ -54,7 +54,7 @@ class CreateProcessChemicalReturnsAndLosses extends Migration
         ]);
         $this->forge->addKey('id', false, true);
         $this->forge->addUniqueKey('loss_request_id');
-        $this->forge->addForeignKey('loss_request_id', 'process_chemical_loss_requests', 'id', 'RESTRICT', 'RESTRICT');
+        $this->forge->addForeignKey('loss_request_id', 'process_chemical_loss_requests', 'id', 'RESTRICT', 'RESTRICT', 'fk_pcld_request');
         $this->forge->createTable('process_chemical_loss_decisions', true);
 
         foreach ([
