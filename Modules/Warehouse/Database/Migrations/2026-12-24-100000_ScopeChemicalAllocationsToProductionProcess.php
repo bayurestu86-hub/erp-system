@@ -77,13 +77,13 @@ class ScopeChemicalAllocationsToProductionProcess extends Migration
     private function indexesForColumns(string $columns, bool $uniqueOnly): array
     {
         $rows = $this->db->query(
-            'SELECT INDEX_NAME, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR \,\') AS indexed_columns,
+            "SELECT INDEX_NAME, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS indexed_columns,
                     MAX(NON_UNIQUE) AS non_unique
              FROM information_schema.STATISTICS
              WHERE TABLE_SCHEMA = DATABASE()
                AND TABLE_NAME = ?
-               AND INDEX_NAME <> \'PRIMARY\'
-             GROUP BY INDEX_NAME',
+               AND INDEX_NAME <> 'PRIMARY'
+             GROUP BY INDEX_NAME",
             [self::TABLE]
         )->getResultArray();
 
