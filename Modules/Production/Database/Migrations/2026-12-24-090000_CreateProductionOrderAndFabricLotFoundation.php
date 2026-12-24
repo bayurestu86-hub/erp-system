@@ -202,7 +202,7 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
             ) duplicate_batch_lot_codes'
         )->getRowArray();
         if ((int) ($duplicateLotCodes['total'] ?? 0) > 0) {
-            throw new \\RuntimeException(
+            throw new \RuntimeException(
                 'Cannot restore batch/lot-code uniqueness: duplicate lot codes from different Production Orders exist in a batch.'
             );
         }
