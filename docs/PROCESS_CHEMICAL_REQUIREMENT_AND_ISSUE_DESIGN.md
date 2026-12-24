@@ -259,3 +259,19 @@ The Process Chemical Allocation page now provides an explicit Issue action for e
 Migration: `2026-12-24-140000_CreateProcessChemicalIssues.php`.
 
 Next stage: immutable actual consumption events, physical returns (with inbound stock movements), loss/variance approval, and process-level reconciliation.
+
+
+## 15. Actual chemical consumption (implemented)
+
+The new `process_chemical_consumption` ledger records actual chemical use separately from warehouse issue.
+
+- Each consumption event references one immutable `process_chemical_issues.id` and repeats its exact process identity.
+- The consumption page lists issue transactions in the selected accounting period and shows issued, consumed-to-date, and unconsumed remainder.
+- Consumption can be posted only while the source issue's accounting period is open and the exact production process is `in_progress`.
+- The transaction locks the period, process and issue, calculates previously posted consumption, and rejects any quantity exceeding the remaining issued quantity.
+- Consumption is append-only. Corrections must be represented by future compensating events rather than editing or deleting posted rows.
+- Consumption does not create another warehouse movement and does not change warehouse on-hand stock: warehouse stock already decreased when issue was posted.
+- Quantities retain the source issue unit and use the warehouse's three-decimal quantity precision. No cross-unit conversion is performed.
+- This stage intentionally records consumption only. Return, loss/variance approval, and full reconciliation are separate workflows and are not inferred from the unconsumed remainder.
+
+Migration: `2026-12-24-150000_CreateProcessChemicalConsumptions.php`.
