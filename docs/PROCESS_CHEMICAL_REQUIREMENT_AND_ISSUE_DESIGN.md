@@ -178,3 +178,24 @@ Migration `2026-12-24-120000_CreateChemicalDosageUnitRegistry.php` creates `chem
 - Activating a rule requires review of formulation meaning and compatibility with the chemical's stock unit. No density-based mass/volume conversion is implied.
 
 This migration is metadata groundwork only. It does not yet calculate requirements, alter existing formulation records, or post stock movements.
+
+
+## 11. Strict calculator (implemented)
+
+`Modules/Warehouse/Libraries/ChemicalDosageCalculator.php` provides a pure calculation function for the registered methods:
+
+- `linear_dosage`: dosage × process length.
+- `weight_dosage`: dosage × process fabric weight.
+- `owf_percent`: percentage × process fabric weight ÷ 100.
+- `area_dosage`: dosage × length × fabric width.
+- `bath_concentration`: dosage × bath volume.
+- `blocked_ambiguous`: always returns `needs_input`.
+
+Safety behavior:
+
+- A rule must have `status=active`; otherwise calculation returns `needs_input`.
+- Missing, zero, negative, non-numeric, or non-finite basis values are rejected.
+- Ambiguous and unknown methods never produce a numeric requirement.
+- The calculator does not round, update inventory, or convert between mass and volume.
+- Result units remain the rule's declared unit. The caller must verify compatibility with the chemical's warehouse stock unit before displaying a usable requirement or allowing issue.
+- It is a pure service; no database transaction or production requirement snapshot is created by this class yet.
