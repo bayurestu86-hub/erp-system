@@ -28,7 +28,7 @@
 <tr>
 <td><strong><?= esc($row['batch_code']) ?></strong><small class="d-block text-body-secondary"><?= esc($row['process_code']) ?> · <?= esc($row['process_type']) ?></small></td>
 <td><small>PO: <?= esc($row['production_orders'] ?: '—') ?><br>Lot: <?= esc($row['fabric_lots'] ?: '—') ?></small></td>
-<td><?= esc($row['formulation']) ?></td>
+<td><?= esc($row['requirement_formulation'] ?? $row['formulation']) ?><?php if(isset($row['requirement_formulation']) && $row['requirement_formulation'] !== $row['formulation']): ?><small class="d-block text-warning">Process master: <?= esc($row['formulation']) ?></small><?php endif ?></td>
 <td><strong><?= esc($row['part_no']) ?></strong><small class="d-block text-body-secondary"><?= esc($row['trade_name']) ?></small></td>
 <td class="text-end"><?php if($row['requirement_quantity']!==null): ?><strong><?= number_format((float)$row['requirement_quantity'],3) ?></strong><small class="d-block text-body-secondary"><?= esc($row['unit']) ?> · <?= esc($row['requirement_basis'] ?? '') ?></small><?php else: ?><span class="text-body-secondary">Belum dihitung</span><small class="d-block text-warning"><?= esc($row['requirement_status']) ?></small><?php endif ?></td>
 <td class="text-end"><?= number_format((float)$row['allocation_remaining'],3) ?> <?= esc($row['unit']) ?></td>
