@@ -238,3 +238,24 @@ Remaining before issue:
 2. Add explicit unit compatibility validation against the target warehouse/period stock.
 3. Add approval/versioning for activating dosage rules; retain who approved and when.
 4. Add immutable issue transactions linked to a selected requirement run and process allocation, with period locks and atomic stock/allocated balance updates.
+
+
+## 14. Chemical issue from process allocation (implemented)
+
+The Process Chemical Allocation page now provides an explicit Issue action for each process-scoped allocation. Issue quantity is entered manually; unverified requirement snapshots never authorize or auto-fill an issue.
+
+- The operator selects an existing allocation row. Process, warehouse, period, chemical and unit are read from the locked database row, not trusted from posted form fields.
+- The accounting period must be writable. The allocation must belong to that period and have a non-null process ID.
+- The warehouse must be active; the process and parent batch must allow production transactions.
+- The transaction locks the allocation and period stock, verifies matching units, and checks the requested quantity against remaining allocation, total allocated warehouse balance, and physical on-hand quantity.
+- A successful issue reduces allocation remaining quantity, warehouse on-hand quantity, and warehouse allocated quantity by the same amount.
+- One warehouse movement is written as movement type `out`, purpose `production`, with exact process identity and allocation reference.
+- One `process_chemical_issues` audit row links the allocation, process, warehouse, period, chemical and source movement. Balance updates, movement and issue record commit together.
+- Any validation or database failure rolls back all stock, allocation, movement and issue-record changes.
+- Quantities use warehouse precision (three decimal places). No unit conversion is performed.
+- Legacy allocations and movements with NULL process identity remain untouched.
+- Snapshot statuses `calculated_unverified`, `partially_blocked`, and `blocked` are informational only and do not authorize issue.
+
+Migration: `2026-12-24-140000_CreateProcessChemicalIssues.php`.
+
+Next stage: immutable actual consumption events, physical returns (with inbound stock movements), loss/variance approval, and process-level reconciliation.
