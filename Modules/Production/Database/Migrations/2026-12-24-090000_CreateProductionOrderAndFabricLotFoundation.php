@@ -23,7 +23,7 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
         )->getRowArray();
 
         if ((int) ($invalid['total'] ?? 0) > 0) {
-            throw new \\RuntimeException(
+            throw new \RuntimeException(
                 'Cannot enforce same-batch process-lot integrity: existing cross-batch assignments require manual reconciliation.'
             );
         }
