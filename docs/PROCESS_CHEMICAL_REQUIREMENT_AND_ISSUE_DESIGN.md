@@ -215,3 +215,26 @@ The first process-level preview is available at `/warehouse/process-chemical-req
 - The preview is read-only. It does not create requirement snapshots, allocate stock, issue stock, or change inventory.
 
 This is a preview stage only. Next work is immutable requirement-run snapshots, explicit unit compatibility checks, and a review/approval path for activating dosage rules. Actual-use, return, loss, and reconciliation ledgers remain separate future stages.
+
+
+## 13. Immutable requirement snapshots
+
+Added append-only run and line tables:
+
+- `process_chemical_requirement_runs`: run code, process ID, exact formulation detail ID, planned/actual basis mode, summary status and line counts, process snapshot JSON, and Fabric Lot/basis snapshot JSON.
+- `process_chemical_requirement_run_lines`: one row per formulation chemical line with formulation item ID, chemical ID, dosage and unit, calculation method, result quantity/unit, validation status/note, and line-level JSON snapshot including the dosage rule and calculation basis.
+- Foreign keys preserve process/formulation/run ownership. Chemical and formulation-item references use nullable historical references so master deletion does not erase the captured JSON snapshot.
+- New snapshots are inserted in one database transaction after locking the process row. A failed line insert rolls back the header and every line.
+- Run codes are unique and snapshots are append-only through the application: no update/delete route is provided.
+- Preview exposes the latest 10 runs and a detail view for each run.
+- A snapshot may intentionally record blocked or unverified lines. Snapshot creation is a historical capture, not approval, allocation, issue, or stock movement.
+- Summary statuses: `calculated_unverified`, `partially_blocked`, or `blocked`. No status implies stock-unit compatibility or authorization to issue.
+- The snapshot stores current process/formulation metadata and lot-level basis values at capture time. Future edits to live production or formulation records do not rewrite the stored JSON.
+
+Migration: `2026-12-24-130000_CreateProcessChemicalRequirementSnapshots.php`.
+
+Remaining before issue:
+1. Confirm chemical stock unit metadata and supported unit conversion table/approval semantics.
+2. Add explicit unit compatibility validation against the target warehouse/period stock.
+3. Add approval/versioning for activating dosage rules; retain who approved and when.
+4. Add immutable issue transactions linked to a selected requirement run and process allocation, with period locks and atomic stock/allocated balance updates.
