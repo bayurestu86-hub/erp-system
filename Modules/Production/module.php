@@ -1,9 +1,8 @@
 <?php
 
 /**
- * Manifest modul Production. Dibaca oleh App\Libraries\ModuleManager
- * untuk menyusun sidebar & dashboard. Hapus 'url' dan isi 'children'
- * bila modul punya beberapa halaman.
+ * Manifest modul Production. Menu transaksi dipisah agar operator dapat
+ * langsung membuka Production Order atau Process Batch.
  */
 return [
     'title'   => 'Produksi',
@@ -11,11 +10,9 @@ return [
     'group'   => 'Modul',
     'order'   => 30,
     'enabled' => true,
-    'url'     => 'production',
-
-    // 'roles'    => ['admin', 'manager'],   // sembunyikan menu untuk role lain
-    // 'children' => [
-    //     ['title' => 'Overview',  'url' => 'production'],
-    //     ['title' => 'Employees', 'url' => 'production/employees'],
-    // ],
+    'children' => [
+        ['title' => 'Production Control', 'url' => 'production'],
+        ['title' => 'Production Order', 'url' => 'production/orders'],
+        ['title' => 'Process Batch', 'url' => 'production/process-batches'],
+    ],
 ];
