@@ -199,7 +199,7 @@ class ProcessChemicalMassBalance extends BaseController
                 $row['unit_match'] = $row['requirement_quantity'] !== null
                     && $row['ledger_unit'] !== null
                     && strtoupper(trim((string) $row['unit'])) === strtoupper(trim((string) $row['ledger_unit']));
-                $row['requirement_variance'] = $row['unit_match']
+                $row['requirement_variance'] = $row['unit_match'] && $row['issue_count'] > 0
                     ? $row['consumed_quantity'] - (float) $row['requirement_quantity']
                     : null;
                 $row['over_issued'] = $balance['status'] === 'over_reconciled';
