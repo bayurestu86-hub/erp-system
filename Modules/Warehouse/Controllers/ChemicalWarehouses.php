@@ -2215,7 +2215,7 @@ class ChemicalWarehouses extends BaseController
             ->get()
             ->getRowArray();
 
-        if (! $movement || in_array($movement['movement_type'], ['opening', 'opening_allocate'], true)) {
+        if (! $movement || ! empty($movement['production_batch_process_id']) || in_array($movement['movement_type'], ['opening', 'opening_allocate'], true)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Transaksi tidak ditemukan atau tidak dapat diedit.']);
         }
 
@@ -2242,7 +2242,7 @@ class ChemicalWarehouses extends BaseController
             ->get()
             ->getRowArray();
 
-        if (! $oldMovement || in_array($oldMovement['movement_type'], ['opening', 'opening_allocate'], true)) {
+        if (! $oldMovement || ! empty($oldMovement['production_batch_process_id']) || in_array($oldMovement['movement_type'], ['opening', 'opening_allocate'], true)) {
             return redirect()->back()->with('error', 'Transaksi tidak ditemukan atau tidak dapat diedit.');
         }
 
@@ -2407,6 +2407,9 @@ class ChemicalWarehouses extends BaseController
 
         if (! $movement) {
             return redirect()->back()->with('error', 'Transaksi tidak ditemukan.');
+        }
+        if (! empty($movement['production_batch_process_id'])) {
+            return redirect()->back()->with('error', 'Alokasi proses hanya dapat diubah melalui menu Chemical Allocation per Process agar saldo dan jejak proses tetap konsisten.');
         }
 
         // Tidak bisa delete opening balance
