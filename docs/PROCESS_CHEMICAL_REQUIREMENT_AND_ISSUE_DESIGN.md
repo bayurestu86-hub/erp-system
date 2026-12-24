@@ -199,3 +199,19 @@ Safety behavior:
 - The calculator does not round, update inventory, or convert between mass and volume.
 - Result units remain the rule's declared unit. The caller must verify compatibility with the chemical's warehouse stock unit before displaying a usable requirement or allowing issue.
 - It is a pure service; no database transaction or production requirement snapshot is created by this class yet.
+
+
+## 12. Read-only requirement preview
+
+The first process-level preview is available at `/warehouse/process-chemical-requirements/{process_id}` and is linked from the Process Chemical Allocation page.
+
+- It loads formulation lines using the process's exact `formulation_detail_id` and `finishing_formulation_items.detail_version_id`.
+- It supports Planned Basis and Actual Basis views. Actual mode uses only actual process-lot values; it does not silently fall back to planned values.
+- It aggregates length or weight across every Fabric Lot assigned to that process.
+- It displays each formulation chemical line separately, retaining its dosage unit and sequence order.
+- Registry rules still in `needs_review` remain blocked by the calculator. Unregistered or ambiguous units remain blocked.
+- `g/m²` is blocked until verified fabric width is available. `g/L` and `ml/L` are blocked until bath volume is recorded.
+- A mathematically calculated quantity is labeled `calculated_unverified`, not ready: stock-unit compatibility against the selected warehouse/period has not yet been verified.
+- The preview is read-only. It does not create requirement snapshots, allocate stock, issue stock, or change inventory.
+
+This is a preview stage only. Next work is immutable requirement-run snapshots, explicit unit compatibility checks, and a review/approval path for activating dosage rules. Actual-use, return, loss, and reconciliation ledgers remain separate future stages.
