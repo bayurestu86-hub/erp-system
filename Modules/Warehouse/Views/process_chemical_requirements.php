@@ -1,6 +1,14 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+
+<?php if (session()->getFlashdata('success')): ?>
+    <div class="alert alert-success"><?= esc(session()->getFlashdata('success')) ?></div>
+<?php endif ?>
+<?php if (session()->getFlashdata('error')): ?>
+    <div class="alert alert-danger"><?= esc(session()->getFlashdata('error')) ?></div>
+<?php endif ?>
+
 <div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-column flex-lg-row justify-content-between gap-3">
         <div>
@@ -28,6 +36,12 @@
                 <a class="btn <?= $basisMode === 'planned' ? 'btn-primary' : 'btn-falcon-default' ?>" href="<?= site_url('warehouse/process-chemical-requirements/' . (int) $process['process_id']) ?>?basis=planned">Planned Basis</a>
                 <a class="btn <?= $basisMode === 'actual' ? 'btn-primary' : 'btn-falcon-default' ?>" href="<?= site_url('warehouse/process-chemical-requirements/' . (int) $process['process_id']) ?>?basis=actual">Actual Basis</a>
             </div>
+            <form method="post" action="<?= site_url('warehouse/process-chemical-requirements/' . (int) $process['process_id'] . '/snapshot') ?>" class="mt-3">
+                <?= csrf_field() ?>
+                <input type="hidden" name="basis_mode" value="<?= esc($basisMode) ?>">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Simpan Immutable Snapshot</button>
+                <small class="text-body-secondary ms-2">Merekam kondisi formulasi dan basis saat ini; tidak mengubah stok.</small>
+            </form>
         </div>
     </div>
 </div>
@@ -77,6 +91,31 @@
                         <span class="badge <?= $line['status'] === 'calculated_unverified' ? 'bg-info-subtle text-info' : 'bg-warning-subtle text-warning' ?>"><?= esc(strtoupper(str_replace('_', ' ', $line['status']))) ?></span>
                         <div class="small text-body-secondary mt-1"><?= esc($line['note']) ?></div>
                     </td>
+                </tr>
+            <?php endforeach; endif ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header"><h6 class="mb-0">Requirement Snapshot History · 10 Terakhir</h6></div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>Run Code</th><th>Basis</th><th>Status</th><th class="text-end">Lines</th><th class="text-end">Calculated</th><th class="text-end">Blocked</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+            <?php if ($history === []): ?>
+                <tr><td colspan="8" class="text-center text-body-secondary py-3">Belum ada snapshot tersimpan.</td></tr>
+            <?php else: foreach ($history as $run): ?>
+                <tr>
+                    <td class="fw-semibold"><?= esc($run['run_code']) ?></td>
+                    <td><?= esc(ucfirst($run['basis_mode'])) ?></td>
+                    <td><span class="badge bg-secondary-subtle text-secondary"><?= esc(strtoupper(str_replace('_', ' ', $run['calculation_status']))) ?></span></td>
+                    <td class="text-end"><?= (int) $run['line_count'] ?></td>
+                    <td class="text-end"><?= (int) $run['calculated_line_count'] ?></td>
+                    <td class="text-end"><?= (int) $run['blocked_line_count'] ?></td>
+                    <td><?= esc($run['created_at']) ?></td>
+                    <td class="text-end"><a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/process-chemical-requirements/' . (int) $process['process_id'] . '/runs/' . (int) $run['id']) ?>">Detail</a></td>
                 </tr>
             <?php endforeach; endif ?>
             </tbody>
