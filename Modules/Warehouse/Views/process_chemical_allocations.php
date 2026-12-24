@@ -20,6 +20,8 @@
 
 <?php if ($period === null): ?>
     <div class="alert alert-warning">Pilih periode akuntansi yang terbuka sebelum melakukan alokasi chemical.</div>
+<?php elseif ($period['status'] !== 'open'): ?>
+    <div class="alert alert-warning">Periode <?= esc($period['name']) ?> sudah ditutup. Data hanya dapat dilihat; transaksi alokasi tidak dapat diubah.</div>
 <?php else: ?>
     <div class="alert alert-info py-2">
         Periode aktif: <strong><?= esc($period['name']) ?></strong>
@@ -48,7 +50,7 @@
                         <span class="badge bg-secondary-subtle text-secondary align-self-start"><?= esc(ucfirst($process['process_status'])) ?></span>
                     </div>
                     <div class="card-body">
-                        <?php if ($period !== null && $warehouses !== []): ?>
+                        <?php if ($period !== null && $period['status'] === 'open' && $warehouses !== []): ?>
                             <form method="post" action="<?= site_url('warehouse/process-chemical-allocations/store') ?>" class="row g-2 align-items-end allocation-form">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="process_id" value="<?= (int) $process['process_id'] ?>">
