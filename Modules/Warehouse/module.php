@@ -25,6 +25,7 @@ return [
             ],
         ],
         ['title' => 'Chemical Allocation Process', 'url' => 'warehouse/process-chemical-allocations'],
+        ['title' => 'Actual Chemical Consumption', 'url' => 'warehouse/process-chemical-consumption'],
         ['title' => 'Master Gudang', 'url' => 'warehouse/chemical-warehouses', 'except' => ['warehouse/chemical-warehouses/*']],
         ['title' => 'Master Kimia', 'url' => 'warehouse/chemicals'],
         [
