@@ -87,6 +87,14 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
         );
         $this->forge->createTable('production_order_lots', true);
 
+        // Lot codes are not globally unique across Production Orders.
+        // Batch membership is identified by the canonical source_lot_id instead.
+        $this->db->query(
+            'ALTER TABLE production_batch_lots
+             DROP INDEX uq_production_batch_lot,
+             ADD INDEX idx_production_batch_lot_code (batch_id, lot_code)'
+        );
+
         // Canonical source reference for new batch-lot records. Legacy rows stay NULL.
         $this->forge->addColumn('production_batch_lots', [
             'source_lot_id' => [
@@ -196,6 +204,11 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
              DROP INDEX uq_production_lot_id_batch'
         );
 
+        $this->db->query(
+            'ALTER TABLE production_batch_lots
+             DROP INDEX idx_production_batch_lot_code,
+             ADD UNIQUE KEY uq_production_batch_lot (batch_id, lot_code)'
+        );
         $this->forge->dropForeignKey('production_batch_lots', 'fk_production_batch_lot_source');
         $this->db->query(
             'ALTER TABLE production_batch_lots
