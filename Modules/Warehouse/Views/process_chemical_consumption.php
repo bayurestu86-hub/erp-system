@@ -30,11 +30,11 @@
     <div class="table-responsive">
         <table class="table table-hover mb-0 align-middle">
             <thead>
-                <tr><th>Batch / Process</th><th>Chemical</th><th>Gudang</th><th class="text-end">Issue</th><th class="text-end">Sudah Dipakai</th><th class="text-end">Sisa Belum Dipakai</th><th>Catat Pemakaian</th></tr>
+                <tr><th>Batch / Process</th><th>Chemical</th><th>Gudang</th><th class="text-end">Issue</th><th class="text-end">Consumed</th><th class="text-end">Returned</th><th class="text-end">Approved Loss</th><th class="text-end">Pending Loss</th><th class="text-end">Available to Consume</th><th>Catat Pemakaian</th></tr>
             </thead>
             <tbody>
                 <?php if ($issues === []): ?>
-                    <tr><td colspan="7" class="text-center text-body-secondary py-4">Belum ada transaksi issue pada periode ini.</td></tr>
+                    <tr><td colspan="10" class="text-center text-body-secondary py-4">Belum ada transaksi issue pada periode ini.</td></tr>
                 <?php else: ?>
                     <?php foreach ($issues as $issue): ?>
                         <tr>
@@ -43,6 +43,9 @@
                             <td><?= esc($issue['warehouse_code'] . ' · ' . $issue['warehouse_name']) ?></td>
                             <td class="text-end"><?= number_format((float) $issue['issued_quantity'], 3) ?> <?= esc($issue['unit']) ?></td>
                             <td class="text-end"><?= number_format((float) $issue['consumed_quantity'], 3) ?> <?= esc($issue['unit']) ?></td>
+                            <td class="text-end"><?= number_format((float) $issue['returned_quantity'], 3) ?> <?= esc($issue['unit']) ?></td>
+                            <td class="text-end"><?= number_format((float) $issue['approved_loss'], 3) ?> <?= esc($issue['unit']) ?></td>
+                            <td class="text-end"><?= number_format((float) $issue['pending_loss'], 3) ?> <?= esc($issue['unit']) ?></td>
                             <td class="text-end fw-semibold"><?= number_format((float) $issue['remaining_quantity'], 3) ?> <?= esc($issue['unit']) ?></td>
                             <td>
                                 <?php if ($period !== null && $period['status'] === 'open' && (float) $issue['remaining_quantity'] > 0): ?>
