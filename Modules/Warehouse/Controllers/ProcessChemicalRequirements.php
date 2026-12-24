@@ -132,6 +132,42 @@ class ProcessChemicalRequirements extends BaseController
         }
     }
 
+    public function run(int $processId, int $runId)
+    {
+        $db = db_connect();
+        $run = $db->table('process_chemical_requirement_runs r')
+            ->select('r.*, p.process_code, b.batch_code, d.part_no, d.version, h.group_name')
+            ->join('production_batch_processes p', 'p.id = r.production_batch_process_id')
+            ->join('production_batches b', 'b.id = p.batch_id')
+            ->join('finishing_formulation_details d', 'd.id = r.formulation_detail_id')
+            ->join('finishing_formulation_headers h', 'h.id = d.header_id')
+            ->where('r.id', $runId)
+            ->where('r.production_batch_process_id', $processId)
+            ->get()->getRowArray();
+
+        if ($run === null) {
+            return $this->response->setStatusCode(ResponseInterface::HTTP_NOT_FOUND)
+                ->setBody('Requirement snapshot tidak ditemukan.');
+        }
+
+        $lines = $db->table('process_chemical_requirement_run_lines')
+            ->where('run_id', $runId)
+            ->orderBy('id', 'ASC')
+            ->get()->getResultArray();
+        foreach ($lines as &$line) {
+            $line['snapshot'] = json_decode((string) $line['line_snapshot_json'], true) ?: [];
+        }
+        unset($line);
+
+        $basis = json_decode((string) $run['basis_snapshot_json'], true) ?: [];
+        return $this->render('Modules\\Warehouse\\Views\\process_chemical_requirement_run', [
+            'title' => 'Requirement Snapshot ' . $run['run_code'],
+            'run' => $run,
+            'lines' => $lines,
+            'basis' => $basis,
+        ]);
+    }
+
     private function buildPreviewData(int $processId, string $basisMode): ?array
     {
         $db = db_connect();
