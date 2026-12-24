@@ -74,7 +74,7 @@
                         <?= $line['quantity'] !== null ? number_format((float) $line['quantity'], 4, ',', '.') . ' ' . esc((string) $line['result_unit']) : '—' ?>
                     </td>
                     <td>
-                        <span class="badge <?= $line['status'] === 'ready' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning' ?>"><?= esc(strtoupper(str_replace('_', ' ', $line['status']))) ?></span>
+                        <span class="badge <?= $line['status'] === 'calculated_unverified' ? 'bg-info-subtle text-info' : 'bg-warning-subtle text-warning' ?>"><?= esc(strtoupper(str_replace('_', ' ', $line['status']))) ?></span>
                         <div class="small text-body-secondary mt-1"><?= esc($line['note']) ?></div>
                     </td>
                 </tr>
