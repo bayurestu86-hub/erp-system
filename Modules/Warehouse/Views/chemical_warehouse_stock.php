@@ -80,6 +80,7 @@
         ['label' => 'Saldo Awal On Hand', 'key' => 'opening_on_hand', 'icon' => 'fa-layer-group', 'unit' => 'KG'],
         ['label' => 'Total Masuk', 'key' => 'incoming', 'icon' => 'fa-arrow-down', 'unit' => 'KG'],
         ['label' => 'Total Keluar', 'key' => 'outgoing', 'icon' => 'fa-arrow-up', 'unit' => 'KG'],
+        ['label' => 'Total Allocation', 'key' => 'total_allocation', 'icon' => 'fa-layer-group', 'unit' => 'KG'],
         ['label' => 'Saldo Akhir Available', 'key' => 'ending_available', 'icon' => 'fa-box', 'unit' => 'KG'],
         ['label' => 'Saldo Akhir On Hand', 'key' => 'ending_on_hand', 'icon' => 'fa-cubes', 'unit' => 'KG'],
     ];
@@ -115,7 +116,7 @@
 <div class="card mb-3 erp-page-header">
     <div class="card-header bg-body-tertiary">
         <h6 class="mb-0">Saldo Bahan Kimia</h6>
-        <small class="text-700">Total kuantitas pada card dikonversi ke KG menggunakan faktor konversi di Master Kimia. Total Masuk mencakup penerimaan eksternal, transfer masuk, dan adjustment bertambah; tidak termasuk saldo awal atau pengembalian allocated.</small>
+        <small class="text-700">Saldo On Hand mencakup stok gudang kimia dan ekuivalen kimia yang masih tersimpan di stok formulasi. Allocation mencakup alokasi kimia dan ekuivalen kimia dalam stok formulasi yang belum di-issue. Total card dikonversi ke KG menggunakan faktor konversi Master Kimia.</small>
     </div>
     <div class="card-body">
         <div class="table-responsive scrollbar">
@@ -129,11 +130,12 @@
                         <th class="text-center" colspan="2">Saldo Awal</th>
                         <th class="text-end" rowspan="2">Total Masuk</th>
                         <th class="text-end" rowspan="2">Total Keluar</th>
-                        <th class="text-center" colspan="2">Saldo Akhir</th>
+                        <th class="text-center" colspan="3">Saldo Akhir</th>
                     </tr>
                     <tr>
                         <th class="text-end">Available</th>
                         <th class="text-end">On Hand</th>
+                        <th class="text-end">Allocated</th>
                         <th class="text-end">Available</th>
                         <th class="text-end">On Hand</th>
                     </tr>
@@ -1388,6 +1390,19 @@
                                 maximumFractionDigits: 3
                             });
                             return quantity === 0 ? formatted : '<span class="text-danger">-' + formatted + '</span>';
+                        }
+                    },
+                    {
+                        data: 'allocated_quantity',
+                        className: 'text-end',
+                        render: function(value, type) {
+                            if (type !== 'display') {
+                                return value;
+                            }
+                            return Number(value).toLocaleString('id-ID', {
+                                minimumFractionDigits: 0,
+                                maximumFractionDigits: 3
+                            });
                         }
                     },
                     {
