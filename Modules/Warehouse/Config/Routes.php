@@ -17,6 +17,7 @@ $routes->group('warehouse', [
     $routes->group('process-chemical-allocations', ['filter' => 'auth:admin'], static function ($routes) {
         $routes->get('/', 'ProcessChemicalAllocations::index');
         $routes->post('store', 'ProcessChemicalAllocations::store');
+        $routes->post('issue', 'ProcessChemicalAllocations::issue');
     });
     $routes->get('chemical-stocks', 'ChemicalWarehouses::stockIndex', ['filter' => 'auth:admin']);
     $routes->group('chemical-warehouses', ['filter' => 'auth:admin'], static function ($routes) {
