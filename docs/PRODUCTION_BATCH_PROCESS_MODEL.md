@@ -113,6 +113,29 @@ Routes:
 - Partial lot splits and per-assignment quantity overrides are not implemented. The current assignment copies the source lot's planned meters and kilograms to each selected process.
 - No batch edit, release, start, complete, cancel, or controlled reversal workflow yet.
 - Migration `2026-12-24-100000_ScopeChemicalAllocationsToProductionProcess` removes the old formulation-reference uniqueness rule and preserves a non-unique legacy lookup index. Existing NULL process links are unchanged.
-- The Warehouse allocation UI and posting/reversal logic still use the legacy formulation-reference path; process-scoped allocation/consumption integration has not yet been enabled.
+- The new Warehouse page `/warehouse/process-chemical-allocations` creates and releases allocations against an exact `production_batch_process_id`.
+- Each process allocation updates the warehouse period stock's `allocated_quantity`, the matching allocation balance, and the chemical movement ledger in one database transaction.
+- Chemical movement rows now also store `production_batch_process_id`. The legacy movement edit/delete endpoints refuse to modify these rows; changes must go through the Process Allocation screen.
+- Legacy generic Warehouse allocation remains available for historical/non-process references. It is not used by the new Process Batch workflow.
 - Existing free-text batch lots and legacy chemical allocations remain unmapped. No automatic historical reconciliation is performed.
 - Before production rollout, implement allocation index compatibility, process-scoped warehouse services, material usage/reversal ledger, concurrency tests, and end-to-end regression tests.
+
+
+## Process-scoped Chemical Allocation slice
+
+Route: `/warehouse/process-chemical-allocations`
+
+- Lists eligible Process Details from draft/planned/in-progress batches and the selected open accounting period.
+- Operator selects an active chemical warehouse, a tracked chemical with a period balance, quantity (up to 3 decimal places), and Allocate or Release.
+- Allocation checks current Available quantity while locking the warehouse stock row; release checks both process allocation balance and warehouse allocated balance.
+- The write is atomic across `chemical_warehouse_period_stocks`, `chemical_warehouse_period_allocations`, and `chemical_stock_movements`.
+- The process ID is persisted in both allocation and movement ledger records.
+- Legacy allocation rows with NULL process IDs remain unchanged and are not included in the process allocation view.
+- Generic legacy movement edit/delete is blocked for movements with a Process ID to prevent bypassing the process-scoped balance logic.
+
+## Remaining before operational release
+
+- Formulation-driven planned chemical requirement calculation is not yet implemented. Current allocation entry is manual; it does not calculate kg/L needs from recipe dosage and process lot quantities.
+- Actual chemical issue/consumption, return-to-stock, partial use, wastage/loss, and reconciliation against planned dosage are not yet implemented.
+- No operator/shift handover or approval workflow yet.
+- No end-to-end MySQL transaction tests have been run against a deployed schema. CI currently covers PHP syntax and the repository's starter PHPUnit suite only.
