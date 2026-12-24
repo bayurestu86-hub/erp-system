@@ -51,9 +51,10 @@ class ProcessChemicalMassBalance extends BaseController
                  ) OR EXISTS (
                     SELECT 1 FROM process_chemical_requirement_runs r
                     WHERE r.production_batch_process_id=p.id
+                      AND r.created_at >= ? AND r.created_at < DATE_ADD(?, INTERVAL 1 DAY)
                  )
                  ORDER BY b.batch_date DESC,b.batch_code,p.process_code",
-                [$periodId, $periodId]
+                [$periodId, $periodId, $period['start_date'], $period['end_date']]
             )->getResultArray();
 
             $processMap = [];
@@ -105,12 +106,15 @@ class ProcessChemicalMassBalance extends BaseController
                         c.part_no,c.trade_name
                  FROM process_chemical_requirement_runs r
                  JOIN (SELECT production_batch_process_id,MAX(id) AS latest_id
-                       FROM process_chemical_requirement_runs GROUP BY production_batch_process_id) latest
+                       FROM process_chemical_requirement_runs
+                       WHERE created_at >= ? AND created_at < DATE_ADD(?, INTERVAL 1 DAY)
+                       GROUP BY production_batch_process_id) latest
                    ON latest.latest_id=r.id
                  JOIN process_chemical_requirement_run_lines l ON l.run_id=r.id
                  LEFT JOIN chemicals c ON c.id=l.chemical_id
                  WHERE l.chemical_id IS NOT NULL
-                 ORDER BY r.id,l.id"
+                 ORDER BY r.id,l.id",
+                [$period['start_date'], $period['end_date']]
             )->getResultArray();
 
             foreach ($requirements as $line) {
