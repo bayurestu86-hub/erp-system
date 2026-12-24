@@ -193,8 +193,8 @@ class ProcessChemicalAllocations extends BaseController
             } else {
                 if ($allocation === null
                     || strtoupper((string) $allocation['unit']) !== strtoupper((string) $stock['unit'])
-                    || (float) $allocation['quantity'] < (float) $quantity
-                    || (float) $stock['allocated_quantity'] < (float) $quantity) {
+                    || $this->quantityToMilli((string) $allocation['quantity']) < $this->quantityToMilli($quantity)
+                    || $this->quantityToMilli((string) $stock['allocated_quantity']) < $this->quantityToMilli($quantity)) {
                     throw new DomainException('Jumlah release melebihi alokasi proses atau saldo allocated gudang.');
                 }
 
@@ -250,6 +250,12 @@ class ProcessChemicalAllocations extends BaseController
                 ? $exception->getMessage()
                 : 'Transaksi alokasi gagal. Periksa data dan coba kembali.');
         }
+    }
+
+    private function quantityToMilli(string $value): int
+    {
+        $parts = explode('.', number_format((float) $value, 3, '.', ''));
+        return ((int) $parts[0] * 1000) + (int) ($parts[1] ?? 0);
     }
 
     private function normalizeQuantity(string $value): ?string
