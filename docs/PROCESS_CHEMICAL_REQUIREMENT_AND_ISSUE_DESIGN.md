@@ -275,3 +275,19 @@ The new `process_chemical_consumption` ledger records actual chemical use separa
 - This stage intentionally records consumption only. Return, loss/variance approval, and full reconciliation are separate workflows and are not inferred from the unconsumed remainder.
 
 Migration: `2026-12-24-150000_CreateProcessChemicalConsumptions.php`.
+
+
+## 16. Physical chemical return and loss approval (implemented)
+
+The return/loss workflow is available at `/warehouse/process-chemical-reconciliation`.
+
+- A physical return is recorded against its exact source issue and process. The receiving warehouse is the original issue warehouse; no alternate warehouse or cross-unit conversion is inferred.
+- Return is posted only to the same open accounting period as the source issue. If that period is closed, the operator must follow the accounting-period correction process; this workflow does not silently post into a later period.
+- A successful return creates one `in` / `production` warehouse movement and increases physical on-hand quantity. It does not restore process allocation or allocated stock; the returned chemical becomes available stock for a later explicit allocation.
+- Loss is a request, not an immediate stock movement. It requires a reason and is separately approved or rejected by an admin. The request and decision are append-only records; decisions cannot be overwritten.
+- Pending loss requests reserve part of the unreconciled issue quantity, preventing concurrent return or another loss request from consuming the same balance. Approval rechecks the issue balance while holding its row lock.
+- The reconciliation equation is `Issued = Consumed + Returned + Approved Loss + Unreconciled`. Pending loss requests are shown separately and reserved from the available unreconciled amount until decided.
+- Loss approval does not create another warehouse movement because the physical stock already left warehouse custody at issue. Rejected loss requests release their reserved amount back to unreconciled.
+- Return, loss request, and loss decision records are protected by database immutability triggers. Legacy movements with NULL process identity are unchanged.
+
+Migration: `2026-12-24-160000_CreateProcessChemicalReturnsAndLosses.php`.
