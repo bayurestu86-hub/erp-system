@@ -222,6 +222,7 @@ class ProcessChemicalAllocations extends BaseController
                 'warehouse_id' => $warehouseId,
                 'period_id' => (int) $period['id'],
                 'chemical_id' => $chemicalId,
+                'production_batch_process_id' => $processId,
                 'movement_type' => $action,
                 'movement_purpose' => 'production',
                 'quantity' => $quantity,
