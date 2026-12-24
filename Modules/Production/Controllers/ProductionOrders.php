@@ -46,8 +46,8 @@ class ProductionOrders extends BaseController
         if (! $this->validDate($orderDate)) {
             $errors[] = 'Tanggal order tidak valid.';
         }
-        if ($dueDate !== '' && ! $this->validDate($dueDate)) {
-            $errors[] = 'Tanggal jatuh tempo tidak valid.';
+        if ($dueDate !== '' && (! $this->validDate($dueDate) || ($this->validDate($orderDate) && $dueDate < $orderDate))) {
+            $errors[] = 'Tanggal jatuh tempo tidak valid atau lebih awal dari tanggal order.';
         }
         if (! is_array($lots) || count($lots) < 1) {
             $errors[] = 'Minimal satu Fabric Lot harus ditambahkan.';
@@ -63,8 +63,16 @@ class ProductionOrders extends BaseController
                 $code = strtoupper(trim((string) ($lot['lot_code'] ?? '')));
                 $fabric = strtoupper(trim((string) ($lot['fabric_code'] ?? '')));
                 $description = trim((string) ($lot['fabric_description'] ?? ''));
-                $length = $this->decimalOrNull($lot['planned_length_m'] ?? null);
-                $weight = $this->decimalOrNull($lot['planned_weight_kg'] ?? null);
+                $lengthInput = $lot['planned_length_m'] ?? null;
+                $weightInput = $lot['planned_weight_kg'] ?? null;
+                $length = $this->decimalOrNull($lengthInput);
+                $weight = $this->decimalOrNull($weightInput);
+                if ($lengthInput !== null && trim((string) $lengthInput) !== '' && $length === null) {
+                    $errors[] = 'Panjang meter pada lot ' . ($code ?: ($index + 1)) . ' harus berupa angka nol atau positif.';
+                }
+                if ($weightInput !== null && trim((string) $weightInput) !== '' && $weight === null) {
+                    $errors[] = 'Berat kg pada lot ' . ($code ?: ($index + 1)) . ' harus berupa angka nol atau positif.';
+                }
 
                 if ($code === '' || strlen($code) > 80) {
                     $errors[] = 'Lot Code pada baris ' . ($index + 1) . ' wajib diisi (maksimal 80 karakter).';
