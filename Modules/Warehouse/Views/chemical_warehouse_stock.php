@@ -74,6 +74,20 @@
 
 <?php if ($periodContext['mode'] === 'period' && $periodContext['selected'] !== null): ?>
     <?php
+    $periodSource = $periodContext['selected']['start_date'] ?? '';
+    ?>
+    <div class="card mb-3 border-start border-3 border-primary">
+        <div class="card-body py-3">
+            <h6 class="mb-2">Cara membaca saldo kimia</h6>
+            <div class="row g-2 small">
+                <div class="col-12 col-md-4"><strong>Available</strong><div class="text-body-secondary">Stok yang masih bebas digunakan / belum dialokasikan.</div></div>
+                <div class="col-12 col-md-4"><strong>Allocated</strong><div class="text-body-secondary">Stok yang sudah disisihkan untuk formulasi atau proses, tetapi belum di-issue.</div></div>
+                <div class="col-12 col-md-4"><strong>On Hand</strong><div class="text-body-secondary">Jumlah fisik yang masih menjadi persediaan. Available + Allocated.</div></div>
+            </div>
+            <div class="small text-body-secondary mt-2">Periode pertama: isi saldo awal Available dan Allocated. Periode selanjutnya: saldo awal dibawa otomatis dari saldo akhir periode sebelumnya.</div>
+        </div>
+    </div>
+    <?php
     $summaryCards = [
         ['label' => 'Jumlah Kimia', 'key' => 'chemical_count', 'icon' => 'fa-flask', 'unit' => 'bahan'],
         ['label' => 'Saldo Awal Available', 'key' => 'opening_available', 'icon' => 'fa-box-open', 'unit' => 'KG'],
@@ -394,7 +408,7 @@
                         <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="text-700 fs-10">Masukkan saldo awal Available di sini. Stok awal formulasi/Allocated dicatat terpisah, dan saldo On Hand merupakan Available ditambah Allocated.</p>
+                        <p class="text-700 fs-10">Khusus periode pertama, masukkan saldo fisik yang tersedia dan saldo kimia yang sudah berada di formulasi (Allocated). Sistem menghitung On Hand = Available + Allocated. Periode berikutnya akan mengambil saldo akhir sebelumnya secara otomatis.</p>
                         <div class="row g-3 mb-3">
                             <div class="col-12">
                                 <label class="form-label" for="chemicalOpeningChemical">Bahan Kimia</label>
@@ -427,7 +441,7 @@
                         </div>
                         <div class="row g-3 mb-3">
                             <div class="col-sm-7">
-                                <label class="form-label" for="chemicalOpeningQuantity">Saldo Awal Available</label>
+                                <label class="form-label" for="chemicalOpeningQuantity">Saldo Awal Available (belum dialokasikan)</label>
                                 <div class="input-group">
                                     <input class="form-control" id="chemicalOpeningQuantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="0,00" data-calculator required>
                                     <button class="btn btn-falcon-default" type="button" data-calculator-trigger="#chemicalOpeningQuantity" aria-label="Buka kalkulator saldo awal" title="Kalkulator">
