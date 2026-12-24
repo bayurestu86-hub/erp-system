@@ -11,6 +11,10 @@ $routes->group('warehouse', [
     'filter'    => 'auth',
 ], static function ($routes) {
     $routes->get('/', 'Home::index');
+    $routes->group('process-chemical-allocations', ['filter' => 'auth:admin'], static function ($routes) {
+        $routes->get('/', 'ProcessChemicalAllocations::index');
+        $routes->post('store', 'ProcessChemicalAllocations::store');
+    });
     $routes->get('chemical-stocks', 'ChemicalWarehouses::stockIndex', ['filter' => 'auth:admin']);
     $routes->group('chemical-warehouses', ['filter' => 'auth:admin'], static function ($routes) {
         $routes->get('/', 'ChemicalWarehouses::index');
