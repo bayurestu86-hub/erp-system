@@ -111,10 +111,10 @@
     <div class="card-header"><h6 class="mb-0">Saldo Alokasi per Process ID</h6></div>
     <div class="table-responsive">
         <table class="table table-hover mb-0">
-            <thead><tr><th>Batch / Proses</th><th>Gudang</th><th>Bahan Kimia</th><th class="text-end">Opening</th><th class="text-end">Allocated</th><th>Satuan</th></tr></thead>
+            <thead><tr><th>Batch / Proses</th><th>Gudang</th><th>Bahan Kimia</th><th class="text-end">Opening</th><th class="text-end">Sisa Alokasi</th><th>Satuan</th><th>Issue</th></tr></thead>
             <tbody>
                 <?php if ($allocations === []): ?>
-                    <tr><td colspan="6" class="text-center text-body-secondary py-4">Belum ada alokasi process-scoped pada periode ini.</td></tr>
+                    <tr><td colspan="7" class="text-center text-body-secondary py-4">Belum ada alokasi process-scoped pada periode ini.</td></tr>
                 <?php else: ?>
                     <?php foreach ($allocations as $allocation): ?>
                         <tr>
@@ -124,6 +124,19 @@
                             <td class="text-end"><?= number_format((float) $allocation['opening_quantity'], 3) ?></td>
                             <td class="text-end fw-semibold"><?= number_format((float) $allocation['quantity'], 3) ?></td>
                             <td><?= esc($allocation['unit']) ?></td>
+                            <td>
+                                <?php if ($period !== null && $period['status'] === 'open' && (float) $allocation['quantity'] > 0): ?>
+                                    <form method="post" action="<?= site_url('warehouse/process-chemical-allocations/issue') ?>" class="d-flex gap-1 align-items-center">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="allocation_id" value="<?= (int) $allocation['id'] ?>">
+                                        <input class="form-control form-control-sm" style="max-width:110px" type="number" name="quantity" min="0.001" max="<?= esc($allocation['quantity']) ?>" step="0.001" placeholder="Qty" required>
+                                        <input class="form-control form-control-sm" style="max-width:160px" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
+                                        <button type="submit" class="btn btn-sm btn-primary" onclick="return confirm('Catat pengeluaran chemical dari gudang ke proses ini?')">Issue</button>
+                                    </form>
+                                <?php else: ?>
+                                    <span class="text-body-secondary">—</span>
+                                <?php endif ?>
+                            </td>
                         </tr>
                     <?php endforeach ?>
                 <?php endif ?>
