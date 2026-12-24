@@ -24,6 +24,7 @@ return [
                 ['title' => 'Stok Formulasi', 'url' => 'warehouse/formulation-stocks'],
             ],
         ],
+        ['title' => 'Chemical Allocation Process', 'url' => 'warehouse/process-chemical-allocations'],
         ['title' => 'Master Gudang', 'url' => 'warehouse/chemical-warehouses', 'except' => ['warehouse/chemical-warehouses/*']],
         ['title' => 'Master Kimia', 'url' => 'warehouse/chemicals'],
         [
