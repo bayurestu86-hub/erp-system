@@ -1,0 +1,165 @@
+# Process Chemical Requirement, Issue, Consumption & Reconciliation
+
+Status: design baseline for implementation
+Branch: `refactor/erp-foundation`
+
+## 1. Purpose
+
+Extend process-scoped chemical allocation without changing the legacy formulation-reference workflow. Every production chemical transaction must be traceable to one exact `production_batch_processes.id`.
+
+The workflow must keep these quantities separate:
+
+1. **Theoretical requirement** — calculated from the exact formulation version and process-lot production basis.
+2. **Allocated quantity** — reserved warehouse balance; still physically in the warehouse.
+3. **Issued quantity** — physically transferred out of warehouse custody to production.
+4. **Actual consumed quantity** — chemical confirmed as used by the process.
+5. **Returned quantity** — unused chemical physically returned to warehouse.
+6. **Loss / variance** — quantity not consumed and not returned, requiring reason and approval.
+
+Allocation is not issue. Issue is not consumption. A return is not a negative consumption entry.
+
+## 2. Existing schema facts
+
+- Process identity: `production_batch_processes.id`.
+- Exact formulation version: `production_batch_processes.formulation_detail_id`.
+- Formula items: `finishing_formulation_items.detail_version_id`, `chemical_id`, `dosage`, `dosage_unit`, `sequence`.
+- Process fabric basis: `production_batch_process_lots.planned_length_m`, `planned_weight_kg`, and their actual counterparts.
+- Formula dosage is stored as a free-text unit (VARCHAR 30). The UI currently offers values including `g/L`, `%`, `% owf`, `g/m2`, `g/m²`, `ml/L`, plus inventory units. Existing data may contain additional free-text values.
+- Fabric width, bath volume / liquor ratio, and a normalized dosage basis are not stored on the process-lot record.
+- Warehouse period stock is stored in `chemical_warehouse_period_stocks`; reservations are in `chemical_warehouse_period_allocations`; movements are in `chemical_stock_movements`.
+- Existing movement history must remain intact. Legacy rows with NULL `production_batch_process_id` must not be auto-linked.
+
+## 3. Safe theoretical requirement rules
+
+The calculation service must normalize the unit string and use an explicit allow-list. It must never infer a basis from a chemical name, process name, or free-text note.
+
+| Formula unit | Required production basis | Calculation | Readiness |
+|---|---|---|---|
+| `g/m` | process actual/planned length in m | dosage × length ÷ 1,000 = kg | Supported after explicit unit registration |
+| `g/kg` | process actual/planned fabric weight in kg | dosage × weight ÷ 1,000 = kg | Supported after explicit unit registration |
+| `% owf` | fabric weight in kg | dosage ÷ 100 × fabric weight | Supported only when explicitly confirmed as mass % owf |
+| `g/m²`, `g/m2` | length and fabric width in m | dosage × length × width ÷ 1,000 = kg | Block until width is captured and unit semantics confirmed |
+| `g/L` | bath volume in L | dosage × bath volume ÷ 1,000 = kg | Block until bath volume is captured |
+| `ml/L` | bath volume in L | dosage × bath volume ÷ 1,000 = L | Block until bath volume and stock-unit compatibility are known |
+| `%` | explicit percentage basis and reference quantity | basis-specific | Block; percent alone is ambiguous |
+| `KG`, `G`, `L`, `ML`, `PCS`, `UNIT` | explicit fixed-per-batch or per-lot semantics | basis-specific | Block until master data defines the meaning |
+
+The service must return a calculation status and reason for every formula item. Unsupported or incomplete bases must be marked **Needs input**, never silently skipped or estimated.
+
+### Unit conversion
+
+- Convert only through explicit, approved conversion rules.
+- Do not convert mass to volume without a chemical-specific density record at a defined temperature/reference condition.
+- Do not treat `g/L` as `g/kg`, or `g/m²` as `g/m`.
+- Do not combine quantities whose units differ.
+- Keep the original dosage and dosage unit in the calculation snapshot for audit.
+- Round only for display and warehouse issue precision; retain calculation precision internally.
+
+## 4. Production quantity source and status
+
+For each process-lot relation:
+
+- Planned calculation uses `planned_length_m` or `planned_weight_kg`.
+- Actual calculation uses `actual_length_m` or `actual_weight_kg` only after those values are recorded and validated.
+- Actual quantity must not fall back silently to planned quantity.
+- Null, zero, or incompatible production basis blocks the affected formula line.
+- Aggregate process basis is the sum of eligible process-lot values, with the source lot identity retained in the calculation detail.
+
+## 5. Proposed persistence model
+
+Implementation should introduce immutable calculation snapshots and transaction records rather than repeatedly deriving historical requirements from a mutable master.
+
+### 5.1 Requirement run
+
+Proposed `production_process_chemical_requirements`:
+
+- `id`
+- `production_batch_process_id`
+- `formulation_detail_id`
+- `calculation_basis` (`planned` / `actual`)
+- `calculation_version`
+- `status` (`ready` / `needs_input` / `superseded`)
+- `basis_snapshot_json` (per-lot quantities and any width/bath inputs)
+- `created_by`, `created_at`
+
+Unique/current semantics must allow recalculation without overwriting earlier snapshots.
+
+### 5.2 Requirement lines
+
+Proposed `production_process_chemical_requirement_lines`:
+
+- `id`, `requirement_id`, `chemical_id`
+- `source_formulation_item_id`
+- `dosage_snapshot`, `dosage_unit_snapshot`
+- `required_quantity`, `required_unit` (nullable when blocked)
+- `calculation_status`, `calculation_note`
+- `created_at`
+
+### 5.3 Physical issue
+
+Proposed `production_process_chemical_issues`:
+
+- `id`, `production_batch_process_id`, `warehouse_id`, `period_id`
+- `chemical_id`, `allocation_id`
+- `issued_quantity`, `unit`
+- `movement_id` (link to immutable warehouse movement)
+- `issued_by`, `issued_at`, `note`
+
+Issue transaction must lock process, allocation, and period stock; ensure the process and accounting period are writable; ensure issued quantity does not exceed the remaining allocation; then atomically reduce both allocated balance and physical warehouse quantity and insert an `out` production movement with process identity. Roll back all changes on any failure.
+
+### 5.4 Consumption / return / loss
+
+Use a separate process usage ledger with event types:
+
+- `consume`: confirmed quantity used by process.
+- `return`: unused issued chemical physically returned to warehouse; this must also create an inbound warehouse movement and increase on-hand stock.
+- `loss`: measured/approved loss or variance; requires reason, operator, timestamp, and approval policy.
+
+Each event references the issue record and exact process ID. Cumulative consume + return + approved loss must not exceed issued quantity. Partial events are allowed. Corrections should be compensating events, not destructive edits to posted history.
+
+## 6. Mass balance definitions
+
+For one process and chemical, in one normalized unit:
+
+- `Issued = sum(issue events)`
+- `Consumed = sum(consume events)`
+- `Returned = sum(return events)`
+- `Loss = sum(approved loss events)`
+- `Unreconciled = Issued - Consumed - Returned - Loss`
+
+A negative unreconciled balance is a hard integrity error. A positive unreconciled balance is pending reconciliation, not automatically loss.
+
+Warehouse on-hand is reduced on issue and increased on physical return. Consumption and loss do not make another warehouse stock adjustment because the chemical has already left warehouse custody.
+
+## 7. Required controls
+
+- Every process issue/usage/return/loss has a non-null process ID.
+- Every issue references an allocation and matching warehouse, period, chemical, and unit.
+- Issue quantity cannot exceed process allocation remaining.
+- Return quantity cannot exceed issued quantity less previous consume/return/loss.
+- No cross-unit arithmetic.
+- Closed accounting periods are read-only.
+- Lock rows in a consistent order to reduce deadlocks.
+- Use database transactions for all multi-table balance changes.
+- Keep actor, timestamp, source movement, reason, and reference.
+- Prevent legacy edit/delete endpoints from changing process-linked movement history.
+- Period rollover must preserve open process allocations; issue/return movement history remains in its originating period.
+- No automatic FIFO assignment or backfilling of legacy NULL process IDs.
+
+## 8. Implementation sequence
+
+1. Add normalized dosage basis metadata and an explicit unit/basis registry; audit existing formulation unit values before enabling calculations.
+2. Capture missing process inputs only where needed (e.g. width, bath volume, liquor ratio), with units and source.
+3. Implement requirement calculation snapshots with blocked-line reporting and tests for each supported formula.
+4. Implement issue-from-allocation with atomic warehouse stock and allocation updates.
+5. Implement actual consumption, physical return, and approved loss events.
+6. Add per-process chemical mass-balance dashboard and shift/operator handover.
+7. Add MySQL integration tests for concurrency, rollback, period locks, rounding, and cross-process isolation.
+
+## 9. Explicit non-goals for the first issue release
+
+- Do not auto-convert `g/L`, `ml/L`, or `g/m²` without the missing basis data.
+- Do not assume all percent values mean `% owf`.
+- Do not auto-post loss from a positive unreconciled balance.
+- Do not delete or rewrite old movement rows.
+- Do not use formulation-reference text as a substitute for process identity.
