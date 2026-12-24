@@ -53,10 +53,16 @@ class CreateProcessChemicalRequirementSnapshots extends Migration
         $this->forge->addKey('id', false, true);
         $this->forge->addKey(['run_id', 'id'], false, false, 'idx_requirement_run_lines');
         $this->forge->addKey('chemical_id', false, false, 'idx_requirement_line_chemical');
-        $this->forge->addForeignKey('run_id', 'process_chemical_requirement_runs', 'id', 'CASCADE', 'RESTRICT', 'fk_requirement_line_run');
+        $this->forge->addForeignKey('run_id', 'process_chemical_requirement_runs', 'id', 'RESTRICT', 'RESTRICT', 'fk_requirement_line_run');
         $this->forge->addForeignKey('formulation_item_id', 'finishing_formulation_items', 'id', 'SET NULL', 'RESTRICT', 'fk_requirement_line_formulation_item');
         $this->forge->addForeignKey('chemical_id', 'chemicals', 'id', 'SET NULL', 'RESTRICT', 'fk_requirement_line_chemical');
         $this->forge->createTable('process_chemical_requirement_run_lines', true);
+
+        // Database-level guards: historical runs and lines cannot be edited or deleted.
+        $this->db->query("CREATE TRIGGER trg_requirement_runs_no_update BEFORE UPDATE ON process_chemical_requirement_runs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Requirement snapshots are immutable'");
+        $this->db->query("CREATE TRIGGER trg_requirement_runs_no_delete BEFORE DELETE ON process_chemical_requirement_runs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Requirement snapshots are immutable'");
+        $this->db->query("CREATE TRIGGER trg_requirement_lines_no_update BEFORE UPDATE ON process_chemical_requirement_run_lines FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Requirement snapshot lines are immutable'");
+        $this->db->query("CREATE TRIGGER trg_requirement_lines_no_delete BEFORE DELETE ON process_chemical_requirement_run_lines FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Requirement snapshot lines are immutable'");
     }
 
     public function down()
@@ -65,6 +71,10 @@ class CreateProcessChemicalRequirementSnapshots extends Migration
         if ($runs > 0) {
             throw new RuntimeException('Cannot drop immutable requirement history while snapshots exist. Archive/export and explicitly purge history first.');
         }
+        $this->db->query('DROP TRIGGER IF EXISTS trg_requirement_lines_no_delete');
+        $this->db->query('DROP TRIGGER IF EXISTS trg_requirement_lines_no_update');
+        $this->db->query('DROP TRIGGER IF EXISTS trg_requirement_runs_no_delete');
+        $this->db->query('DROP TRIGGER IF EXISTS trg_requirement_runs_no_update');
         $this->forge->dropTable('process_chemical_requirement_run_lines', true);
         $this->forge->dropTable('process_chemical_requirement_runs', true);
     }
