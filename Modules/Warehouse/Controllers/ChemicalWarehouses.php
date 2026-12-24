@@ -1455,6 +1455,28 @@ class ChemicalWarehouses extends BaseController
                     $allocations[(string) $allocation['formulation_reference']] = (string) $allocation['quantity'];
                 }
             }
+
+            // Pada periode pertama, allocated boleh dimasukkan langsung sebagai saldo awal
+            // kimia yang sudah berada di stok formulasi. Periode berikutnya tetap carry-forward.
+            $postedAllocated = trim($this->postString('allocated_quantity'));
+            if ($postedAllocated !== '') {
+                if (preg_match('/^\\d{1,15}(?:\\.\\d{1,3})?$/', $postedAllocated) !== 1) {
+                    throw new DomainException('Saldo awal Allocated harus berupa angka nol atau lebih dengan maksimal tiga desimal.');
+                }
+                $postedAllocatedMilli = $this->quantityInMilli($postedAllocated);
+                if ($allocations !== []) {
+                    $existingAllocatedMilli = array_sum(array_map(
+                        fn (string $value): int => $this->quantityInMilli($value),
+                        array_values($allocations)
+                    ));
+                    if ($postedAllocatedMilli !== $existingAllocatedMilli) {
+                        throw new DomainException('Saldo Allocated sudah memiliki rincian alokasi. Ubah melalui proses alokasi/release agar referensi tidak hilang.');
+                    }
+                } elseif ($postedAllocatedMilli > 0) {
+                    $allocations = ['SALDO_AWAL_FORMULASI' => $this->quantityFromMilli($postedAllocatedMilli)];
+                }
+                $allocatedMilli = $postedAllocatedMilli;
+            }
             if ($allocatedMilli > 999999999999999999 - $availableMilli) {
                 $db->transRollback();
                 return redirect()->to($redirect)->withInput()->with('error', 'Total saldo On Hand melebihi batas nilai yang dapat disimpan.');
