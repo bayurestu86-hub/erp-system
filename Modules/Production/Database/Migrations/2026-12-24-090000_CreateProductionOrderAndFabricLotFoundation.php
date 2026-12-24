@@ -193,6 +193,20 @@ class CreateProductionOrderAndFabricLotFoundation extends Migration
 
     public function down()
     {
+        $duplicateLotCodes = $this->db->query(
+            'SELECT COUNT(*) AS total FROM (
+                SELECT batch_id, lot_code
+                FROM production_batch_lots
+                GROUP BY batch_id, lot_code
+                HAVING COUNT(*) > 1
+            ) duplicate_batch_lot_codes'
+        )->getRowArray();
+        if ((int) ($duplicateLotCodes['total'] ?? 0) > 0) {
+            throw new \\RuntimeException(
+                'Cannot restore batch/lot-code uniqueness: duplicate lot codes from different Production Orders exist in a batch.'
+            );
+        }
+
         $longProcessNames = $this->db->query(
             'SELECT COUNT(*) AS total
              FROM production_batch_processes
