@@ -39,13 +39,13 @@ class ProcessChemicalMassBalanceCalculator
         }
 
         return [
-            'issued' => $issuedMilli / 1000,
-            'consumed' => $consumedMilli / 1000,
-            'returned' => $returnedMilli / 1000,
-            'approved_loss' => $approvedLossMilli / 1000,
-            'pending_loss' => $pendingLossMilli / 1000,
-            'unreconciled' => $unreconciledMilli / 1000,
-            'unreserved_unreconciled' => $unreservedMilli / 1000,
+            'issued' => (float) ($issuedMilli / 1000),
+            'consumed' => (float) ($consumedMilli / 1000),
+            'returned' => (float) ($returnedMilli / 1000),
+            'approved_loss' => (float) ($approvedLossMilli / 1000),
+            'pending_loss' => (float) ($pendingLossMilli / 1000),
+            'unreconciled' => (float) ($unreconciledMilli / 1000),
+            'unreserved_unreconciled' => (float) ($unreservedMilli / 1000),
             'status' => $status,
         ];
     }
