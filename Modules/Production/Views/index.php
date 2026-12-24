@@ -13,6 +13,9 @@
                 <p class="erp-page-subtitle">Pusat kendali proses produksi dyeing dan finishing.</p>
             </div>
             <div class="erp-page-actions">
+                <a href="<?= site_url('production/orders') ?>" class="btn btn-primary btn-sm">
+                    <span class="fas fa-clipboard-list me-1" aria-hidden="true"></span> Production Order
+                </a>
                 <a href="<?= site_url('warehouse/finishing-formulations') ?>" class="btn btn-falcon-default btn-sm">
                     <span class="fas fa-flask me-1" aria-hidden="true"></span> Master Formulasi
                 </a>
@@ -137,7 +140,7 @@
                     <span class="fas fa-layer-group fs-5 text-primary mb-3" aria-hidden="true"></span>
                     <h6 class="mb-1">Process Batch</h6>
                     <p class="fs-10 text-body-secondary mb-0">Pembuatan batch proses dan pengelompokan lot kain.</p>
-                    <span class="badge bg-secondary-subtle text-secondary mt-3">Belum tersedia</span>
+                    <a href="<?= site_url('production/orders') ?>" class="btn btn-falcon-default btn-sm mt-3">Kelola Production Order</a>
                 </div>
             </div>
             <div class="col-12 col-md-6 col-xl-3">
