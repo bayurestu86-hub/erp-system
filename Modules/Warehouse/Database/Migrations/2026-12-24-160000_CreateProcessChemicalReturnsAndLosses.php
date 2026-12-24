@@ -76,9 +76,9 @@ class CreateProcessChemicalReturnsAndLosses extends Migration
             }
         }
         foreach ([
-            'pcr_returns' => 'process_chemical_returns',
-            'pcr_loss_requests' => 'process_chemical_loss_requests',
             'pcr_loss_decisions' => 'process_chemical_loss_decisions',
+            'pcr_loss_requests' => 'process_chemical_loss_requests',
+            'pcr_returns' => 'process_chemical_returns',
         ] as $trigger => $table) {
             $this->db->query("DROP TRIGGER IF EXISTS trg_{$trigger}_no_update");
             $this->db->query("DROP TRIGGER IF EXISTS trg_{$trigger}_no_delete");
