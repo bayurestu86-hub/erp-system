@@ -321,6 +321,7 @@ $formAction = $isEdit
 </form>
 <?= $this->endSection() ?>
 
+</div>
 <?= $this->section('scripts') ?>
 <script>
     (function() {
@@ -660,5 +661,4 @@ $formAction = $isEdit
         }
     })();
 </script>
-</div>
 <?= $this->endSection() ?>

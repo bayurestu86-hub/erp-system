@@ -125,6 +125,7 @@
 
 <?= $this->endSection() ?>
 
+</div>
 <?= $this->section('scripts') ?>
 <script>
     (function() {
@@ -693,5 +694,4 @@
         }
     });
 </script>
-</div>
 <?= $this->endSection() ?>
