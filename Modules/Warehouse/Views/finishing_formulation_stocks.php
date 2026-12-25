@@ -1,6 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-warehouse-page">
 <style>
     @keyframes custom-spin {
         0% {
@@ -905,4 +906,5 @@ $fmt = static function ($value): string {
         }
     })();
 </script>
+</div>
 <?= $this->endSection() ?>

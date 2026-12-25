@@ -1,14 +1,15 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-warehouse-page">
 <div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-column flex-lg-row justify-content-between gap-3">
         <div>
-            <h5 class="erp-page-title mb-1">Chemical Allocation per Process</h5>
+            <h5 class="erp-page-title mb-1">Alokasi Kimia per Proses</h5>
             <p class="erp-page-subtitle mb-0">Alokasi bahan kimia dipisahkan berdasarkan Process ID, bukan hanya nomor formulasi.</p>
         </div>
         <a href="<?= site_url('production/process-batches') ?>" class="btn btn-falcon-default btn-sm align-self-start">Kembali ke Process Batch</a>
-        <a href="<?= site_url('warehouse/process-chemical-consumption') ?>" class="btn btn-outline-primary btn-sm align-self-start">Actual Consumption</a>
+        <a href="<?= site_url('warehouse/process-chemical-consumption') ?>" class="btn btn-outline-primary btn-sm align-self-start">Pemakaian Aktual</a>
     </div>
 </div>
 
@@ -47,7 +48,7 @@
                                 <?= esc($process['part_no']) ?> V<?= esc($process['version']) ?> ·
                                 <?= esc($process['group_name']) ?>
                             </small>
-                            <div class="mt-2"><a class="btn btn-outline-primary btn-sm" href="<?= site_url('warehouse/process-chemical-requirements/' . (int) $process['process_id']) ?>">Requirement Preview</a></div>
+                            <div class="mt-2"><a class="btn btn-outline-primary btn-sm" href="<?= site_url('warehouse/process-chemical-requirements/' . (int) $process['process_id']) ?>">Pratinjau Kebutuhan Kimia</a></div>
                         </div>
                         <span class="badge bg-secondary-subtle text-secondary align-self-start"><?= esc(ucfirst($process['process_status'])) ?></span>
                     </div>
@@ -188,4 +189,5 @@
     });
 })();
 </script>
+</div>
 <?= $this->endSection() ?>

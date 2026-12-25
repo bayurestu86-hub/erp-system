@@ -379,3 +379,45 @@ body.modal-open .sticky-top {
     background: rgba(255, 255, 255, 0.4);
   }
 }
+
+
+/* Warehouse module UI standard */
+.erp-warehouse-page{display:flex;flex-direction:column;gap:1rem;min-width:0;color:var(--falcon-body-color,var(--bs-body-color))}
+.erp-warehouse-page>*{min-width:0;margin-top:0!important;margin-bottom:0!important}
+.erp-warehouse-page .erp-page-header{margin:0!important}
+.erp-warehouse-page .erp-page-header .card-body{min-height:5rem;align-items:center}
+.erp-warehouse-page .erp-page-title{line-height:1.35}
+.erp-warehouse-page .erp-page-subtitle{line-height:1.55}
+.erp-warehouse-page .card{overflow:hidden;border:1px solid var(--erp-border);background:var(--erp-surface)}
+.erp-warehouse-page .card-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem;padding:.85rem 1rem;background:var(--erp-surface-muted)}
+.erp-warehouse-page .card-header h1,.erp-warehouse-page .card-header h2,.erp-warehouse-page .card-header h3,.erp-warehouse-page .card-header h4,.erp-warehouse-page .card-header h5,.erp-warehouse-page .card-header h6{margin:0;color:var(--falcon-heading-color,var(--bs-heading-color));font-size:.86rem;font-weight:700}
+.erp-warehouse-page .card-body{min-width:0}
+.erp-warehouse-page .alert{margin:0;border:1px solid var(--erp-border);border-radius:.65rem;line-height:1.55}
+.erp-warehouse-page .form-label{display:block;margin-bottom:.35rem;font-size:.76rem;font-weight:650}
+.erp-warehouse-page .form-text,.erp-warehouse-page .text-body-secondary{line-height:1.5}
+.erp-warehouse-page .form-control,.erp-warehouse-page .form-select{min-width:0;min-height:2.45rem;border-color:var(--erp-border);background-color:var(--bs-form-control-bg,var(--erp-surface));color:var(--bs-body-color,inherit)}
+.erp-warehouse-page textarea.form-control{min-height:5rem}
+.erp-warehouse-page .input-group-text{border-color:var(--erp-border);background:var(--erp-surface-muted);color:var(--falcon-secondary-color,var(--bs-secondary-color))}
+.erp-warehouse-page .table-responsive{width:100%;border-radius:0;overscroll-behavior-x:contain}
+.erp-warehouse-page .table{margin-bottom:0;font-size:.76rem;font-variant-numeric:tabular-nums}
+.erp-warehouse-page .table thead th{padding:.75rem .7rem;background:var(--erp-surface-muted);color:var(--falcon-secondary-color,var(--bs-secondary-color));line-height:1.4}
+.erp-warehouse-page .table tbody td{padding:.68rem .7rem;line-height:1.45}
+.erp-warehouse-page .table tbody tr:last-child>*{border-bottom-width:0}
+.erp-warehouse-page .table .form-control,.erp-warehouse-page .table .form-select{min-height:2.15rem;font-size:.75rem}
+.erp-warehouse-page .table .btn{white-space:nowrap}
+.erp-warehouse-page .badge{display:inline-flex;align-items:center;gap:.25rem;min-height:1.35rem;padding:.28rem .5rem;border-radius:.4rem;font-size:.68rem;line-height:1.2}
+.erp-warehouse-page .row.g-3>[class*="col-"]>.card{height:100%}
+.erp-warehouse-page .btn{min-height:2.15rem}
+.erp-warehouse-page .btn-sm{min-height:1.9rem;padding:.35rem .65rem}
+.erp-warehouse-page .dropdown-menu{max-height:min(70vh,32rem);overflow-y:auto}
+.erp-warehouse-page .table .text-end{white-space:nowrap}
+@media(max-width:767.98px){
+ .erp-warehouse-page{gap:.75rem}
+ .erp-warehouse-page .erp-page-header .card-body{align-items:stretch!important;gap:.85rem!important}
+ .erp-warehouse-page .erp-page-actions{width:100%}
+ .erp-warehouse-page .erp-page-actions>*{flex:1 1 auto}
+ .erp-warehouse-page .card-header{padding:.75rem .85rem}
+ .erp-warehouse-page .card-body{padding:.85rem}
+ .erp-warehouse-page .table{font-size:.72rem}
+ .erp-warehouse-page .table tbody td{padding:.58rem .55rem}
+}

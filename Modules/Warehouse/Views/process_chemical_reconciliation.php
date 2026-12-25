@@ -1,8 +1,9 @@
 <?= $this->extend($pageLayout) ?>
 <?= $this->section('content') ?>
+<div class="erp-warehouse-page">
 <div class="card mb-3 erp-page-header"><div class="card-body d-flex flex-column flex-lg-row justify-content-between gap-3">
-<div><h5 class="erp-page-title mb-1">Chemical Return & Loss Control</h5><p class="erp-page-subtitle mb-0">Catat chemical yang dikembalikan secara fisik dan ajukan loss untuk persetujuan. Sisa issue bukan otomatis loss.</p></div>
-<a href="<?= site_url('warehouse/process-chemical-consumption') ?>" class="btn btn-falcon-default btn-sm align-self-start">Actual Consumption</a>
+<div><h5 class="erp-page-title mb-1">Retur & Pengendalian Loss Kimia</h5><p class="erp-page-subtitle mb-0">Catat chemical yang dikembalikan secara fisik dan ajukan loss untuk persetujuan. Sisa issue bukan otomatis loss.</p></div>
+<a href="<?= site_url('warehouse/process-chemical-consumption') ?>" class="btn btn-falcon-default btn-sm align-self-start">Pemakaian Aktual</a>
 </div></div>
 <?php if(session()->getFlashdata('success')): ?><div class="alert alert-success"><?= esc(session()->getFlashdata('success')) ?></div><?php endif ?>
 <?php if(session()->getFlashdata('error')): ?><div class="alert alert-danger"><?= esc(session()->getFlashdata('error')) ?></div><?php endif ?>
@@ -31,4 +32,5 @@
 <?php if($period!==null && $period['status']==='open'): ?><form method="post" action="<?= site_url('warehouse/process-chemical-reconciliation/loss-decision') ?>" class="d-flex gap-1"><?= csrf_field() ?><input type="hidden" name="request_id" value="<?= (int)$loss['id'] ?>"><button name="decision" value="approved" class="btn btn-sm btn-success">Approve</button><button name="decision" value="rejected" class="btn btn-sm btn-outline-danger">Reject</button></form><?php else: ?>Read only<?php endif ?>
 </td></tr><?php endforeach ?>
 </tbody></table></div></div>
+</div>
 <?= $this->endSection() ?>

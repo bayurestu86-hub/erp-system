@@ -1,10 +1,11 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-warehouse-page">
 <div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-column flex-lg-row justify-content-between gap-3">
         <div>
-            <h5 class="erp-page-title mb-1">Actual Chemical Consumption</h5>
+            <h5 class="erp-page-title mb-1">Pemakaian Aktual Kimia</h5>
             <p class="erp-page-subtitle mb-0">Catat jumlah chemical yang benar-benar digunakan dari setiap transaksi issue. Issue bukan berarti chemical sudah habis dikonsumsi.</p>
         </div>
         <a href="<?= site_url('warehouse/process-chemical-allocations') ?>" class="btn btn-falcon-default btn-sm align-self-start">Kembali ke Allocation / Issue</a>
@@ -66,5 +67,6 @@
             </tbody>
         </table>
     </div>
+</div>
 </div>
 <?= $this->endSection() ?>
