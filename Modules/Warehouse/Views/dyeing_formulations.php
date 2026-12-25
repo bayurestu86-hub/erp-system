@@ -41,7 +41,7 @@
     </div>
 </div>
 
-</div>
+
 <?= $this->section('scripts') ?>
 <script>
     // Handle warehouse settings form submission via AJAX
@@ -100,4 +100,5 @@
 </script>
 <?= $this->endSection() ?>
 
+</div>
 <?= $this->endSection() ?>
