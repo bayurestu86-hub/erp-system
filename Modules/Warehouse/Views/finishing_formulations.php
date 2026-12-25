@@ -1,6 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-warehouse-page">
 <div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
@@ -692,4 +693,5 @@
         }
     });
 </script>
+</div>
 <?= $this->endSection() ?>

@@ -37,6 +37,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<div class="erp-warehouse-page">
 <?php
 $oldChemicalIds = old('chemical_id');
 $oldDosages = old('dosage');
@@ -659,4 +660,5 @@ $formAction = $isEdit
         }
     })();
 </script>
+</div>
 <?= $this->endSection() ?>
