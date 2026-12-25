@@ -319,6 +319,7 @@ $formAction = $isEdit
         </button>
     </div>
 </form>
+</div>
 <?= $this->endSection() ?>
 
 
