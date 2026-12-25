@@ -81,7 +81,14 @@
     }
 
     input.setCustomValidity(message);
-    if (message && report) { input.reportValidity(); }
+    var errorNode = modalElement ? modalElement.querySelector('.erp-calculator-error') : null;
+    if (errorNode && modalElement.classList.contains('show')) {
+      errorNode.textContent = message;
+      errorNode.classList.toggle('d-none', message === '');
+    }
+    if (message && report && (!modalElement || !modalElement.classList.contains('show'))) {
+      input.reportValidity();
+    }
     return message === '';
   }
 
@@ -179,6 +186,11 @@
     state.operator = null;
     state.waitingForOperand = false;
     updateDisplay();
+    var errorNode = modalElement ? modalElement.querySelector('.erp-calculator-error') : null;
+    if (errorNode) {
+      errorNode.textContent = '';
+      errorNode.classList.add('d-none');
+    }
     parentModalElement = input.closest('.modal.show');
     if (parentModalElement && parentModalElement !== modalElement) {
       parentModal = global.bootstrap.Modal.getOrCreateInstance(parentModalElement);
@@ -212,6 +224,7 @@
               '<div class="erp-calculator-expression"></div>' +
               '<output class="erp-calculator-value">0,00</output>' +
             '</div>' +
+            '<div class="erp-calculator-error alert alert-danger py-2 mb-3 d-none" role="alert"></div>' +
             '<div class="erp-calculator-keys">' +
               '<button type="button" class="btn btn-falcon-default" data-calc-action="clear">C</button>' +
               '<button type="button" class="btn btn-falcon-default" data-calc-action="sign">±</button>' +
