@@ -263,7 +263,7 @@ $fieldLabels = [
 </div>
 <?= $this->endSection() ?>
 
-</div>
+
 <?= $this->section('scripts') ?>
 <script>
     (function() {
