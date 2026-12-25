@@ -432,7 +432,7 @@ $fmt = static function ($value): string {
 </div>
 <?= $this->endSection() ?>
 
-</div>
+
 <?= $this->section('scripts') ?>
 <script>
     (function() {
