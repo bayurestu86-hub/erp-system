@@ -1,6 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-warehouse-page">
 <?php
 $warehouseId = (int) $warehouse['id'];
 $stockUrl = site_url('warehouse/chemical-warehouses/' . $warehouseId . '/stock');
@@ -1645,4 +1646,5 @@ $fieldLabels = [
         <?php endif; ?>
     })();
 </script>
+</div>
 <?= $this->endSection() ?>
