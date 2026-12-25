@@ -85,7 +85,7 @@
                                 </div>
                                 <div class="col-6 col-md-2">
                                     <label class="form-label">Jumlah</label>
-                                    <input class="form-control" type="number" name="quantity" min="0.001" step="0.001" required placeholder="0.000">
+                                    <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control" type="text" name="quantity" data-min-value="0.001" required placeholder="0.000">
                                 </div>
                                 <div class="col-6 col-md-1">
                                     <label class="form-label">Aksi</label>
@@ -131,7 +131,7 @@
                                     <form method="post" action="<?= site_url('warehouse/process-chemical-allocations/issue') ?>" class="d-flex gap-1 align-items-center">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="allocation_id" value="<?= (int) $allocation['id'] ?>">
-                                        <input class="form-control form-control-sm" style="max-width:110px" type="number" name="quantity" min="0.001" max="<?= esc($allocation['quantity']) ?>" step="0.001" placeholder="Qty" required>
+                                        <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control form-control-sm" style="max-width:110px" type="text" name="quantity" data-min-value="0.001" data-max-value="<?= esc($allocation['quantity']) ?>" placeholder="Qty" required>
                                         <input class="form-control form-control-sm" style="max-width:160px" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
                                         <button type="submit" class="btn btn-sm btn-primary" onclick="return confirm('Catat pengeluaran chemical dari gudang ke proses ini?')">Issue</button>
                                     </form>

@@ -71,8 +71,8 @@
                             <td><input class="form-control form-control-sm" name="lots[0][lot_code]" required></td>
                             <td><input class="form-control form-control-sm" name="lots[0][fabric_code]" required></td>
                             <td><input class="form-control form-control-sm" name="lots[0][fabric_description]"></td>
-                            <td><input class="form-control form-control-sm" type="number" min="0.001" step="0.001" name="lots[0][planned_length_m]"></td>
-                            <td><input class="form-control form-control-sm" type="number" min="0.001" step="0.001" name="lots[0][planned_weight_kg]"></td>
+                            <td><input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control form-control-sm" type="text" data-min-value="0.001" name="lots[0][planned_length_m]"></td>
+                            <td><input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control form-control-sm" type="text" data-min-value="0.001" name="lots[0][planned_weight_kg]"></td>
                             <td><button type="button" class="btn btn-link text-danger p-1 remove-lot" aria-label="Hapus lot"><span class="fas fa-times"></span></button></td>
                         </tr>
                     </tbody>
@@ -130,8 +130,8 @@
             <td><input class="form-control form-control-sm" name="lots[${index}][lot_code]" required></td>
             <td><input class="form-control form-control-sm" name="lots[${index}][fabric_code]" required></td>
             <td><input class="form-control form-control-sm" name="lots[${index}][fabric_description]"></td>
-            <td><input class="form-control form-control-sm" type="number" min="0.001" step="0.001" name="lots[${index}][planned_length_m]"></td>
-            <td><input class="form-control form-control-sm" type="number" min="0.001" step="0.001" name="lots[${index}][planned_weight_kg]"></td>
+            <td><input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control form-control-sm" type="text" data-min-value="0.001" name="lots[${index}][planned_length_m]"></td>
+            <td><input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control form-control-sm" type="text" data-min-value="0.001" name="lots[${index}][planned_weight_kg]"></td>
             <td><button type="button" class="btn btn-link text-danger p-1 remove-lot" aria-label="Hapus lot"><span class="fas fa-times"></span></button></td>`;
         body.appendChild(row);
     });

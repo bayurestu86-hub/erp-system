@@ -341,7 +341,7 @@
                     </td>
                     <td>
                         <div class="input-group input-group-sm">
-                            <input class="form-control" name="items[__INDEX__][quantity]" type="text" inputmode="decimal" maxlength="24" data-calculator data-calculator-precision="3" data-calculator-locale-format="true" required disabled placeholder="0,000" data-min-value="0.001">
+                            <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" class="form-control" name="items[__INDEX__][quantity]" type="text" inputmode="decimal" maxlength="24" data-calculator data-calculator-precision="3" data-calculator-locale-format="false" required disabled placeholder="0,000" data-min-value="0.001">
                             <button class="btn btn-falcon-default" type="button" data-calculator-trigger aria-label="Buka kalkulator jumlah" title="Kalkulator" disabled>
                                 <span class="fas fa-calculator" aria-hidden="true"></span>
                             </button>
@@ -444,7 +444,7 @@
                             <div class="col-md-5">
                                 <label class="form-label" for="chemicalOpeningQuantity">Saldo Awal Available</label>
                                 <div class="input-group">
-                                    <input class="form-control" id="chemicalOpeningQuantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="0,00" data-calculator required>
+                                    <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" class="form-control" id="chemicalOpeningQuantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="0,00" data-calculator required>
                                     <button class="btn btn-falcon-default" type="button" data-calculator-trigger="#chemicalOpeningQuantity" aria-label="Buka kalkulator saldo awal Available" title="Kalkulator">
                                         <span class="fas fa-calculator" aria-hidden="true"></span>
                                     </button>
@@ -453,7 +453,7 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label" for="chemicalOpeningAllocatedQuantity">Saldo Awal Allocated</label>
-                                <input class="form-control" id="chemicalOpeningAllocatedQuantity" name="allocated_quantity" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="0,000" value="0">
+                                <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator class="form-control" id="chemicalOpeningAllocatedQuantity" name="allocated_quantity" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="0,000" value="0">
                                 <small class="text-body-secondary">Kimia yang sudah berada di stok formulasi.</small>
                             </div>
                             <div class="col-md-3">

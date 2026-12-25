@@ -53,7 +53,7 @@
                                     <form method="post" action="<?= site_url('warehouse/process-chemical-consumption/store') ?>" class="d-flex gap-1 align-items-center">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="issue_id" value="<?= (int) $issue['issue_id'] ?>">
-                                        <input class="form-control form-control-sm" style="max-width:110px" type="number" name="quantity" min="0.001" max="<?= esc($issue['remaining_quantity']) ?>" step="0.001" placeholder="Qty" required>
+                                        <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control form-control-sm" style="max-width:110px" type="text" name="quantity" data-min-value="0.001" data-max-value="<?= esc($issue['remaining_quantity']) ?>" placeholder="Qty" required>
                                         <input class="form-control form-control-sm" style="max-width:150px" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
                                         <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
                                     </form>

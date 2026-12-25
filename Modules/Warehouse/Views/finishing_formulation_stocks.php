@@ -188,7 +188,7 @@ $fmt = static function ($value): string {
                 <div class="col-12 col-sm-6 col-lg-2">
                     <label class="form-label" for="formulationStockQuantity">Jumlah (KG)</label>
                     <div class="input-group">
-                        <input class="form-control" id="formulationStockQuantity" name="quantity" type="text" inputmode="decimal" maxlength="16" value="<?= esc((string) old('quantity'), 'attr') ?>" data-calculator data-calculator-precision="3" data-calculator-locale-format="false" data-calculator-trim-trailing-zeros="true" required placeholder="0.000" <?= ! $canRecord ? 'disabled' : '' ?>>
+                        <input title="Klik untuk membuka kalkulator" class="form-control" id="formulationStockQuantity" name="quantity" type="text" inputmode="decimal" maxlength="16" value="<?= esc((string) old('quantity'), 'attr') ?>" data-calculator data-calculator-precision="3" data-calculator-locale-format="false" data-calculator-trim-trailing-zeros="true" required placeholder="0.000" <?= ! $canRecord ? 'disabled' : '' ?>>
                         <button class="btn btn-falcon-default" type="button" data-calculator-trigger="#formulationStockQuantity" aria-label="Buka kalkulator jumlah" title="Kalkulator" <?= ! $canRecord ? 'disabled' : '' ?>>
                             <span class="fas fa-calculator" aria-hidden="true"></span>
                         </button>
@@ -229,8 +229,8 @@ $fmt = static function ($value): string {
                     <option value="active">Aktif</option>
                     <option value="inactive">Tidak aktif</option>
                 </select></div>
-            <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfMin">Saldo ≥ KG</label><input class="form-control form-control-sm text-end" id="fsfMin" type="number" step="0.001" name="min_stock" placeholder="0"></div>
-            <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfMax">Saldo ≤ KG</label><input class="form-control form-control-sm text-end" id="fsfMax" type="number" step="0.001" name="max_stock" placeholder="∞"></div>
+            <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfMin">Saldo ≥ KG</label><input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control form-control-sm text-end" id="fsfMin" type="text" name="min_stock" placeholder="0"></div>
+            <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfMax">Saldo ≤ KG</label><input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control form-control-sm text-end" id="fsfMax" type="text" name="max_stock" placeholder="∞"></div>
             <div class="col-12 col-xl-auto"><button class="btn btn-falcon-default btn-sm w-100" type="button" id="formulationStockFilterReset" title="Reset filter pencarian tabel saldo"><span class="fas fa-undo me-1" aria-hidden="true"></span>Reset</button></div>
         </div>
         <div class="table-responsive scrollbar">
@@ -342,7 +342,7 @@ $fmt = static function ($value): string {
                                             <?php if ($current > 0): ?>
                                                 <span class="fs-11 text-700">Sudah ada. Gunakan Edit.</span>
                                             <?php else: ?>
-                                                <input class="form-control form-control-sm text-end erp-num" type="text" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="0"
+                                                <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator class="form-control form-control-sm text-end erp-num" type="text" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="0"
                                                     name="quantities[<?= (int) $formulation['id'] ?>]"
                                                     aria-label="Saldo awal <?= esc($formulation['part_no'] . ' versi ' . $formulation['version'], 'attr') ?>">
                                             <?php endif; ?>
@@ -380,7 +380,7 @@ $fmt = static function ($value): string {
                     <p class="fs-10 text-700 mb-3">Saldo awal saat ini: <span id="formulationEditCurrent" class="fw-semi-bold"></span> KG. Perubahan dicatat sebagai koreksi di riwayat, tidak menimpa angka lama.</p>
                     <div class="mb-2">
                         <label class="form-label" for="formulationEditQuantity">Saldo awal baru (KG)</label>
-                        <input class="form-control" id="formulationEditQuantity" name="opening_quantity" type="text" inputmode="decimal" maxlength="16" required>
+                        <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator class="form-control" id="formulationEditQuantity" name="opening_quantity" type="text" inputmode="decimal" maxlength="16" required>
                     </div>
                     <div class="mb-2">
                         <label class="form-label" for="formulationEditReference">Referensi</label>

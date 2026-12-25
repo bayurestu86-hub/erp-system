@@ -41,3 +41,8 @@
 .erp-calculator-keys [data-calc-action="apply"] {
   grid-column: span 2;
 }
+
+
+/* Quantity fields open the shared ERP calculator on focus/click. */
+input[data-calculator]{cursor:pointer;}
+input[data-calculator]:focus{border-color:var(--falcon-primary, var(--bs-primary));}
