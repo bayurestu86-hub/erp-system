@@ -37,7 +37,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<div class="erp-warehouse-page">
+<div class="erp-app-page">
 <?php
 $oldChemicalIds = old('chemical_id');
 $oldDosages = old('dosage');
