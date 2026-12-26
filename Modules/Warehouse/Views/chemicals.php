@@ -106,7 +106,7 @@
                 <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <p class="fs-10 text-700 mb-3">
+                <p class="fs-10 text-body-secondary mb-3">
                     Atur faktor KG untuk setiap satuan. Faktor berlaku sama untuk semua bahan kimia; satuan yang belum diatur menggunakan faktor 1.
                     Contoh: 1 KG = 1 dan 1 G = 0.001.
                 </p>
@@ -161,7 +161,7 @@
                             <?php endforeach; ?>
                             <?php if ($conversions === []): ?>
                                 <tr>
-                                    <td class="text-center text-700" colspan="3">Belum ada faktor khusus. Semua satuan menggunakan faktor default 1.</td>
+                                    <td class="text-center text-body-secondary" colspan="3">Belum ada faktor khusus. Semua satuan menggunakan faktor default 1.</td>
                                 </tr>
                             <?php endif; ?>
                         </tbody>
@@ -333,7 +333,7 @@
                     }
 
                     if (data.conversions.length === 0) {
-                        conversionRows.innerHTML = '<tr><td class="text-center text-700" colspan="3">Belum ada faktor khusus. Semua satuan menggunakan faktor default 1.</td></tr>';
+                        conversionRows.innerHTML = '<tr><td class="text-center text-body-secondary" colspan="3">Belum ada faktor khusus. Semua satuan menggunakan faktor default 1.</td></tr>';
                         return;
                     }
 
