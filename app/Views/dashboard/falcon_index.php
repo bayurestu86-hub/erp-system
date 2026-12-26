@@ -1,6 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-app-page">
 <?php
 $erp       = config('Erp');
 $lockLabel = $erp->lockTimeout <= 0
@@ -58,7 +59,7 @@ $lockLabel = $erp->lockTimeout <= 0
                         <div class="col-sm-6 col-lg-4">
                             <a class="erp-module-tile d-flex align-items-center text-decoration-none" href="<?= site_url((string) $url) ?>">
                                 <span class="erp-module-icon me-3"><span class="<?= esc($module['icon']) ?>"></span></span>
-                                <span class="fw-semi-bold text-900"><?= esc($module['title']) ?></span>
+                                <span class="fw-semi-bold text-body"><?= esc($module['title']) ?></span>
                             </a>
                         </div>
                     <?php endforeach; ?>
@@ -74,12 +75,13 @@ $lockLabel = $erp->lockTimeout <= 0
             <div class="card-body">
                 <?php foreach (['Framework' => 'CodeIgniter ' . \CodeIgniter\CodeIgniter::CI_VERSION, 'PHP' => PHP_VERSION, 'Database' => \Config\Database::connect()->DBDriver, 'Kunci otomatis' => $lockLabel] as $k => $v): ?>
                     <div class="d-flex justify-content-between border-bottom border-dashed py-2">
-                        <h6 class="mb-0 text-900 fs-10"><?= $k ?></h6>
+                        <h6 class="mb-0 text-body fs-10"><?= $k ?></h6>
                         <span class="fs-10 text-600"><?= esc($v) ?></span>
                     </div>
                 <?php endforeach; ?>
             </div>
         </div>
     </div>
+</div>
 </div>
 <?= $this->endSection() ?>
