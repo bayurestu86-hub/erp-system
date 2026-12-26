@@ -78,7 +78,7 @@
                         </tr>
                     <?php endforeach; ?>
                     <?php if ($conversions === []): ?>
-                        <tr><td class="text-center text-700" colspan="3">Belum ada faktor khusus. Semua satuan menggunakan faktor default 1.</td></tr>
+                        <tr><td class="text-center text-body-secondary" colspan="3">Belum ada faktor khusus. Semua satuan menggunakan faktor default 1.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
