@@ -1,12 +1,13 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-app-page">
 
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0"><span class="fas fa-warehouse me-2 text-primary" aria-hidden="true"></span>Gudang</h5>
-            <p class="fs-10 mb-0">Ringkasan stok bahan kimia dan formulasi.
+            <h5 class="mb-0 erp-page-title"><span class="fas fa-warehouse me-2 text-primary" aria-hidden="true"></span>Gudang</h5>
+            <p class="erp-page-subtitle">Ringkasan stok bahan kimia dan formulasi.
                 <?php if (! empty($isAdmin)): ?>
                     <?php if ($period !== null): ?>
                         Periode: <span class="fw-semi-bold"><?= esc($period['name']) ?></span>.
@@ -17,7 +18,7 @@
             </p>
         </div>
         <?php if (! empty($isAdmin)): ?>
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-2 erp-page-actions">
                 <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/chemical-stocks') ?>"><span class="fas fa-boxes me-1" aria-hidden="true"></span>Stok Kimia</a>
                 <a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/formulation-stocks') ?>">Stok Formulasi</a>
                 <div class="dropdown">
@@ -74,9 +75,9 @@
                     <div class="card-body d-flex align-items-center gap-3">
                         <span class="erp-kpi-icon is-<?= esc($kpi['tone'], 'attr') ?>"><span class="fas <?= esc($kpi['icon'], 'attr') ?>" aria-hidden="true"></span></span>
                         <div>
-                            <div class="fs-11 text-600"><?= esc($kpi['label']) ?></div>
+                            <div class="fs-11 text-body-secondary"><?= esc($kpi['label']) ?></div>
                             <div class="erp-kpi-value"><?= esc($kpi['value']) ?></div>
-                            <div class="fs-11 text-600"><?= esc($kpi['note']) ?></div>
+                            <div class="fs-11 text-body-secondary"><?= esc($kpi['note']) ?></div>
                         </div>
                     </div>
                 </div>
@@ -101,7 +102,7 @@
                     <?php else: ?>
                         <div class="table-responsive scrollbar">
                             <table class="table table-sm fs-10 mb-0">
-                                <thead class="bg-200">
+                                <thead class="bg-body-tertiary">
                                     <tr>
                                         <th>Gudang</th>
                                         <th class="text-end">Transaksi</th>
@@ -135,7 +136,7 @@
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="mb-0">Transaksi terakhir</h6>
-                    <span class="fs-11 text-600">Tanpa saldo awal</span>
+                    <span class="fs-11 text-body-secondary">Tanpa saldo awal</span>
                 </div>
                 <div class="card-body pt-0">
                     <?php if ($recentMovements === []): ?>
@@ -146,7 +147,7 @@
                     <?php else: ?>
                         <div class="table-responsive scrollbar">
                             <table class="table table-sm fs-10 mb-0 text-nowrap">
-                                <thead class="bg-200">
+                                <thead class="bg-body-tertiary">
                                     <tr>
                                         <th>Waktu</th>
                                         <th>Gudang</th>
@@ -176,4 +177,5 @@
     </div>
 <?php endif; ?>
 
+</div>
 <?= $this->endSection() ?>

@@ -1,12 +1,8 @@
 <?php
 
 /**
- * Manifest modul Warehouse. Dibaca oleh App\Libraries\ModuleManager
- * untuk menyusun sidebar & dashboard. Hapus 'url' dan isi 'children'
- * bila modul punya beberapa halaman.
- *
- * Opsi item menu (opsional): 'match' / 'except' berisi pola glob path,
- * untuk kasus ketika dua menu berbagi awalan URL yang sama.
+ * Manifest modul Warehouse: menu dikelompokkan berdasarkan alur kerja.
+ * Akses Warehouse saat ini khusus Administrator; manifest dan route harus sama.
  */
 return [
     'title'   => 'Gudang',
@@ -14,23 +10,43 @@ return [
     'group'   => 'Modul',
     'order'   => 40,
     'enabled' => true,
+    'roles'   => ['admin'],
     'children' => [
-        ['title' => 'Ringkasan', 'url' => 'warehouse', 'except' => ['warehouse/*']],
+        ['title' => 'Ringkasan Gudang', 'url' => 'warehouse', 'except' => ['warehouse/*']],
         [
-            'title' => 'Stok',
+            'title' => 'Persediaan',
             'children' => [
-                // Landing -> redirect ke stok gudang kimia aktif; halaman stok ada di chemical-warehouses/{id}/stock
                 ['title' => 'Stok Kimia', 'url' => 'warehouse/chemical-stocks', 'match' => ['warehouse/chemical-warehouses/*']],
                 ['title' => 'Stok Formulasi', 'url' => 'warehouse/formulation-stocks'],
+                ['title' => 'Master Gudang', 'url' => 'warehouse/chemical-warehouses', 'except' => ['warehouse/chemical-warehouses/*']],
             ],
         ],
-        ['title' => 'Master Gudang', 'url' => 'warehouse/chemical-warehouses', 'except' => ['warehouse/chemical-warehouses/*']],
-        ['title' => 'Master Kimia', 'url' => 'warehouse/chemicals'],
         [
-            'title' => 'Master Formulasi',
+            'title' => 'Operasional Produksi',
             'children' => [
-                ['title' => 'Dyeing', 'url' => 'warehouse/dyeing-formulations'],
-                ['title' => 'Finishing', 'url' => 'warehouse/finishing-formulations'],
+                ['title' => 'Alokasi & Issue Kimia Proses', 'url' => 'warehouse/process-chemical-allocations'],
+                ['title' => 'Pemakaian Aktual', 'url' => 'warehouse/process-chemical-consumption'],
+                ['title' => 'Retur & Pengajuan Loss', 'url' => 'warehouse/process-chemical-reconciliation'],
+            ],
+        ],
+        [
+            'title' => 'Monitoring & Kontrol',
+            'children' => [
+                ['title' => 'Process Chemical Mass Balance', 'url' => 'warehouse/process-chemical-mass-balance'],
+            ],
+        ],
+        [
+            'title' => 'Master Data',
+            'children' => [
+                ['title' => 'Master Kimia', 'url' => 'warehouse/chemicals'],
+                ['title' => 'Konversi Satuan Kimia', 'url' => 'warehouse/chemicals/conversions'],
+                [
+                    'title' => 'Master Formulasi',
+                    'children' => [
+                        ['title' => 'Dyeing', 'url' => 'warehouse/dyeing-formulations'],
+                        ['title' => 'Finishing', 'url' => 'warehouse/finishing-formulations'],
+                    ],
+                ],
             ],
         ],
     ],

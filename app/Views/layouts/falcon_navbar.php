@@ -95,7 +95,10 @@ $periodLabel = $periodContext['mode'] === 'all'
                     </div>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= site_url('auth/lock') ?>" data-erp-lock><span class="fas fa-lock me-2 fs-10"></span>Kunci layar</a>
-                    <a class="dropdown-item" href="<?= site_url('auth/logout') ?>" data-full><span class="fas fa-sign-out-alt me-2 fs-10"></span>Keluar</a>
+                    <form action="<?= site_url('auth/logout') ?>" method="POST" class="m-0" data-full>
+                        <?= csrf_field() ?>
+                        <button class="dropdown-item w-100 text-start" type="submit"><span class="fas fa-sign-out-alt me-2 fs-10"></span>Keluar</button>
+                    </form>
                 </div>
             </div>
         </li>

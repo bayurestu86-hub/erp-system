@@ -1,13 +1,14 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-app-page">
 
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body">
         <div class="row flex-between-center">
             <div class="col-sm-auto">
-                <h5 class="mb-0"><span class="fas fa-id-badge me-2 text-primary"></span>SDM (HRM)</h5>
-                <p class="fs-10 mb-0">Modul HRM siap dikembangkan.</p>
+                <h5 class="mb-0 erp-page-title"><span class="fas fa-id-badge me-2 text-primary"></span>SDM (HRM)</h5>
+                <p class="erp-page-subtitle">Modul HRM siap dikembangkan.</p>
             </div>
         </div>
     </div>
@@ -26,4 +27,5 @@
     </div>
 </div>
 
+</div>
 <?= $this->endSection() ?>

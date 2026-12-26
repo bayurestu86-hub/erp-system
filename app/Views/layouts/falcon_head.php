@@ -40,4 +40,4 @@ $pageTitle = ! empty($title) ? $title . ' - ' . $erp->appName : $erp->appName;
 <link href="<?= base_url('falcon/vendors/choices/choices.min.css') ?>" rel="stylesheet">
 <link href="<?= base_url('falcon/assets/css/theme.min.css') ?>" rel="stylesheet" id="style-default">
 <link href="<?= base_url('falcon/assets/css/user.min.css') ?>" rel="stylesheet" id="user-style-default">
-<link href="<?= base_url('assets/css/erp.css') ?>" rel="stylesheet">
+<link href="<?= base_url('assets/css/erp.css') . '?v=' . filemtime(FCPATH . 'assets/css/erp.css') ?>" rel="stylesheet">

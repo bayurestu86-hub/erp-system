@@ -14,16 +14,30 @@
     waitingForOperand: false
   };
 
-  function parseValue(value) {
+  function parseValue(value, input) {
     var normalized = String(value || '').trim().replace(/\s/g, '');
     if (!normalized) { return null; }
 
-    if (normalized.indexOf(',') !== -1 && normalized.indexOf('.') !== -1) {
-      normalized = normalized.replace(/\./g, '').replace(',', '.');
-    } else if (normalized.indexOf(',') !== -1) {
+    var localeFormat = input && input.dataset.calculatorLocaleFormat === 'true';
+    var hasComma = normalized.indexOf(',') !== -1;
+    var hasDot = normalized.indexOf('.') !== -1;
+
+    if (localeFormat) {
+      if (hasComma && hasDot) {
+        normalized = normalized.replace(/\./g, '').replace(',', '.');
+      } else if (hasComma) {
+        normalized = normalized.replace(',', '.');
+      } else if (/^-?\d{1,3}(?:\.\d{3})+$/.test(normalized)) {
+        normalized = normalized.replace(/\./g, '');
+      }
+    } else if (hasComma && hasDot) {
+      if (normalized.lastIndexOf(',') > normalized.lastIndexOf('.')) {
+        normalized = normalized.replace(/\./g, '').replace(',', '.');
+      } else {
+        normalized = normalized.replace(/,/g, '');
+      }
+    } else if (hasComma) {
       normalized = normalized.replace(',', '.');
-    } else if (/^\d{1,3}(?:\.\d{3})+$/.test(normalized)) {
-      normalized = normalized.replace(/\./g, '');
     }
 
     var number = Number(normalized);
@@ -43,15 +57,50 @@
     }).format(value);
   }
 
+  function formatInputValue(input, value) {
+    var precision = getInputPrecision(input);
+    if (input.dataset.calculatorLocaleFormat === 'true') {
+      return formatNumber(value, precision);
+    }
+    return input.dataset.calculatorTrimTrailingZeros === 'true'
+      ? formatDecimal(value, precision)
+      : value.toFixed(precision);
+  }
+
+  function validateRange(input, value, report) {
+    var minRaw = input.dataset.minValue || input.getAttribute('min');
+    var maxRaw = input.dataset.maxValue || input.getAttribute('max');
+    var min = minRaw !== null && minRaw !== '' ? Number(String(minRaw).replace(',', '.')) : NaN;
+    var max = maxRaw !== null && maxRaw !== '' ? Number(String(maxRaw).replace(',', '.')) : NaN;
+    var message = '';
+
+    if (Number.isFinite(min) && value < min) {
+      message = 'Jumlah minimal adalah ' + formatNumber(min, getInputPrecision(input)) + '.';
+    } else if (Number.isFinite(max) && value > max) {
+      message = 'Jumlah maksimal adalah ' + formatNumber(max, getInputPrecision(input)) + '.';
+    }
+
+    input.setCustomValidity(message);
+    var errorNode = modalElement ? modalElement.querySelector('.erp-calculator-error') : null;
+    if (errorNode && modalElement.classList.contains('show')) {
+      errorNode.textContent = message;
+      errorNode.classList.toggle('d-none', message === '');
+    }
+    if (message && report && (!modalElement || !modalElement.classList.contains('show'))) {
+      input.reportValidity();
+    }
+    return message === '';
+  }
+
   function formatInput(input) {
-    var value = parseValue(input.value);
+    var value = parseValue(input.value, input);
     if (value !== null) {
-      var precision = getInputPrecision(input);
-      input.value = input.dataset.calculatorLocaleFormat === 'true'
-        ? formatNumber(value, precision)
-        : input.dataset.calculatorTrimTrailingZeros === 'true'
-          ? formatDecimal(value, precision)
-          : value.toFixed(precision);
+      input.value = formatInputValue(input, value);
+      validateRange(input, value, false);
+    } else if (input.value.trim() !== '') {
+      input.setCustomValidity('Masukkan angka yang valid.');
+    } else {
+      input.setCustomValidity('');
     }
   }
 
@@ -115,7 +164,9 @@
   function applyValue() {
     if (!activeInput) { return; }
     pressEquals();
-    activeInput.value = formatNumber(Number(state.display || 0), getInputPrecision(activeInput));
+    var value = Number(state.display || 0);
+    if (!validateRange(activeInput, value, true)) { return; }
+    activeInput.value = formatInputValue(activeInput, value);
     activeInput.dispatchEvent(new Event('input', { bubbles: true }));
     activeInput.dispatchEvent(new Event('change', { bubbles: true }));
     modal.hide();
@@ -129,12 +180,17 @@
     }
 
     activeInput = input;
-    var initialValue = parseValue(input.value);
+    var initialValue = parseValue(input.value, input);
     state.display = initialValue === null ? '0' : String(initialValue);
     state.accumulator = null;
     state.operator = null;
     state.waitingForOperand = false;
     updateDisplay();
+    var errorNode = modalElement ? modalElement.querySelector('.erp-calculator-error') : null;
+    if (errorNode) {
+      errorNode.textContent = '';
+      errorNode.classList.add('d-none');
+    }
     parentModalElement = input.closest('.modal.show');
     if (parentModalElement && parentModalElement !== modalElement) {
       parentModal = global.bootstrap.Modal.getOrCreateInstance(parentModalElement);
@@ -168,6 +224,7 @@
               '<div class="erp-calculator-expression"></div>' +
               '<output class="erp-calculator-value">0,00</output>' +
             '</div>' +
+            '<div class="erp-calculator-error alert alert-danger py-2 mb-3 d-none" role="alert"></div>' +
             '<div class="erp-calculator-keys">' +
               '<button type="button" class="btn btn-falcon-default" data-calc-action="clear">C</button>' +
               '<button type="button" class="btn btn-falcon-default" data-calc-action="sign">±</button>' +
@@ -300,7 +357,10 @@
     var trigger = event.target.closest('[data-calculator-trigger]');
     if (trigger) {
       event.preventDefault();
-      var target = document.querySelector(trigger.getAttribute('data-calculator-trigger'));
+      var selector = trigger.getAttribute('data-calculator-trigger');
+      var target = selector
+        ? document.querySelector(selector)
+        : trigger.closest('.input-group')?.querySelector('[data-calculator]');
       if (!modal) { createModal(); }
       open(target);
       return;
@@ -310,6 +370,12 @@
     if (input) {
       if (!modal) { createModal(); }
       open(input);
+    }
+  });
+
+  document.addEventListener('input', function (event) {
+    if (event.target.matches('[data-calculator]')) {
+      event.target.setCustomValidity('');
     }
   });
 
@@ -323,14 +389,18 @@
     var inputs = event.target.querySelectorAll('[data-calculator]');
     inputs.forEach(function (input) {
       if (!input.value.trim()) { return; }
-      var value = parseValue(input.value);
-      if (value !== null) {
-        input.value = input.dataset.calculatorLocaleFormat === 'true'
-          ? formatNumber(value, getInputPrecision(input))
-          : input.dataset.calculatorTrimTrailingZeros === 'true'
-            ? formatDecimal(value, getInputPrecision(input))
-            : value.toFixed(getInputPrecision(input));
+      var value = parseValue(input.value, input);
+      if (value === null) {
+        input.setCustomValidity('Masukkan angka yang valid.');
+        event.preventDefault();
+        input.reportValidity();
+        return;
       }
+      if (!validateRange(input, value, true)) {
+        event.preventDefault();
+        return;
+      }
+      input.value = formatInputValue(input, value);
     });
   }, true);
 })(window, document);

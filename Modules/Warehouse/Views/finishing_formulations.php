@@ -1,13 +1,14 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3">
+<div class="erp-app-page">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Master Formulasi Finishing</h5>
-            <p class="fs-10 mb-0">Kelola header formulasi dan seluruh versi detail beserta komposisi bahannya.</p>
+            <h5 class="mb-0 erp-page-title">Master Formulasi Finishing</h5>
+            <p class="erp-page-subtitle">Kelola header formulasi dan seluruh versi detail beserta komposisi bahannya.</p>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 erp-page-actions">
             <div class="dropdown">
                 <button class="btn btn-falcon-default btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="fas fa-warehouse me-1" aria-hidden="true"></span>Ganti Gudang
@@ -45,7 +46,7 @@
 
         <div class="table-responsive scrollbar formulation-table-container" id="formulationHeaderContainer">
             <table class="table table-sm table-striped align-middle fs-10 mb-0 w-100" id="formulationHeadersTable">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
                         <th>No</th>
                         <th>Group Name</th>
@@ -63,7 +64,7 @@
 
         <div class="table-responsive scrollbar formulation-table-container d-none" id="formulationDetailsContainer">
             <table class="table table-sm table-striped align-middle fs-10 mb-0 w-100 text-nowrap" id="formulationDetailsTable">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
                         <th>No</th>
                         <th>Part No</th>
@@ -91,7 +92,7 @@
                 <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <div class="text-center text-700 py-2 d-none" id="formulationItemsMessage"></div>
+                <div class="text-center text-body-secondary py-2 d-none" id="formulationItemsMessage"></div>
                 <div class="card card-body bg-body-tertiary mb-3 d-none" id="formulationVersionSummary" aria-live="polite"></div>
                 <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-3">
                     <label class="form-label visually-hidden" for="formulationItemsSearch">Cari bahan atau dosis</label>
@@ -105,7 +106,7 @@
                 </div>
                 <div class="table-responsive">
                     <table class="table table-sm table-striped align-middle mb-0">
-                        <thead class="bg-200">
+                        <thead class="bg-body-tertiary">
                             <tr>
                                 <th class="text-center">No</th>
                                 <th>Bahan</th>
@@ -123,6 +124,7 @@
 </div>
 
 <?= $this->endSection() ?>
+
 
 <?= $this->section('scripts') ?>
 <script>
@@ -150,7 +152,7 @@
         };
         var dataTableOptions = function(mode) {
             return {
-                processing: true,
+                processing: false,
                 serverSide: true,
                 ajax: {
                     url: endpoint,
@@ -461,7 +463,7 @@
                 var column = document.createElement('div');
                 column.className = 'col-12 col-sm-6 col-lg-4';
                 var label = document.createElement('div');
-                label.className = 'text-600 fs-10';
+                label.className = 'text-body-secondary fs-10';
                 label.textContent = field[0];
                 var value = document.createElement('div');
                 value.className = 'fw-semi-bold text-break';

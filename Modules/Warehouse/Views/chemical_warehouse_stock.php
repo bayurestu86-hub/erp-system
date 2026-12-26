@@ -1,22 +1,23 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3" id="chemicalWarehouseStockPageHeader">
+<div class="erp-app-page">
+<div class="card mb-3 erp-page-header" id="chemicalWarehouseStockPageHeader">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Stok Gudang Kimia</h5>
-            <p class="fs-10 mb-0">
+            <h5 class="mb-0 erp-page-title">Stok Gudang Kimia</h5>
+            <p class="erp-page-subtitle">
                 <span class="badge badge-subtle-primary"><?= esc($warehouse['code']) ?></span> <span class="fw-semi-bold"><?= esc($warehouse['name']) ?></span>
                 <?= $warehouse['location'] !== '' ? ' · ' . esc($warehouse['location']) : '' ?>
             </p>
             <?php if ($periodContext['mode'] === 'period' && $periodContext['selected'] !== null): ?>
-                <p class="fs-10 mb-0">
+                <p class="erp-page-subtitle">
                     Periode: <span class="fw-semi-bold"><?= esc($periodContext['selected']['name']) ?></span>
                     (<?= esc($periodContext['selected']['start_date']) ?> — <?= esc($periodContext['selected']['end_date']) ?>)
                 </p>
             <?php endif; ?>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 erp-page-actions">
             <div class="dropdown">
                 <button class="btn btn-falcon-default btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="fas fa-warehouse me-1" aria-hidden="true"></span>Ganti Gudang
@@ -74,12 +75,27 @@
 
 <?php if ($periodContext['mode'] === 'period' && $periodContext['selected'] !== null): ?>
     <?php
+    $periodSource = $periodContext['selected']['start_date'] ?? '';
+    ?>
+    <div class="card mb-3 border-start border-3 border-primary">
+        <div class="card-body py-3">
+            <h6 class="mb-2">Cara membaca saldo kimia</h6>
+            <div class="row g-2 small">
+                <div class="col-12 col-md-4"><strong>Available</strong><div class="text-body-secondary">Stok yang masih bebas digunakan / belum dialokasikan.</div></div>
+                <div class="col-12 col-md-4"><strong>Allocated</strong><div class="text-body-secondary">Stok yang sudah disisihkan untuk formulasi atau proses, tetapi belum di-issue.</div></div>
+                <div class="col-12 col-md-4"><strong>On Hand</strong><div class="text-body-secondary">Jumlah fisik yang masih menjadi persediaan. Available + Allocated.</div></div>
+            </div>
+            <div class="small text-body-secondary mt-2">Periode pertama: isi saldo awal Available dan Allocated. Periode selanjutnya: saldo awal dibawa otomatis dari saldo akhir periode sebelumnya.</div>
+        </div>
+    </div>
+    <?php
     $summaryCards = [
         ['label' => 'Jumlah Kimia', 'key' => 'chemical_count', 'icon' => 'fa-flask', 'unit' => 'bahan'],
         ['label' => 'Saldo Awal Available', 'key' => 'opening_available', 'icon' => 'fa-box-open', 'unit' => 'KG'],
         ['label' => 'Saldo Awal On Hand', 'key' => 'opening_on_hand', 'icon' => 'fa-layer-group', 'unit' => 'KG'],
         ['label' => 'Total Masuk', 'key' => 'incoming', 'icon' => 'fa-arrow-down', 'unit' => 'KG'],
         ['label' => 'Total Keluar', 'key' => 'outgoing', 'icon' => 'fa-arrow-up', 'unit' => 'KG'],
+        ['label' => 'Total Allocation', 'key' => 'total_allocation', 'icon' => 'fa-layer-group', 'unit' => 'KG'],
         ['label' => 'Saldo Akhir Available', 'key' => 'ending_available', 'icon' => 'fa-box', 'unit' => 'KG'],
         ['label' => 'Saldo Akhir On Hand', 'key' => 'ending_on_hand', 'icon' => 'fa-cubes', 'unit' => 'KG'],
     ];
@@ -101,8 +117,8 @@
                 <div class="card h-100">
                     <div class="card-body d-flex justify-content-between align-items-center">
                         <div>
-                            <p class="text-700 fs-10 mb-1"><?= esc($card['label']) ?></p>
-                            <h5 class="mb-0 <?= esc($valueClass) ?>"><?= esc($value) ?> <small class="fs-10 text-700"><?= esc($card['unit']) ?></small></h5>
+                            <p class="text-body-secondary fs-10 mb-1"><?= esc($card['label']) ?></p>
+                            <h5 class="mb-0 <?= esc($valueClass) ?>"><?= esc($value) ?> <small class="fs-10 text-body-secondary"><?= esc($card['unit']) ?></small></h5>
                         </div>
                         <span class="fas <?= esc($card['icon']) ?> fs-2 text-primary" aria-hidden="true"></span>
                     </div>
@@ -112,15 +128,15 @@
     </div>
 <?php endif; ?>
 
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-header bg-body-tertiary">
         <h6 class="mb-0">Saldo Bahan Kimia</h6>
-        <small class="text-700">Total kuantitas pada card dikonversi ke KG menggunakan faktor konversi di Master Kimia. Total Masuk mencakup penerimaan eksternal, transfer masuk, dan adjustment bertambah; tidak termasuk saldo awal atau pengembalian allocated.</small>
+        <small class="text-body-secondary">Saldo On Hand mencakup stok gudang kimia dan ekuivalen kimia yang masih tersimpan di stok formulasi. Allocation mencakup alokasi kimia dan ekuivalen kimia dalam stok formulasi yang belum di-issue. Total card dikonversi ke KG menggunakan faktor konversi Master Kimia.</small>
     </div>
     <div class="card-body">
         <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped fs-10 mb-0 w-100 text-nowrap" id="chemicalWarehouseStockTable">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
                         <th rowspan="2">No</th>
                         <th rowspan="2">Part No.</th>
@@ -129,11 +145,12 @@
                         <th class="text-center" colspan="2">Saldo Awal</th>
                         <th class="text-end" rowspan="2">Total Masuk</th>
                         <th class="text-end" rowspan="2">Total Keluar</th>
-                        <th class="text-center" colspan="2">Saldo Akhir</th>
+                        <th class="text-center" colspan="3">Saldo Akhir</th>
                     </tr>
                     <tr>
                         <th class="text-end">Available</th>
                         <th class="text-end">On Hand</th>
+                        <th class="text-end">Allocated</th>
                         <th class="text-end">Available</th>
                         <th class="text-end">On Hand</th>
                     </tr>
@@ -151,7 +168,7 @@
     <div class="card-body">
         <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped fs-10 mb-0 w-100 text-nowrap" id="chemicalStockMovementsTable">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
                         <th>No</th>
                         <th>Tanggal</th>
@@ -324,7 +341,7 @@
                     </td>
                     <td>
                         <div class="input-group input-group-sm">
-                            <input class="form-control" name="items[__INDEX__][quantity]" type="text" inputmode="decimal" maxlength="24" data-calculator data-calculator-precision="3" data-calculator-locale-format="true" required disabled placeholder="0,000" data-min-value="0.001">
+                            <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" class="form-control" name="items[__INDEX__][quantity]" type="text" inputmode="decimal" maxlength="24" data-calculator data-calculator-precision="3" data-calculator-locale-format="false" required disabled placeholder="0.000" data-min-value="0.001">
                             <button class="btn btn-falcon-default" type="button" data-calculator-trigger aria-label="Buka kalkulator jumlah" title="Kalkulator" disabled>
                                 <span class="fas fa-calculator" aria-hidden="true"></span>
                             </button>
@@ -392,7 +409,7 @@
                         <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="text-700 fs-10">Masukkan saldo awal Available di sini. Stok awal formulasi/Allocated dicatat terpisah, dan saldo On Hand merupakan Available ditambah Allocated.</p>
+                        <p class="text-body-secondary fs-10">Khusus periode pertama, masukkan saldo fisik yang tersedia dan saldo kimia yang sudah berada di formulasi (Allocated). Sistem menghitung On Hand = Available + Allocated. Periode berikutnya akan mengambil saldo akhir sebelumnya secara otomatis.</p>
                         <div class="row g-3 mb-3">
                             <div class="col-12">
                                 <label class="form-label" for="chemicalOpeningChemical">Bahan Kimia</label>
@@ -424,16 +441,22 @@
                             </div>
                         </div>
                         <div class="row g-3 mb-3">
-                            <div class="col-sm-7">
+                            <div class="col-md-5">
                                 <label class="form-label" for="chemicalOpeningQuantity">Saldo Awal Available</label>
                                 <div class="input-group">
-                                    <input class="form-control" id="chemicalOpeningQuantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="0,00" data-calculator required>
-                                    <button class="btn btn-falcon-default" type="button" data-calculator-trigger="#chemicalOpeningQuantity" aria-label="Buka kalkulator saldo awal" title="Kalkulator">
+                                    <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" class="form-control" id="chemicalOpeningQuantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="0.000" data-calculator required>
+                                    <button class="btn btn-falcon-default" type="button" data-calculator-trigger="#chemicalOpeningQuantity" aria-label="Buka kalkulator saldo awal Available" title="Kalkulator">
                                         <span class="fas fa-calculator" aria-hidden="true"></span>
                                     </button>
                                 </div>
+                                <small class="text-body-secondary">Stok bebas / belum dialokasikan.</small>
                             </div>
-                            <div class="col-sm-5">
+                            <div class="col-md-4">
+                                <label class="form-label" for="chemicalOpeningAllocatedQuantity">Saldo Awal Allocated</label>
+                                <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator class="form-control" id="chemicalOpeningAllocatedQuantity" name="allocated_quantity" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="0,000" value="0">
+                                <small class="text-body-secondary">Kimia yang sudah berada di stok formulasi.</small>
+                            </div>
+                            <div class="col-md-3">
                                 <label class="form-label" for="chemicalOpeningUnit">Satuan</label>
                                 <select class="form-select" id="chemicalOpeningUnit" name="unit" required data-choices-add-choices data-placeholder="Pilih atau ketik satuan">
                                     <option value="">Pilih atau ketik satuan</option>
@@ -472,7 +495,7 @@
                     <div class="mb-3">
                         <label class="form-label" for="defaultExpiryMonths">Default Expired Date (Bulan) <span class="text-danger">*</span></label>
                         <input class="form-control" id="defaultExpiryMonths" name="default_expiry_months" type="number" min="1" max="120" placeholder="Contoh: 6" required>
-                        <small class="text-700 d-block mt-1">Jumlah bulan dari tanggal transaksi yang akan digunakan untuk menghitung tanggal kadaluwarsa otomatis.</small>
+                        <small class="text-body-secondary d-block mt-1">Jumlah bulan dari tanggal transaksi yang akan digunakan untuk menghitung tanggal kadaluwarsa otomatis.</small>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -542,7 +565,9 @@
     })();
 </script>
 
+</div>
 <?= $this->endSection() ?>
+
 
 <?= $this->section('scripts') ?>
 <script>
@@ -659,7 +684,6 @@
             }
         };
         var pagingLanguage = {
-            processing: '<div class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">Loading...</span></div>',
             emptyTable: 'Belum ada data',
             zeroRecords: 'Tidak ada data yang cocok',
             search: 'Cari:',
@@ -1315,7 +1339,7 @@
         var stockTable = $('#chemicalWarehouseStockTable');
         if (stockTable.length) {
             stockTable.DataTable({
-                processing: true,
+                processing: false,
                 serverSide: true,
                 ajax: {
                     url: '<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/stock/datatable') ?>',
@@ -1392,6 +1416,19 @@
                         }
                     },
                     {
+                        data: 'allocated_quantity',
+                        className: 'text-end',
+                        render: function(value, type) {
+                            if (type !== 'display') {
+                                return value;
+                            }
+                            return Number(value).toLocaleString('id-ID', {
+                                minimumFractionDigits: 0,
+                                maximumFractionDigits: 3
+                            });
+                        }
+                    },
+                    {
                         data: 'available_quantity',
                         className: 'text-end',
                         render: function(value, type) {
@@ -1437,7 +1474,7 @@
         var movementsTable = $('#chemicalStockMovementsTable');
         if (movementsTable.length) {
             movementsTable.DataTable({
-                processing: true,
+                processing: false,
                 serverSide: true,
                 ajax: {
                     url: '<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/datatable') ?>',
@@ -1504,7 +1541,7 @@
                                 result += ' <span class="badge badge-subtle-secondary">' + purposeLabel + '</span>';
                             }
                             if (row.counterpart_warehouse_name) {
-                                result += '<div class="fs-10 text-700">' + $('<div>').text(row.counterpart_warehouse_name).html() + '</div>';
+                                result += '<div class="fs-10 text-body-secondary">' + $('<div>').text(row.counterpart_warehouse_name).html() + '</div>';
                             }
                             return result;
                         }

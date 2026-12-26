@@ -666,7 +666,8 @@ class FinishingFormulationStocks extends BaseController
             ->select('i.chemical_id, i.dosage, i.dosage_unit, c.trade_name, c.part_no, c.is_tracked')
             ->join('chemicals c', 'c.id = i.chemical_id', 'left')
             ->where('i.detail_version_id', $detailId)
-            ->orderBy('i.sequence', 'ASC')
+            // Stable lock order reduces deadlocks when different recipes share chemicals.
+            ->orderBy('i.chemical_id', 'ASC')
             ->get()
             ->getResultArray();
         if ($items === []) {
@@ -683,6 +684,9 @@ class FinishingFormulationStocks extends BaseController
             }
             $label = trim((string) ($item['trade_name'] ?? '')) !== '' ? $item['trade_name'] : $item['part_no'];
             $consumeKgMilli = (int) round($quantityMilli * (float) $item['dosage'] / 100);
+            if ($consumeKgMilli <= 0) {
+                continue;
+            }
 
             $stock = $db->query(
                 'SELECT quantity, allocated_quantity, unit FROM chemical_warehouse_period_stocks
@@ -698,7 +702,11 @@ class FinishingFormulationStocks extends BaseController
                 ->where('unit', (string) $stock['unit'])
                 ->get()
                 ->getRowArray()['kg_factor'] ?? 1);
-            $consumeUnitMilli = (int) round($consumeKgMilli / max($factor, 0.000001));
+            if (! is_finite($factor) || $factor <= 0) {
+                throw new DomainException('Konversi satuan untuk kimia ' . $label . ' harus lebih besar dari nol.');
+            }
+
+            $consumeUnitMilli = (int) round($consumeKgMilli / $factor);
             $allocatedMilli = $this->quantityInMilli((string) $stock['allocated_quantity']);
             if ($allocatedMilli < $consumeUnitMilli) {
                 throw new DomainException(
@@ -707,19 +715,82 @@ class FinishingFormulationStocks extends BaseController
                 );
             }
 
+            // Consume the oldest outstanding allocation details first so the per-reference
+            // ledger remains equal to the aggregate allocated_quantity balance.
+            $allocations = $db->query(
+                'SELECT id, quantity, unit
+                 FROM chemical_warehouse_period_allocations
+                 WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND quantity > 0
+                 ORDER BY created_at ASC, id ASC
+                 FOR UPDATE',
+                [$warehouseId, $periodId, (int) $item['chemical_id']]
+            )->getResultArray();
+
+            $ledgerAllocatedMilli = 0;
+            foreach ($allocations as $allocation) {
+                if (strtoupper((string) $allocation['unit']) !== strtoupper((string) $stock['unit'])) {
+                    throw new DomainException('Satuan detail alokasi ' . $label . ' tidak sama dengan satuan saldo kimia.');
+                }
+                $ledgerAllocatedMilli += $this->quantityInMilli((string) $allocation['quantity']);
+            }
+            if ($ledgerAllocatedMilli !== $allocatedMilli) {
+                throw new DomainException(
+                    'Total rincian alokasi kimia ' . $label . ' tidak sama dengan saldo allocated. Rekonsiliasi alokasi sebelum produksi.'
+                );
+            }
+            if ($ledgerAllocatedMilli < $consumeUnitMilli) {
+                throw new DomainException(
+                    'Rincian alokasi per referensi untuk kimia ' . $label . ' tidak mencukupi. Periksa rekonsiliasi allocated sebelum produksi.'
+                );
+            }
+
+            $remainingMilli = $consumeUnitMilli;
+            foreach ($allocations as $allocation) {
+                if ($remainingMilli <= 0) {
+                    break;
+                }
+                $allocationMilli = $this->quantityInMilli((string) $allocation['quantity']);
+                $deductMilli = min($allocationMilli, $remainingMilli);
+                if ($deductMilli <= 0) {
+                    continue;
+                }
+                $deduct = $this->quantityFromMilli($deductMilli);
+                $db->query(
+                    'UPDATE chemical_warehouse_period_allocations
+                     SET quantity = quantity - ?, updated_at = ?
+                     WHERE id = ? AND quantity >= ?',
+                    [$deduct, $now, (int) $allocation['id'], $deduct]
+                );
+                if ($db->affectedRows() !== 1) {
+                    throw new DomainException('Detail alokasi kimia ' . $label . ' berubah saat proses produksi. Silakan ulangi transaksi.');
+                }
+                $remainingMilli -= $deductMilli;
+            }
+
+            if ($remainingMilli > 0) {
+                throw new DomainException('Rincian alokasi kimia ' . $label . ' tidak dapat dikurangi sesuai kebutuhan produksi.');
+            }
+
+            $consume = $this->quantityFromMilli($consumeUnitMilli);
             $db->query(
                 'UPDATE chemical_warehouse_period_stocks
                  SET quantity = quantity - ?, allocated_quantity = allocated_quantity - ?, updated_at = ?
-                 WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
+                 WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?
+                   AND quantity >= ? AND allocated_quantity >= ?',
                 [
-                    $this->quantityFromMilli($consumeUnitMilli),
-                    $this->quantityFromMilli($consumeUnitMilli),
+                    $consume,
+                    $consume,
                     $now,
                     $warehouseId,
                     $periodId,
                     (int) $item['chemical_id'],
+                    $consume,
+                    $consume,
                 ]
             );
+            if ($db->affectedRows() !== 1) {
+                throw new DomainException('Saldo allocated kimia ' . $label . ' berubah saat proses produksi. Silakan ulangi transaksi.');
+            }
         }
     }
 

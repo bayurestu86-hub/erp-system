@@ -1,16 +1,17 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3">
+<div class="erp-app-page">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Master Formulasi Dyeing</h5>
-            <p class="fs-10 mb-0">Kelola header formulasi dan seluruh versi detail beserta komposisi bahannya.</p>
+            <h5 class="mb-0 erp-page-title">Master Formulasi Dyeing</h5>
+            <p class="erp-page-subtitle">Kelola header formulasi dan seluruh versi detail beserta komposisi bahannya.</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2 erp-page-actions">
             <form method="POST" action="<?= site_url('warehouse/dyeing-formulations/warehouse-settings') ?>" class="d-flex align-items-center gap-2" id="warehouseSettingsForm">
                 <?= csrf_field() ?>
-                <label class="form-label mb-0 fs-10 text-700">Gudang:</label>
+                <label class="form-label mb-0 fs-10 text-body-secondary">Gudang:</label>
                 <select class="form-select form-select-sm" name="warehouse_id" style="min-width: 200px;" data-choices required id="warehouseSelect">
                     <?php
                     $currentSelected = !empty($assignedWarehouses) ? $assignedWarehouses[0] : null;
@@ -31,7 +32,7 @@
 
 <div class="card">
     <div class="card-body">
-        <div class="text-center text-700 py-3">
+        <div class="text-center text-body-secondary py-3">
             <p class="mb-2">Master formulasi Dyeing dalam pengembangan.</p>
             <a class="btn btn-falcon-secondary btn-sm" href="<?= site_url('warehouse/finishing-formulations') ?>">
                 <span class="fas fa-layer-group me-1" aria-hidden="true"></span>Ke Formulasi Finishing
@@ -39,6 +40,7 @@
         </div>
     </div>
 </div>
+
 
 <?= $this->section('scripts') ?>
 <script>
@@ -98,4 +100,5 @@
 </script>
 <?= $this->endSection() ?>
 
+</div>
 <?= $this->endSection() ?>

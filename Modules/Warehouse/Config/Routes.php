@@ -8,9 +8,26 @@
  */
 $routes->group('warehouse', [
     'namespace' => 'Modules\Warehouse\Controllers',
-    'filter'    => 'auth',
+    'filter'    => 'auth:admin',
 ], static function ($routes) {
     $routes->get('/', 'Home::index');
+    $routes->get('process-chemical-requirements/(:num)', 'ProcessChemicalRequirements::show/$1', ['filter' => 'auth:admin']);
+    $routes->post('process-chemical-requirements/(:num)/snapshot', 'ProcessChemicalRequirements::storeSnapshot/$1', ['filter' => 'auth:admin']);
+    $routes->get('process-chemical-requirements/(:num)/runs/(:num)', 'ProcessChemicalRequirements::run/$1/$2', ['filter' => 'auth:admin']);
+    $routes->group('process-chemical-allocations', ['filter' => 'auth:admin'], static function ($routes) {
+        $routes->get('/', 'ProcessChemicalAllocations::index');
+        $routes->post('store', 'ProcessChemicalAllocations::store');
+        $routes->post('issue', 'ProcessChemicalAllocations::issue');
+    });
+    $routes->get('process-chemical-mass-balance', 'ProcessChemicalMassBalance::index', ['filter' => 'auth:admin']);
+    $routes->get('process-chemical-consumption', 'ProcessChemicalConsumption::index', ['filter' => 'auth:admin']);
+    $routes->post('process-chemical-consumption/store', 'ProcessChemicalConsumption::store', ['filter' => 'auth:admin']);
+    $routes->group('process-chemical-reconciliation', ['filter' => 'auth:admin'], static function ($routes) {
+        $routes->get('/', 'ProcessChemicalReconciliation::index');
+        $routes->post('return', 'ProcessChemicalReconciliation::storeReturn');
+        $routes->post('loss-request', 'ProcessChemicalReconciliation::requestLoss');
+        $routes->post('loss-decision', 'ProcessChemicalReconciliation::decideLoss');
+    });
     $routes->get('chemical-stocks', 'ChemicalWarehouses::stockIndex', ['filter' => 'auth:admin']);
     $routes->group('chemical-warehouses', ['filter' => 'auth:admin'], static function ($routes) {
         $routes->get('/', 'ChemicalWarehouses::index');
