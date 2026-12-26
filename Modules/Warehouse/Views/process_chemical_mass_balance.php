@@ -1,6 +1,6 @@
 <?= $this->extend($pageLayout) ?>
 <?= $this->section('content') ?>
-<div class="erp-warehouse-page">
+<div class="erp-app-page">
 <div class="card mb-3 erp-page-header"><div class="card-body d-flex flex-column flex-lg-row justify-content-between gap-3">
 <div><h5 class="erp-page-title mb-1">Neraca Massa Kimia per Proses</h5><p class="erp-page-subtitle mb-0">Rekonsiliasi kebutuhan formulasi, alokasi, issue, pemakaian aktual, return, loss, dan sisa yang belum dijelaskan.</p></div>
 <div class="d-flex gap-2 flex-wrap"><a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/process-chemical-allocations') ?>">Allocation & Issue</a><a class="btn btn-falcon-default btn-sm" href="<?= site_url('warehouse/process-chemical-reconciliation') ?>">Return & Loss</a></div>
