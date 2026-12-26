@@ -12,33 +12,274 @@ $fmt = static function ($value): string {
     return rtrim(rtrim(number_format((float) $value, 3, ',', '.'), '0'), ',');
 };
 ?>
+
 <div class="card mb-3" id="formulationStockPageHeader">
-    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div>
-            <h5 class="mb-0">Stok Formulasi</h5>
-            <p class="fs-10 mb-0">
-                <?php if ($warehouse !== null): ?>
-                    <span class="badge badge-subtle-primary me-1"><?= esc($warehouse['code']) ?></span><span class="fw-semi-bold"><?= esc($warehouse['name']) ?></span><?= trim((string) ($warehouse['location'] ?? '')) !== '' ? ' · ' . esc($warehouse['location']) : '' ?>
-                <?php else: ?>
-                    <span>Saldo formulasi jadi berdasarkan gudang dan versi resep. Satuan stok menggunakan KG.</span>
+    <div class="card-body">
+        <div class="row align-items-center g-3">
+            <div class="col-lg">
+                <h4 class="mb-1">Stok Formulasi</h4>
+                <div class="d-flex flex-wrap align-items-center gap-2 fs-10 text-600">
+                    <?php if ($warehouse !== null): ?>
+                        <span class="badge badge-subtle-primary"><?= esc($warehouse['code']) ?></span>
+                        <span class="fw-semi-bold text-900"><?= esc($warehouse['name']) ?></span>
+                        <?php if (trim((string) ($warehouse['location'] ?? '')) !== ''): ?>
+                            <span>· <?= esc($warehouse['location']) ?></span>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <span>Saldo formulasi berdasarkan gudang dan versi resep. Satuan stok KG.</span>
+                    <?php endif; ?>
+                    <?php if ($periodReady): ?>
+                        <span>·</span>
+                        <span>Periode <span class="fw-semi-bold text-900"><?= esc($periodContext['selected']['name']) ?></span>
+                            (<?= esc($periodContext['selected']['start_date']) ?> — <?= esc($periodContext['selected']['end_date']) ?>)</span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="col-lg-auto d-flex flex-wrap align-items-center gap-2">
+                <?= view('Modules\\Warehouse\\Views\\partials\\warehouse_switcher', [
+                    'warehouses'  => $warehouses,
+                    'currentId'   => $warehouse !== null ? (int) $warehouse['id'] : 0,
+                    'urlPattern'  => site_url('warehouse/formulation-stocks') . '?warehouse_id=__ID__',
+                    'footerUrl'   => site_url('warehouse/finishing-formulations'),
+                    'footerLabel' => 'Atur gudang di Master Formulasi',
+                ]) ?>
+                <?php if ($canOpening): ?>
+                    <button class="btn btn-falcon-default btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#formulationOpeningModal">
+                        <span class="fas fa-balance-scale me-1" aria-hidden="true"></span>Input Saldo Awal
+                    </button>
                 <?php endif; ?>
-            </p>
-            <?php if ($periodReady): ?>
-                <p class="fs-10 mb-0">
-                    Periode: <span class="fw-semi-bold"><?= esc($periodContext['selected']['name']) ?></span>
-                    (<?= esc($periodContext['selected']['start_date']) ?> — <?= esc($periodContext['selected']['end_date']) ?>)
-                </p>
-            <?php endif; ?>
+                <?php if ($canRecord): ?>
+                    <button class="btn btn-falcon-primary btn-sm" type="button" id="toggleFormulationStockMovementForm">
+                        <span class="fas fa-exchange-alt me-1" aria-hidden="true"></span>Catat Stok
+                    </button>
+                <?php endif; ?>
+            </div>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <?= view('Modules\\Warehouse\\Views\\partials\\warehouse_switcher', [
-                'warehouses'  => $warehouses,
-                'currentId'   => $warehouse !== null ? (int) $warehouse['id'] : 0,
-                'urlPattern'  => site_url('warehouse/formulation-stocks') . '?warehouse_id=__ID__',
-                'footerUrl'   => site_url('warehouse/finishing-formulations'),
-                'footerLabel' => 'Atur gudang di Master Formulasi',
-            ]) ?>
-            <?php if ($canOpening): ?>
+    </div>
+</div>
+
+<?php if ($message = session()->getFlashdata('success')): ?>
+    <div class="alert alert-success" role="status"><?= esc($message) ?></div>
+<?php endif; ?>
+<?php if ($message = session()->getFlashdata('error')): ?>
+    <div class="alert alert-danger" role="alert"><?= esc($message) ?></div>
+<?php endif; ?>
+<?php if ($warehouses === []): ?>
+    <div class="alert alert-warning" role="alert">Belum ada gudang untuk formulasi. Buat gudang lebih dulu, lalu tetapkan di <a href="<?= site_url('warehouse/finishing-formulations') ?>">Master Formulasi</a>.</div>
+<?php endif; ?>
+<?php if ($warehouse !== null && ! $warehouseAssigned): ?>
+    <div class="alert alert-warning" role="alert">Gudang ini belum ditetapkan untuk formulasi finishing. Tetapkan di <a href="<?= site_url('warehouse/finishing-formulations') ?>">Master Formulasi</a>.</div>
+<?php endif; ?>
+<?php if ($warehouse !== null && ! $warehouseActive): ?>
+    <div class="alert alert-warning" role="alert">Gudang nonaktif. Saldo dan riwayat dapat dilihat, tetapi transaksi baru tidak dapat dicatat.</div>
+<?php endif; ?>
+<?php if (! $periodReady): ?>
+    <div class="alert alert-warning" role="alert">Pilih satu periode akuntansi dari menu periode di bagian atas untuk melihat saldo dan riwayat.</div>
+<?php elseif (! $periodOpen): ?>
+    <div class="alert alert-info" role="alert">Periode ini hanya dapat dilihat. Pencatatan saldo awal dan transaksi hanya tersedia pada periode terbuka.</div>
+<?php endif; ?>
+
+<?php if ($periodReady): ?>
+    <div class="card mb-3">
+        <div class="card-body py-3 d-flex flex-wrap align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <label class="form-label fs-10 text-600 mb-0 text-nowrap" for="formulationAsOf">Saldo per tanggal</label>
+                <input class="form-control form-control-sm erp-maxw-160" type="date" id="formulationAsOf"
+                       min="<?= esc($periodContext['selected']['start_date'], 'attr') ?>"
+                       max="<?= esc($periodContext['selected']['end_date'], 'attr') ?>"
+                       value="<?= esc((string) ($asOf ?? ''), 'attr') ?>">
+                <button class="btn btn-falcon-default btn-sm" type="button" id="formulationAsOfReset">Akhir periode</button>
+            </div>
+            <p class="fs-10 text-600 mb-0 ms-md-auto" id="formulationAsOfHint">
+                <?= $asOf !== null ? 'Saldo akhir dihitung sampai ' . esc($asOf) . ' (saldo awal + masuk − keluar).' : 'Menampilkan saldo akhir periode. Pilih tanggal untuk melihat saldo pada tanggal tertentu.' ?>
+            </p>
+        </div>
+    </div>
+
+    <div class="row row-cols-2 row-cols-xl-5 g-3 mb-3" id="formulationSummaryCards">
+        <?php
+        $cards = [
+            ['key' => 'formulation_count', 'label' => 'Jumlah Formulasi', 'icon' => 'fa-layer-group', 'tone' => 'primary', 'unit' => 'versi'],
+            ['key' => 'opening_total', 'label' => 'Saldo Awal', 'icon' => 'fa-box-open', 'tone' => 'info', 'unit' => 'KG'],
+            ['key' => 'incoming_total', 'label' => 'Total Masuk', 'icon' => 'fa-arrow-down', 'tone' => 'success', 'unit' => 'KG'],
+            ['key' => 'outgoing_total', 'label' => 'Total Keluar', 'icon' => 'fa-arrow-up', 'tone' => 'danger', 'unit' => 'KG'],
+            ['key' => 'ending_total', 'label' => 'Saldo Akhir', 'icon' => 'fa-cubes', 'tone' => 'warning', 'unit' => 'KG'],
+        ];
+        foreach ($cards as $card):
+            $raw = (float) $stockSummary[$card['key']];
+            $isIn = $card['key'] === 'incoming_total';
+            $isOut = $card['key'] === 'outgoing_total';
+            $text = $card['key'] === 'formulation_count' ? number_format((int) $raw, 0, ',', '.') : $fmt($raw);
+            if (($isIn || $isOut) && $raw !== 0.0) {
+                $text = ($isIn ? '+' : '-') . $text;
+            }
+        ?>
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <span class="icon-item icon-item-lg bg-<?= esc($card['tone'], 'attr') ?>-subtle text-<?= esc($card['tone'], 'attr') ?> flex-shrink-0">
+                            <span class="fas <?= esc($card['icon'], 'attr') ?> fs-0" aria-hidden="true"></span>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="fs-11 text-600 text-uppercase mb-1"><?= esc($card['label']) ?></p>
+                            <p class="fs-4 fw-bold mb-0 lh-1"><span data-summary="<?= esc($card['key'], 'attr') ?>"><?= esc($text) ?></span>
+                                <span class="fs-10 fw-normal text-600"><?= esc($card['unit']) ?></span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-body-tertiary pb-0">
+            <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="tabBalanceBtn" data-bs-toggle="tab" data-bs-target="#tabBalance" type="button" role="tab" aria-controls="tabBalance" aria-selected="true">Saldo Formulasi</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tabMovementBtn" data-bs-toggle="tab" data-bs-target="#tabMovement" type="button" role="tab" aria-controls="tabMovement" aria-selected="false">Riwayat Stok</button>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body">
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="tabBalance" role="tabpanel" aria-labelledby="tabBalanceBtn">
+                    <p class="fs-10 text-600 mb-3">Semua versi formulasi gudang ini tampil otomatis sesuai pengaturan di Master Formulasi. Gunakan <span class="fas fa-flask" aria-hidden="true"></span> untuk melihat resep dan <span class="fas fa-pen" aria-hidden="true"></span> untuk mengubah saldo awal.</p>
+                    <div class="row g-2 align-items-end mb-3" id="formulationStockFilters">
+                        <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="fsfPart">Part No</label><input class="form-control form-control-sm" id="fsfPart" type="search" name="part_no" placeholder="Cari part no"></div>
+                        <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfVersion">Versi</label><input class="form-control form-control-sm" id="fsfVersion" type="number" min="1" name="version" placeholder="Semua"></div>
+                        <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="fsfGroup">Group</label><input class="form-control form-control-sm" id="fsfGroup" type="search" name="group_name" placeholder="Nama group"></div>
+                        <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="fsfProcess">Process</label><input class="form-control form-control-sm" id="fsfProcess" type="search" name="process_name" placeholder="Nama process"></div>
+                        <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfStatus">Status</label><select class="form-select form-select-sm" id="fsfStatus" name="status"><option value="">Semua</option><option value="active">Aktif</option><option value="inactive">Tidak aktif</option></select></div>
+                        <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfMin">Saldo ≥ KG</label><input class="form-control form-control-sm text-end" id="fsfMin" type="number" step="0.001" name="min_stock" placeholder="0"></div>
+                        <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfMax">Saldo ≤ KG</label><input class="form-control form-control-sm text-end" id="fsfMax" type="number" step="0.001" name="max_stock" placeholder="∞"></div>
+                        <div class="col-12 col-xl-auto"><button class="btn btn-falcon-default btn-sm w-100" type="button" id="formulationStockFilterReset"><span class="fas fa-undo me-1" aria-hidden="true"></span>Reset</button></div>
+                    </div>
+                    <div class="table-responsive scrollbar">
+                        <table class="table table-sm table-striped fs-10 mb-0 w-100 text-nowrap" id="formulationStockBalanceTable">
+                            <thead class="bg-200">
+                                <tr>
+                                    <th>No</th>
+                                    <th>Part No</th>
+                                    <th>Version</th>
+                                    <th>Group Name</th>
+                                    <th>Process</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Saldo Awal</th>
+                                    <th class="text-end">Total Masuk</th>
+                                    <th class="text-end">Total Keluar</th>
+                                    <th class="text-end">Saldo Akhir</th>
+                                    <th class="text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tabMovement" role="tabpanel" aria-labelledby="tabMovementBtn">
+                    <div class="row g-2 align-items-end mb-3" id="formulationMovementFilters">
+                        <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="mfPart">Part No</label><input class="form-control form-control-sm" id="mfPart" type="search" name="part_no" placeholder="Cari part no"></div>
+                        <div class="col-6 col-md-3 col-xl-3"><label class="form-label fs-11 mb-1" for="mfType">Jenis</label><select class="form-select form-select-sm" id="mfType" name="movement_type"><option value="">Semua jenis</option><option value="opening">Saldo awal</option><option value="opening_adjust">Koreksi saldo awal</option><option value="production_in">Penerimaan hasil formulasi</option><option value="issue">Pengeluaran / pemakaian</option><option value="adjust_in">Adjustment bertambah</option><option value="adjust_out">Adjustment berkurang</option></select></div>
+                        <div class="col-6 col-md-2 col-xl-2"><label class="form-label fs-11 mb-1" for="mfFrom">Dari tanggal</label><input class="form-control form-control-sm" id="mfFrom" type="date" name="date_from"></div>
+                        <div class="col-6 col-md-2 col-xl-2"><label class="form-label fs-11 mb-1" for="mfTo">Sampai tanggal</label><input class="form-control form-control-sm" id="mfTo" type="date" name="date_to"></div>
+                        <div class="col-12 col-xl-auto"><button class="btn btn-falcon-default btn-sm w-100" type="button" id="formulationMovementFilterReset"><span class="fas fa-undo me-1" aria-hidden="true"></span>Reset</button></div>
+                    </div>
+                    <div class="table-responsive scrollbar">
+                        <table class="table table-sm table-striped align-middle fs-10 mb-0 w-100 text-nowrap" id="formulationStockMovementTable">
+                            <thead class="bg-200">
+                                <tr>
+                                    <th>No</th>
+                                    <th>Tanggal</th>
+                                    <th>Part No</th>
+                                    <th>Version</th>
+                                    <th>Jenis</th>
+                                    <th>Referensi</th>
+                                    <th class="text-end">Jumlah (KG)</th>
+                                    <th>Dicatat Oleh</th>
+                                    <th>Catatan</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
+<?php if ($canRecord): ?>
+<div class="modal fade" id="formulationMovementModal" tabindex="-1" aria-labelledby="formulationMovementLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <form class="modal-content" action="<?= site_url('warehouse/formulation-stocks/movements/store') ?>" method="POST" id="formulationStockMovementForm">
+            <?= csrf_field() ?>
+            <input type="hidden" name="warehouse_id" value="<?= (int) $warehouse['id'] ?>">
+            <div class="modal-header bg-body-tertiary">
+                <div>
+                    <h5 class="modal-title" id="formulationMovementLabel">Catat Stok Formulasi</h5>
+                    <p class="fs-10 text-600 mb-0">Penerimaan hasil formulasi memotong kimia yang dialokasikan sesuai resep.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-12 col-lg-7">
+                        <label class="form-label" for="formulationStockDetail">Versi formulasi</label>
+                        <select class="form-select" id="formulationStockDetail" name="formulation_detail_id" required <?= $formulations === [] ? 'disabled' : '' ?>>
+                            <option value="">Pilih versi formulasi</option>
+                            <?php foreach ($formulations as $formulation): ?>
+                                <option value="<?= (int) $formulation['id'] ?>" <?= (string) old('formulation_detail_id') === (string) $formulation['id'] ? 'selected' : '' ?>>
+                                    <?= esc($formulation['part_no'] . ' · v' . $formulation['version'] . ' — ' . $formulation['group_name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-12 col-lg-5">
+                        <label class="form-label" for="formulationStockMovementType">Jenis transaksi</label>
+                        <select class="form-select" id="formulationStockMovementType" name="movement_type" required>
+                            <option value="production_in" <?= old('movement_type', 'production_in') === 'production_in' ? 'selected' : '' ?>>Penerimaan hasil formulasi</option>
+                            <option value="issue" <?= old('movement_type') === 'issue' ? 'selected' : '' ?>>Pengeluaran / pemakaian produksi</option>
+                            <option value="adjust_in" <?= old('movement_type') === 'adjust_in' ? 'selected' : '' ?>>Adjustment bertambah</option>
+                            <option value="adjust_out" <?= old('movement_type') === 'adjust_out' ? 'selected' : '' ?>>Adjustment berkurang</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-lg-4">
+                        <label class="form-label" for="formulationStockDate">Tanggal</label>
+                        <input class="form-control" id="formulationStockDate" name="transaction_date" type="date" value="<?= esc((string) old('transaction_date', $defaultDate), 'attr') ?>" required>
+                    </div>
+                    <div class="col-6 col-lg-4">
+                        <label class="form-label" for="formulationStockQuantity">Jumlah (KG)</label>
+                        <div class="input-group">
+                            <input class="form-control" id="formulationStockQuantity" name="quantity" type="text" inputmode="decimal" maxlength="16" value="<?= esc((string) old('quantity'), 'attr') ?>" data-calculator data-calculator-precision="3" data-calculator-locale-format="false" data-calculator-trim-trailing-zeros="true" required placeholder="0.000">
+                            <button class="btn btn-falcon-default" type="button" data-calculator-trigger="#formulationStockQuantity" aria-label="Buka kalkulator jumlah" title="Kalkulator">
+                                <span class="fas fa-calculator" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <label class="form-label" for="formulationStockReference">Referensi</label>
+                        <input class="form-control" id="formulationStockReference" name="reference" type="text" maxlength="100" value="<?= esc((string) old('reference'), 'attr') ?>" placeholder="No. order produksi / percobaan / batch" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="formulationStockNote">Catatan</label>
+                        <textarea class="form-control" id="formulationStockNote" name="note" rows="2" maxlength="2000"><?= esc((string) old('note')) ?></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-falcon-default btn-sm" type="button" data-bs-dismiss="modal">Batal</button>
+                <button class="btn btn-primary btn-sm" type="submit" <?= $formulations === [] ? 'disabled' : '' ?>>
+                    <span class="fas fa-save me-1" aria-hidden="true"></span>Simpan Transaksi
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php if ($canOpening): ?>
                 <button class="btn btn-falcon-default btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#formulationOpeningModal">
                     <span class="fas fa-balance-scale me-1" aria-hidden="true"></span>Input Saldo Awal
                 </button>
@@ -401,22 +642,15 @@ $fmt = static function ($value): string {
     var reopen = <?= json_encode($reopen) ?>;
     var summaryUrl = '<?= site_url('warehouse/formulation-stocks/summary') ?>';
     var recipeUrl = '<?= site_url('warehouse/formulation-stocks/recipe') ?>/';
-    var toggleButton = document.getElementById('toggleFormulationStockMovementForm');
-    var toggleLabel = document.getElementById('toggleFormulationStockMovementFormLabel');
-    var movementCard = document.getElementById('formulationStockMovementCard');
-    var cancelButton = document.getElementById('cancelFormulationStockMovementForm');
-    var csrfName = '<?= csrf_token() ?>';
-    var csrfHash = '<?= csrf_hash() ?>';
-
-    if (toggleButton && movementCard) {
-        var setFormOpen = function (open) {
-            movementCard.classList.toggle('d-none', !open);
-            toggleButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-            if (toggleLabel) { toggleLabel.textContent = open ? 'Tutup Form' : 'Catat Stok'; }
-        };
-        toggleButton.addEventListener('click', function () { setFormOpen(movementCard.classList.contains('d-none')); });
-        if (cancelButton) { cancelButton.addEventListener('click', function () { setFormOpen(false); }); }
-        if (reopen === null && <?= json_encode((bool) session()->getFlashdata('error')) ?>) { setFormOpen(true); }
+    var movementModalEl = document.getElementById('formulationMovementModal');
+    if (movementModalEl && window.bootstrap) {
+        var movementModal = window.bootstrap.Modal.getOrCreateInstance(movementModalEl);
+        var openMovement = document.getElementById('toggleFormulationStockMovementForm');
+        if (openMovement) {
+            openMovement.addEventListener('click', function () { movementModal.show(); });
+        }
+        // Gagal simpan transaksi: modal dibuka lagi dengan isian sebelumnya.
+        if (reopen === null && <?= json_encode((bool) session()->getFlashdata('error')) ?>) { movementModal.show(); }
     }
 
     var openingModal = document.getElementById('formulationOpeningModal');
@@ -464,6 +698,11 @@ $fmt = static function ($value): string {
         paginate: { first: '«', previous: '‹', next: '›', last: '»' }
     };
     var pageSize = { pageLength: 100, lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']] };
+    document.querySelectorAll('a[data-bs-toggle="tab"]').forEach(function (tab) {
+        tab.addEventListener('shown.bs.tab', function () {
+            $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust();
+        });
+    });
     var asOfInput = document.getElementById('formulationAsOf');
     var asOfHint = document.getElementById('formulationAsOfHint');
 
