@@ -100,12 +100,6 @@
       }
     });
 
-    // Tutup status aktif lama pada seluruh indikator dropdown.
-    document.querySelectorAll('#erp-sidebar a.dropdown-indicator').forEach(function (toggle) {
-      toggle.classList.add('collapsed');
-      toggle.setAttribute('aria-expanded', 'false');
-    });
-
     if (!best) { return; }
 
     best.classList.add('active');
