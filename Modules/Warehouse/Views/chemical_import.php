@@ -1,7 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="erp-warehouse-page">
+<div class="erp-app-page">
 <div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
@@ -169,7 +169,7 @@
                     </div>
                     <div class="table-responsive scrollbar table-sticky-scroll border rounded">
                         <table class="table table-sm table-striped fs-10 mb-0" id="chemicalImportPreview">
-                            <thead class="bg-200"></thead>
+                            <thead class="bg-body-tertiary"></thead>
                             <tbody></tbody>
                         </table>
                     </div>
@@ -787,7 +787,7 @@
                         tableHead.innerHTML = '<tr><th><input type="checkbox" class="form-check-input" id="chemicalImportCheckVisible" aria-label="Pilih semua baris halaman"></th><th>Baris</th>' +
                             fields.map(function(field, index) {
                                 var marker = sortField === field ? (sortDirection > 0 ? ' ↑' : ' ↓') : '';
-                                return '<th><button class="btn btn-link btn-sm p-0 text-900 chemical-import-sort" type="button" data-sort-field="' +
+                                return '<th><button class="btn btn-link btn-sm p-0 text-body chemical-import-sort" type="button" data-sort-field="' +
                                     field + '" aria-label="Urutkan berdasarkan ' + escapeHtml(mappedHeaders[index]) + '">' +
                                     escapeHtml(mappedHeaders[index] + marker) + '</button></th>';
                             }).join('') + '<th>Status</th></tr>';
