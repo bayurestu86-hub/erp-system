@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Manifest modul Production. Menu transaksi dipisah agar operator dapat
- * langsung membuka Production Order atau Process Batch.
+ * Manifest modul Production.
+ * Production Order dan Process Batch dikelola Administrator/Manager (PPIC).
  */
 return [
     'title'   => 'Produksi',
@@ -10,6 +10,7 @@ return [
     'group'   => 'Modul',
     'order'   => 30,
     'enabled' => true,
+    'roles'   => ['admin', 'manager'],
     'children' => [
         ['title' => 'Production Control', 'url' => 'production'],
         ['title' => 'Production Order', 'url' => 'production/orders'],
