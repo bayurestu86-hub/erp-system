@@ -1,6 +1,6 @@
 <?= $this->extend($pageLayout) ?>
 <?= $this->section('content') ?>
-<div class="erp-warehouse-page">
+<div class="erp-app-page">
 <div class="card mb-3 erp-page-header"><div class="card-body d-flex flex-column flex-lg-row justify-content-between gap-3">
 <div><h5 class="erp-page-title mb-1">Retur & Pengendalian Loss Kimia</h5><p class="erp-page-subtitle mb-0">Catat chemical yang dikembalikan secara fisik dan ajukan loss untuk persetujuan. Sisa issue bukan otomatis loss.</p></div>
 <a href="<?= site_url('warehouse/process-chemical-consumption') ?>" class="btn btn-falcon-default btn-sm align-self-start">Pemakaian Aktual</a>
