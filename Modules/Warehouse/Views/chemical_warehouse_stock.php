@@ -117,8 +117,8 @@
                 <div class="card h-100">
                     <div class="card-body d-flex justify-content-between align-items-center">
                         <div>
-                            <p class="text-700 fs-10 mb-1"><?= esc($card['label']) ?></p>
-                            <h5 class="mb-0 <?= esc($valueClass) ?>"><?= esc($value) ?> <small class="fs-10 text-700"><?= esc($card['unit']) ?></small></h5>
+                            <p class="text-body-secondary fs-10 mb-1"><?= esc($card['label']) ?></p>
+                            <h5 class="mb-0 <?= esc($valueClass) ?>"><?= esc($value) ?> <small class="fs-10 text-body-secondary"><?= esc($card['unit']) ?></small></h5>
                         </div>
                         <span class="fas <?= esc($card['icon']) ?> fs-2 text-primary" aria-hidden="true"></span>
                     </div>
@@ -131,7 +131,7 @@
 <div class="card mb-3 erp-page-header">
     <div class="card-header bg-body-tertiary">
         <h6 class="mb-0">Saldo Bahan Kimia</h6>
-        <small class="text-700">Saldo On Hand mencakup stok gudang kimia dan ekuivalen kimia yang masih tersimpan di stok formulasi. Allocation mencakup alokasi kimia dan ekuivalen kimia dalam stok formulasi yang belum di-issue. Total card dikonversi ke KG menggunakan faktor konversi Master Kimia.</small>
+        <small class="text-body-secondary">Saldo On Hand mencakup stok gudang kimia dan ekuivalen kimia yang masih tersimpan di stok formulasi. Allocation mencakup alokasi kimia dan ekuivalen kimia dalam stok formulasi yang belum di-issue. Total card dikonversi ke KG menggunakan faktor konversi Master Kimia.</small>
     </div>
     <div class="card-body">
         <div class="table-responsive scrollbar">
@@ -409,7 +409,7 @@
                         <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="text-700 fs-10">Khusus periode pertama, masukkan saldo fisik yang tersedia dan saldo kimia yang sudah berada di formulasi (Allocated). Sistem menghitung On Hand = Available + Allocated. Periode berikutnya akan mengambil saldo akhir sebelumnya secara otomatis.</p>
+                        <p class="text-body-secondary fs-10">Khusus periode pertama, masukkan saldo fisik yang tersedia dan saldo kimia yang sudah berada di formulasi (Allocated). Sistem menghitung On Hand = Available + Allocated. Periode berikutnya akan mengambil saldo akhir sebelumnya secara otomatis.</p>
                         <div class="row g-3 mb-3">
                             <div class="col-12">
                                 <label class="form-label" for="chemicalOpeningChemical">Bahan Kimia</label>
@@ -495,7 +495,7 @@
                     <div class="mb-3">
                         <label class="form-label" for="defaultExpiryMonths">Default Expired Date (Bulan) <span class="text-danger">*</span></label>
                         <input class="form-control" id="defaultExpiryMonths" name="default_expiry_months" type="number" min="1" max="120" placeholder="Contoh: 6" required>
-                        <small class="text-700 d-block mt-1">Jumlah bulan dari tanggal transaksi yang akan digunakan untuk menghitung tanggal kadaluwarsa otomatis.</small>
+                        <small class="text-body-secondary d-block mt-1">Jumlah bulan dari tanggal transaksi yang akan digunakan untuk menghitung tanggal kadaluwarsa otomatis.</small>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -1541,7 +1541,7 @@
                                 result += ' <span class="badge badge-subtle-secondary">' + purposeLabel + '</span>';
                             }
                             if (row.counterpart_warehouse_name) {
-                                result += '<div class="fs-10 text-700">' + $('<div>').text(row.counterpart_warehouse_name).html() + '</div>';
+                                result += '<div class="fs-10 text-body-secondary">' + $('<div>').text(row.counterpart_warehouse_name).html() + '</div>';
                             }
                             return result;
                         }
