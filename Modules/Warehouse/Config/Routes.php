@@ -8,7 +8,7 @@
  */
 $routes->group('warehouse', [
     'namespace' => 'Modules\Warehouse\Controllers',
-    'filter'    => 'auth',
+    'filter'    => 'auth:admin',
 ], static function ($routes) {
     $routes->get('/', 'Home::index');
     $routes->get('process-chemical-requirements/(:num)', 'ProcessChemicalRequirements::show/$1', ['filter' => 'auth:admin']);
