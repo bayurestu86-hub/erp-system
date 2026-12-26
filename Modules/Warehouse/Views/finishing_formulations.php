@@ -92,7 +92,7 @@
                 <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <div class="text-center text-700 py-2 d-none" id="formulationItemsMessage"></div>
+                <div class="text-center text-body-secondary py-2 d-none" id="formulationItemsMessage"></div>
                 <div class="card card-body bg-body-tertiary mb-3 d-none" id="formulationVersionSummary" aria-live="polite"></div>
                 <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-3">
                     <label class="form-label visually-hidden" for="formulationItemsSearch">Cari bahan atau dosis</label>
@@ -463,7 +463,7 @@
                 var column = document.createElement('div');
                 column.className = 'col-12 col-sm-6 col-lg-4';
                 var label = document.createElement('div');
-                label.className = 'text-600 fs-10';
+                label.className = 'text-body-secondary fs-10';
                 label.textContent = field[0];
                 var value = document.createElement('div');
                 value.className = 'fw-semi-bold text-break';
