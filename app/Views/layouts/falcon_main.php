@@ -89,7 +89,7 @@ $lock = [
     <script src="<?= base_url('falcon/assets/js/theme.js') ?>"></script>
     <script src="<?= base_url('assets/js/erp-calculator.js?v=' . filemtime(FCPATH . 'assets/js/erp-calculator.js')) ?>"></script>
 
-    <script src="<?= base_url('assets/js/erp-nav.js') ?>"></script>
+    <script src="<?= base_url('assets/js/erp-nav.js?v=' . filemtime(FCPATH . 'assets/js/erp-nav.js')) ?>"></script>
     <script src="<?= base_url('assets/js/erp-datatables.js') ?>"></script>
     <script src="<?= base_url('assets/js/erp-lock.js') ?>"></script>
 
