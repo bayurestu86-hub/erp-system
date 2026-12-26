@@ -37,7 +37,7 @@
                             <td class="fw-semi-bold">v<?= (int) $version['version'] ?></td>
                             <td>
                                 <div><?= esc($version['group_name']) ?> / <?= esc($version['process_name']) ?></div>
-                                <div class="text-700"><?= esc($version['segment']) ?><?= $version['note'] !== '' ? ' · ' . esc($version['note']) : '' ?></div>
+                                <div class="text-body-secondary"><?= esc($version['segment']) ?><?= $version['note'] !== '' ? ' · ' . esc($version['note']) : '' ?></div>
                             </td>
                             <td><?= $version['status'] === 'active' ? 'Aktif' : 'Tidak Aktif' ?></td>
                             <td><?= esc($version['tag']) ?></td>
@@ -63,7 +63,7 @@
                         </tr>
                     <?php endforeach; ?>
                     <?php if ($versions === []): ?>
-                        <tr><td colspan="9" class="text-center text-700 py-4">Belum ada versi formulasi.</td></tr>
+                        <tr><td colspan="9" class="text-center text-body-secondary py-4">Belum ada versi formulasi.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
