@@ -1,7 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="erp-warehouse-page">
+<div class="erp-app-page">
 <div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
@@ -46,7 +46,7 @@
 
         <div class="table-responsive scrollbar formulation-table-container" id="formulationHeaderContainer">
             <table class="table table-sm table-striped align-middle fs-10 mb-0 w-100" id="formulationHeadersTable">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
                         <th>No</th>
                         <th>Group Name</th>
@@ -64,7 +64,7 @@
 
         <div class="table-responsive scrollbar formulation-table-container d-none" id="formulationDetailsContainer">
             <table class="table table-sm table-striped align-middle fs-10 mb-0 w-100 text-nowrap" id="formulationDetailsTable">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
                         <th>No</th>
                         <th>Part No</th>
@@ -106,7 +106,7 @@
                 </div>
                 <div class="table-responsive">
                     <table class="table table-sm table-striped align-middle mb-0">
-                        <thead class="bg-200">
+                        <thead class="bg-body-tertiary">
                             <tr>
                                 <th class="text-center">No</th>
                                 <th>Bahan</th>
