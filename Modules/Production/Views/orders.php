@@ -1,6 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-app-page">
 <div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-column flex-lg-row justify-content-between gap-3">
         <div>
@@ -162,4 +163,5 @@
     }
 })();
 </script>
+</div>
 <?= $this->endSection() ?>
