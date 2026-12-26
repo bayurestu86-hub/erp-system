@@ -1,6 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-app-page">
 
 <div class="card mb-3 erp-page-header">
     <div class="card-body">
@@ -171,4 +172,5 @@
     </div>
 </div>
 
+</div>
 <?= $this->endSection() ?>
