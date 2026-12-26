@@ -1,7 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="erp-warehouse-page">
+<div class="erp-app-page">
 
 <div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -102,7 +102,7 @@
                     <?php else: ?>
                         <div class="table-responsive scrollbar">
                             <table class="table table-sm fs-10 mb-0">
-                                <thead class="bg-200">
+                                <thead class="bg-body-tertiary">
                                     <tr>
                                         <th>Gudang</th>
                                         <th class="text-end">Transaksi</th>
@@ -147,7 +147,7 @@
                     <?php else: ?>
                         <div class="table-responsive scrollbar">
                             <table class="table table-sm fs-10 mb-0 text-nowrap">
-                                <thead class="bg-200">
+                                <thead class="bg-body-tertiary">
                                     <tr>
                                         <th>Waktu</th>
                                         <th>Gudang</th>
