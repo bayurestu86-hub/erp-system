@@ -1,13 +1,14 @@
 <?php
 
 /**
- * Route modul Production. Semua halaman operasional memerlukan autentikasi.
+ * Route modul Production.
+ * Production Order dan Process Batch merupakan fungsi perencanaan PPIC.
  *
  * @var \CodeIgniter\Router\RouteCollection $routes
  */
 $routes->group('production', [
-    'namespace' => 'Modules\Production\Controllers',
-    'filter'    => 'auth',
+    'namespace' => 'Modules\\Production\\Controllers',
+    'filter'    => 'auth:admin,manager',
 ], static function ($routes) {
     $routes->get('/', 'Home::index');
 
