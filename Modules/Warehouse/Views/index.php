@@ -75,9 +75,9 @@
                     <div class="card-body d-flex align-items-center gap-3">
                         <span class="erp-kpi-icon is-<?= esc($kpi['tone'], 'attr') ?>"><span class="fas <?= esc($kpi['icon'], 'attr') ?>" aria-hidden="true"></span></span>
                         <div>
-                            <div class="fs-11 text-600"><?= esc($kpi['label']) ?></div>
+                            <div class="fs-11 text-body-secondary"><?= esc($kpi['label']) ?></div>
                             <div class="erp-kpi-value"><?= esc($kpi['value']) ?></div>
-                            <div class="fs-11 text-600"><?= esc($kpi['note']) ?></div>
+                            <div class="fs-11 text-body-secondary"><?= esc($kpi['note']) ?></div>
                         </div>
                     </div>
                 </div>
@@ -136,7 +136,7 @@
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="mb-0">Transaksi terakhir</h6>
-                    <span class="fs-11 text-600">Tanpa saldo awal</span>
+                    <span class="fs-11 text-body-secondary">Tanpa saldo awal</span>
                 </div>
                 <div class="card-body pt-0">
                     <?php if ($recentMovements === []): ?>
