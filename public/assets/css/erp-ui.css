@@ -421,3 +421,94 @@ body.modal-open .sticky-top {
  .erp-app-page .table{font-size:.72rem}
  .erp-app-page .table tbody td{padding:.58rem .55rem}
 }
+
+
+/* -------------------------------------------------------------------------
+   Sidebar navigation — shared Falcon pattern for every ERP module/page.
+   Keep one visual language for direct links, nested links and active states.
+   ------------------------------------------------------------------------- */
+#erp-sidebar .navbar-vertical-content {
+  padding-inline: 0.65rem;
+}
+#erp-sidebar .navbar-vertical-label-wrapper {
+  align-items: center;
+  padding-inline: 0.35rem;
+}
+#erp-sidebar .navbar-vertical-label {
+  color: var(--falcon-navbar-vertical-label-color, var(--falcon-secondary-color, #748194));
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.075em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+#erp-sidebar .navbar-vertical-divider {
+  border-color: var(--erp-border);
+  opacity: 0.8;
+}
+#erp-sidebar .navbar-nav > .nav-item > .nav-link,
+#erp-sidebar ul.nav.collapse > .nav-item > .nav-link {
+  display: flex;
+  min-height: 2.45rem;
+  align-items: center;
+  padding: 0.58rem 0.8rem;
+  border-radius: 0.5rem;
+  color: var(--falcon-navbar-vertical-link-color, var(--falcon-body-color, #5e6e82));
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.35;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+#erp-sidebar .navbar-nav > .nav-item > .nav-link:hover,
+#erp-sidebar ul.nav.collapse > .nav-item > .nav-link:hover {
+  color: var(--falcon-navbar-vertical-link-hover-color, var(--falcon-primary, #2c7be5));
+  background: var(--falcon-navbar-vertical-link-hover-bg, var(--erp-surface-muted));
+}
+#erp-sidebar .navbar-nav > .nav-item > .nav-link.active,
+#erp-sidebar ul.nav.collapse > .nav-item > .nav-link.active {
+  color: var(--falcon-navbar-vertical-link-active-color, var(--falcon-primary, #2c7be5));
+  background: var(--falcon-navbar-vertical-link-active-bg, rgba(44, 123, 229, 0.1));
+  font-weight: 700;
+}
+#erp-sidebar .nav-link-icon {
+  display: inline-flex;
+  width: 1.35rem;
+  min-width: 1.35rem;
+  align-items: center;
+  justify-content: center;
+  margin-right: 0.15rem;
+  font-size: 0.9rem;
+}
+#erp-sidebar .nav-link-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#erp-sidebar ul.nav.collapse {
+  display: block;
+  padding: 0.12rem 0 0.3rem 0.65rem;
+  margin-left: 0.95rem;
+  border-left: 1px solid var(--erp-border);
+}
+#erp-sidebar ul.nav.collapse > .nav-item > .nav-link {
+  min-height: 2.2rem;
+  padding: 0.48rem 0.7rem;
+  font-size: 0.79rem;
+}
+#erp-sidebar ul.nav.collapse ul.nav.collapse {
+  margin-left: 0.55rem;
+  padding-left: 0.55rem;
+}
+#erp-sidebar a.dropdown-indicator {
+  justify-content: space-between;
+}
+#erp-sidebar a.dropdown-indicator::after {
+  flex: 0 0 auto;
+}
+#erp-sidebar a[aria-current="page"] {
+  outline: none;
+}
+@media (max-width: 1199.98px) {
+  #erp-sidebar .navbar-vertical-content {
+    padding-inline: 0.45rem;
+  }
+}
