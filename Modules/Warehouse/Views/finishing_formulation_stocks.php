@@ -1,22 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="erp-warehouse-page">
-<style>
-    @keyframes custom-spin {
-        0% {
-            transform: rotate(0deg);
-        }
-
-        100% {
-            transform: rotate(360deg);
-        }
-    }
-
-    .spinner-border {
-        animation: custom-spin 3s linear infinite !important;
-    }
-</style>
+<div class="erp-app-page">
 <?php
 $periodReady     = $periodContext['mode'] === 'period' && $periodContext['selected'] !== null;
 $periodOpen      = $periodReady && $periodContext['selected']['status'] === 'open';
@@ -235,7 +220,7 @@ $fmt = static function ($value): string {
         </div>
         <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped fs-10 mb-0 w-100 text-nowrap" id="formulationStockBalanceTable">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
                         <th>No</th>
                         <th>Part No</th>
@@ -278,7 +263,7 @@ $fmt = static function ($value): string {
         </div>
         <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped align-middle fs-10 mb-0 w-100 text-nowrap" id="formulationStockMovementTable">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
                         <th>No</th>
                         <th>Tanggal</th>
@@ -317,7 +302,7 @@ $fmt = static function ($value): string {
                     </div>
                     <div class="table-responsive scrollbar">
                         <table class="table table-sm table-striped fs-10 mb-0 text-nowrap" id="formulationOpeningTable">
-                            <thead class="bg-200">
+                            <thead class="bg-body-tertiary">
                                 <tr>
                                     <th>No</th>
                                     <th>Part No</th>
@@ -414,7 +399,7 @@ $fmt = static function ($value): string {
                 <div class="alert alert-warning d-none" id="formulationRecipeWarning" role="alert"></div>
                 <div class="table-responsive scrollbar">
                     <table class="table table-sm table-striped fs-10 mb-0 text-nowrap" id="formulationRecipeTable">
-                        <thead class="bg-200">
+                        <thead class="bg-body-tertiary">
                             <tr>
                                 <th>No</th>
                                 <th>Part No</th>
