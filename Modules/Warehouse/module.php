@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Manifest modul Warehouse: menu disusun mengikuti alur kerja harian.
+ * Manifest modul Warehouse: menu dikelompokkan berdasarkan alur kerja.
  * Akses Warehouse saat ini khusus Administrator; manifest dan route harus sama.
  */
 return [
@@ -14,7 +14,7 @@ return [
     'children' => [
         ['title' => 'Ringkasan Gudang', 'url' => 'warehouse', 'except' => ['warehouse/*']],
         [
-            'title' => '1. Persediaan',
+            'title' => 'Persediaan',
             'children' => [
                 ['title' => 'Stok Kimia', 'url' => 'warehouse/chemical-stocks', 'match' => ['warehouse/chemical-warehouses/*']],
                 ['title' => 'Stok Formulasi', 'url' => 'warehouse/formulation-stocks'],
@@ -22,7 +22,7 @@ return [
             ],
         ],
         [
-            'title' => '2. Operasional Produksi',
+            'title' => 'Operasional Produksi',
             'children' => [
                 ['title' => 'Alokasi & Issue Kimia Proses', 'url' => 'warehouse/process-chemical-allocations'],
                 ['title' => 'Pemakaian Aktual', 'url' => 'warehouse/process-chemical-consumption'],
@@ -30,13 +30,13 @@ return [
             ],
         ],
         [
-            'title' => '3. Monitoring & Kontrol',
+            'title' => 'Monitoring & Kontrol',
             'children' => [
                 ['title' => 'Process Chemical Mass Balance', 'url' => 'warehouse/process-chemical-mass-balance'],
             ],
         ],
         [
-            'title' => '4. Master Data',
+            'title' => 'Master Data',
             'children' => [
                 ['title' => 'Master Kimia', 'url' => 'warehouse/chemicals'],
                 ['title' => 'Konversi Satuan Kimia', 'url' => 'warehouse/chemicals/conversions'],
