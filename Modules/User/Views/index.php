@@ -1,6 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-app-page">
 
 <div class="card mb-3 erp-page-header">
     <div class="card-body">
@@ -22,15 +23,15 @@
     <div class="card-body">
         <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped fs-10 mb-0 w-100 text-nowrap" id="usersTable">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
-                        <th class="text-900">No</th>
-                        <th class="text-900">Nama</th>
-                        <th class="text-900">Email</th>
-                        <th class="text-900">Peran</th>
-                        <th class="text-900">Status</th>
-                        <th class="text-900">Login Terakhir</th>
-                        <th class="text-900 text-end">Aksi</th>
+                        <th class="text-body">No</th>
+                        <th class="text-body">Nama</th>
+                        <th class="text-body">Email</th>
+                        <th class="text-body">Peran</th>
+                        <th class="text-body">Status</th>
+                        <th class="text-body">Login Terakhir</th>
+                        <th class="text-body text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -39,6 +40,7 @@
     </div>
 </div>
 
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
