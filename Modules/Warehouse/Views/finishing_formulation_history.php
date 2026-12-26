@@ -1,7 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="erp-warehouse-page">
+<div class="erp-app-page">
 <div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
@@ -18,7 +18,7 @@
     <div class="card-body">
         <div class="table-responsive">
             <table class="table table-sm table-striped align-middle fs-10 mb-0">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
                         <th>Version</th>
                         <th>Header</th>
