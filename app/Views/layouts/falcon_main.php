@@ -25,8 +25,8 @@ $lock = [
     <link href="<?= base_url('falcon/vendors/datatables.net-fixedheader/fixedHeader.bootstrap5.min.css') ?>" rel="stylesheet">
     <link href="<?= base_url('falcon/vendors/select2/select2.min.css') ?>" rel="stylesheet">
     <link href="<?= base_url('falcon/vendors/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css') ?>" rel="stylesheet">
-    <link href="<?= base_url('assets/css/erp-calculator.css') ?>" rel="stylesheet">
-    <link href="<?= base_url('assets/css/erp-ui.css') ?>" rel="stylesheet">
+    <link href="<?= base_url('assets/css/erp-calculator.css') . '?v=' . filemtime(FCPATH . 'assets/css/erp-calculator.css') ?>" rel="stylesheet">
+    <link href="<?= base_url('assets/css/erp-ui.css') . '?v=' . filemtime(FCPATH . 'assets/css/erp-ui.css') ?>" rel="stylesheet">
     <?= $this->renderSection('head') ?>
 </head>
 
