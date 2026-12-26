@@ -484,7 +484,6 @@ body.modal-open .sticky-top {
   overflow-wrap: anywhere;
 }
 #erp-sidebar ul.nav.collapse {
-  display: block;
   padding: 0.12rem 0 0.3rem 0.65rem;
   margin-left: 0.95rem;
   border-left: 1px solid var(--erp-border);
