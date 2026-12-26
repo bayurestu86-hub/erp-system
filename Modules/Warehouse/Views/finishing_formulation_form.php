@@ -99,13 +99,13 @@ $formAction = $isEdit
     <div class="card mb-3">
         <div class="card-header bg-body-tertiary">
             <h6 class="mb-0">Informasi Formulasi</h6>
-            <small class="text-700">Lengkapi header dan detail versi dalam satu formulir.</small>
+            <small class="text-body-secondary">Lengkapi header dan detail versi dalam satu formulir.</small>
         </div>
         <div class="card-body">
             <div class="row g-2">
                 <div class="col-12">
                     <h6 class="border-bottom pb-2 mb-0">Header</h6>
-                    <small class="text-700">Data ini digunakan bersama oleh seluruh versi formulasi terkait.</small>
+                    <small class="text-body-secondary">Data ini digunakan bersama oleh seluruh versi formulasi terkait.</small>
                 </div>
                 <div class="col-12 col-md-4 finishing-form-select">
                     <label class="form-label" for="finishingGroupName">Group Name</label>
@@ -143,7 +143,7 @@ $formAction = $isEdit
                 </div>
                 <div class="col-12">
                     <h6 class="border-bottom pb-2 mb-0">Detail Versi</h6>
-                    <small class="text-700">Pilih Part No yang ada untuk membuat versi berikutnya, atau ketik Part No baru untuk memulai v1.</small>
+                    <small class="text-body-secondary">Pilih Part No yang ada untuk membuat versi berikutnya, atau ketik Part No baru untuk memulai v1.</small>
                 </div>
                 <div class="col-12 col-md-4">
                     <label class="form-label" for="finishingPartNo">Part No <span class="text-danger" aria-hidden="true">*</span></label>
@@ -202,7 +202,7 @@ $formAction = $isEdit
         <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center gap-2">
             <div>
                 <h6 class="mb-0">Komposisi Kimia</h6>
-                <small class="text-700">Masukkan dosis dan satuan sesuai metode proses, misalnya g/L atau % owf.</small>
+                <small class="text-body-secondary">Masukkan dosis dan satuan sesuai metode proses, misalnya g/L atau % owf.</small>
             </div>
             <button class="btn btn-falcon-default btn-sm" type="button" id="addFinishingChemical">
                 <span class="fas fa-plus me-1" aria-hidden="true"></span>Tambah Bahan
