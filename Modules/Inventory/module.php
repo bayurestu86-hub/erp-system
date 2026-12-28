@@ -9,8 +9,8 @@ return [
     'title'   => 'Inventori',
     'icon'    => 'fas fa-boxes',
     'group'   => 'Modul',
-    'order'   => 50,
-    'enabled' => true,
+    'order' => 60,
+    'enabled' => false,
     'url'     => 'inventory',
 
     // 'roles'    => ['admin', 'manager'],   // sembunyikan menu untuk role lain

@@ -9,8 +9,8 @@ return [
     'title'   => 'Produksi',
     'icon'    => 'fas fa-industry',
     'group'   => 'Modul',
-    'order'   => 30,
-    'enabled' => true,
+    'order' => 30,
+    'enabled' => false,
     'url'     => 'production',
 
     // 'roles'    => ['admin', 'manager'],   // sembunyikan menu untuk role lain

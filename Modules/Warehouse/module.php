@@ -29,7 +29,7 @@ return [
         [
             'title' => 'Master Formulasi',
             'children' => [
-                ['title' => 'Dyeing', 'url' => 'warehouse/dyeing-formulations'],
+                ['title' => 'Dyeing', 'url' => 'warehouse/dyeing-formulations', 'soon' => true],
                 ['title' => 'Finishing', 'url' => 'warehouse/finishing-formulations'],
             ],
         ],

@@ -93,9 +93,16 @@ $navPatterns = static function (array $item): string {
                                                 <ul class="nav collapse<?= $childOpen ? ' show' : '' ?>" id="<?= esc($childId, 'attr') ?>">
                                                     <?php foreach ($child['children'] as $grandchild): ?>
                                                         <li class="nav-item">
+                                                            <?php if (! empty($grandchild['soon'])): ?>
+                                                                <span class="nav-link disabled d-flex justify-content-between align-items-center" aria-disabled="true">
+                                                                    <span class="nav-link-text ps-1 text-500"><?= esc($grandchild['title']) ?></span>
+                                                                    <span class="badge badge-subtle-secondary">Segera</span>
+                                                                </span>
+                                                            <?php else: ?>
                                                             <a class="<?= $linkClass(ModuleManager::itemIsActive($grandchild, $current)) ?>" href="<?= site_url((string) ($grandchild['url'] ?? '')) ?>" data-nav-url="<?= esc(trim((string) ($grandchild['url'] ?? ''), '/')) ?>"<?= $navPatterns($grandchild) ?>>
                                                                 <div class="d-flex align-items-center"><span class="nav-link-text ps-1"><?= esc($grandchild['title']) ?></span></div>
                                                             </a>
+                                                            <?php endif; ?>
                                                         </li>
                                                     <?php endforeach; ?>
                                                 </ul>
