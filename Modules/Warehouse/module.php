@@ -40,13 +40,8 @@ return [
             'children' => [
                 ['title' => 'Master Kimia', 'url' => 'warehouse/chemicals'],
                 ['title' => 'Konversi Satuan Kimia', 'url' => 'warehouse/chemicals/conversions'],
-                [
-                    'title' => 'Master Formulasi',
-                    'children' => [
-                        ['title' => 'Dyeing', 'url' => 'warehouse/dyeing-formulations'],
-                        ['title' => 'Finishing', 'url' => 'warehouse/finishing-formulations'],
-                    ],
-                ],
+                ['title' => 'Formulasi Dyeing', 'url' => 'warehouse/dyeing-formulations', 'soon' => true],
+                ['title' => 'Formulasi Finishing', 'url' => 'warehouse/finishing-formulations'],
             ],
         ],
     ],

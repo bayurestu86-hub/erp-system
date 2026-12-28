@@ -9,8 +9,8 @@ return [
     'title'   => 'SDM (HRM)',
     'icon'    => 'fas fa-id-badge',
     'group'   => 'Modul',
-    'order'   => 20,
-    'enabled' => true,
+    'order' => 20,
+    'enabled' => false,
     'url'     => 'hrm',
 
     // 'roles'    => ['admin', 'manager'],   // sembunyikan menu untuk role lain

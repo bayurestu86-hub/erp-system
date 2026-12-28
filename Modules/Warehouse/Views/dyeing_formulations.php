@@ -23,9 +23,7 @@
                     <?php endforeach; ?>
                 </select>
             </form>
-            <a class="btn btn-falcon-primary btn-sm" href="<?= site_url('warehouse/dyeing-formulations/create') ?>">
-                <span class="fas fa-plus me-1" aria-hidden="true"></span>Tambah Formula
-            </a>
+            <span class="btn btn-falcon-primary btn-sm disabled" aria-disabled="true">Segera hadir</span>
         </div>
     </div>
 </div>
