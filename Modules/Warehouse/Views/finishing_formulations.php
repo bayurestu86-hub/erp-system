@@ -491,11 +491,7 @@
             var printWindow = window.open('', '_blank');
             if (!printWindow) {
                 var popupError = 'Jendela cetak diblokir browser. Izinkan pop-up lalu coba lagi.';
-                if (window.ERPToast) {
-                    window.ERPToast.error(popupError);
-                } else {
-                    window.alert(popupError);
-                }
+                window.ERPToast.error(popupError);
                 return;
             }
             printWindow.opener = null;

@@ -100,27 +100,36 @@
         ['label' => 'Saldo Akhir On Hand', 'key' => 'ending_on_hand', 'icon' => 'fa-cubes', 'unit' => 'KG'],
     ];
     ?>
-    <div class="row g-3 mb-3">
+    <?php
+    $kpiTone = [
+        'chemical_count' => 'primary', 'opening_available' => 'info', 'opening_on_hand' => 'info', 'incoming' => 'success',
+        'outgoing' => 'danger', 'total_allocation' => 'warning', 'ending_available' => 'primary', 'ending_on_hand' => 'warning',
+    ];
+    ?>
+    <div class="row row-cols-2 row-cols-xl-4 g-3 mb-3" id="chemicalSummaryCards">
         <?php foreach ($summaryCards as $card): ?>
             <?php
+            $raw = (float) $stockSummary[$card['key']];
             $value = $card['key'] === 'chemical_count'
-                ? number_format((int) $stockSummary[$card['key']], 0, ',', '.')
-                : rtrim(rtrim(number_format((float) $stockSummary[$card['key']], 3, ',', '.'), '0'), ',');
+                ? number_format((int) $raw, 0, ',', '.')
+                : rtrim(rtrim(number_format($raw, 3, ',', '.'), '0'), ',');
             $isIncoming = $card['key'] === 'incoming';
             $isOutgoing = $card['key'] === 'outgoing';
-            if (($isIncoming || $isOutgoing) && (float) $stockSummary[$card['key']] !== 0.0) {
+            if (($isIncoming || $isOutgoing) && $raw !== 0.0) {
                 $value = ($isIncoming ? '+' : '-') . $value;
             }
-            $valueClass = $isIncoming ? 'text-success' : ($isOutgoing ? 'text-danger' : '');
+            $tone = $kpiTone[$card['key']] ?? 'primary';
             ?>
-            <div class="col-12 col-sm-6 col-xl-3">
+            <div class="col">
                 <div class="card h-100">
-                    <div class="card-body d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="text-body-secondary fs-10 mb-1"><?= esc($card['label']) ?></p>
-                            <h5 class="mb-0 <?= esc($valueClass) ?>"><?= esc($value) ?> <small class="fs-10 text-body-secondary"><?= esc($card['unit']) ?></small></h5>
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <span class="icon-item icon-item-lg bg-<?= esc($tone, 'attr') ?>-subtle text-<?= esc($tone, 'attr') ?> flex-shrink-0">
+                            <span class="fas <?= esc($card['icon'], 'attr') ?> fs-0" aria-hidden="true"></span>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="fs-11 text-600 text-uppercase mb-1"><?= esc($card['label']) ?></p>
+                            <p class="fs-4 fw-bold mb-0 lh-1"><?= esc($value) ?> <span class="fs-10 fw-normal text-600"><?= esc($card['unit']) ?></span></p>
                         </div>
-                        <span class="fas <?= esc($card['icon']) ?> fs-2 text-primary" aria-hidden="true"></span>
                     </div>
                 </div>
             </div>
@@ -128,13 +137,22 @@
     </div>
 <?php endif; ?>
 
-<div class="card mb-3 erp-page-header">
-    <div class="card-header bg-body-tertiary">
-        <h6 class="mb-0">Saldo Bahan Kimia</h6>
-        <small class="text-body-secondary">Saldo On Hand mencakup stok gudang kimia dan ekuivalen kimia yang masih tersimpan di stok formulasi. Allocation mencakup alokasi kimia dan ekuivalen kimia dalam stok formulasi yang belum di-issue. Total card dikonversi ke KG menggunakan faktor konversi Master Kimia.</small>
+<div class="card mb-3" id="chemicalStockTabsCard">
+    <div class="card-header bg-body-tertiary pb-0">
+        <ul class="nav nav-tabs card-header-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="chemTabBalanceBtn" data-bs-toggle="tab" data-bs-target="#chemTabBalance" type="button" role="tab" aria-controls="chemTabBalance" aria-selected="true">Saldo Bahan Kimia</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="chemTabMovementBtn" data-bs-toggle="tab" data-bs-target="#chemTabMovement" type="button" role="tab" aria-controls="chemTabMovement" aria-selected="false">Riwayat Stok</button>
+            </li>
+        </ul>
     </div>
     <div class="card-body">
-        <div class="table-responsive scrollbar">
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="chemTabBalance" role="tabpanel" aria-labelledby="chemTabBalanceBtn">
+                <p class="fs-10 text-600 mb-3">Saldo On Hand mencakup stok gudang kimia dan ekuivalen kimia yang masih tersimpan di stok formulasi. Allocation mencakup alokasi kimia dan ekuivalen kimia dalam stok formulasi yang belum di-issue. Total card dikonversi ke KG menggunakan faktor konversi Master Kimia.</p>
+                <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped fs-10 mb-0 w-100 text-nowrap" id="chemicalWarehouseStockTable">
                 <thead class="bg-body-tertiary">
                     <tr>
@@ -158,15 +176,9 @@
                 <tbody></tbody>
             </table>
         </div>
-    </div>
-</div>
-
-<div class="card">
-    <div class="card-header bg-body-tertiary">
-        <h6 class="mb-0">Riwayat Stok</h6>
-    </div>
-    <div class="card-body">
-        <div class="table-responsive scrollbar">
+            </div>
+            <div class="tab-pane fade" id="chemTabMovement" role="tabpanel" aria-labelledby="chemTabMovementBtn">
+                <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped fs-10 mb-0 w-100 text-nowrap" id="chemicalStockMovementsTable">
                 <thead class="bg-body-tertiary">
                     <tr>
@@ -187,11 +199,15 @@
                 <tbody></tbody>
             </table>
         </div>
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="card mb-3 <?= $reopenForm === 'movement' ? '' : 'd-none' ?>" id="chemicalStockMovementForm" data-create-action="<?= esc(site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/store'), 'attr') ?>" data-movement-url="<?= esc(site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements'), 'attr') ?>">
-    <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+<div class="modal fade" id="chemicalStockMovementModal" tabindex="-1" aria-labelledby="chemicalStockMovementFormTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+<div class="modal-content" id="chemicalStockMovementForm" data-create-action="<?= esc(site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/store'), 'attr') ?>" data-movement-url="<?= esc(site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements'), 'attr') ?>">
+    <div class="modal-header bg-body-tertiary d-flex justify-content-between align-items-center">
         <h6 class="mb-0" id="chemicalStockMovementFormTitle">Catat Stok</h6>
         <div class="d-flex gap-2">
             <button class="btn btn-falcon-default btn-sm d-none" type="button" id="cancelChemicalStockMovementEdit">Batal Edit</button>
@@ -202,7 +218,7 @@
     </div>
     <form action="<?= site_url('warehouse/chemical-warehouses/' . $warehouse['id'] . '/movements/store') ?>" method="POST">
         <?= csrf_field() ?>
-        <div class="card-body">
+        <div class="modal-body">
             <div class="chemical-movement-meta mb-3">
                 <div class="chemical-movement-meta-item" id="chemicalStockTransactionDateGroup">
                     <label class="form-label" for="chemicalStockTransactionDate">Tanggal Transaksi</label>
@@ -390,12 +406,14 @@
                 <label class="form-check-label" for="chemicalStockReopenForm">Tampilkan kembali form kosong setelah simpan</label>
             </div>
         </div>
-        <div class="card-footer d-flex justify-content-end gap-2">
+        <div class="modal-footer">
             <button class="btn btn-falcon-default" type="button" id="cancelChemicalStockMovementForm">Batal</button>
             <button class="btn btn-falcon-secondary" type="button" id="clearChemicalStockMovementForm"><span class="fas fa-eraser me-1"></span>Kosongkan Form</button>
             <button class="btn btn-primary" type="submit" id="submitChemicalStockMovement"><span class="fas fa-save me-1"></span>Simpan Transaksi</button>
         </div>
     </form>
+</div>
+    </div>
 </div>
 
 <?php if ($openingEditable): ?>
@@ -587,32 +605,49 @@
         }
 
         var movementForm = document.getElementById('chemicalStockMovementForm');
-        var stockPageHeader = document.getElementById('chemicalWarehouseStockPageHeader');
+        var movementModalEl = document.getElementById('chemicalStockMovementModal');
         var movementFormToggle = document.getElementById('toggleChemicalStockMovementForm');
         var movementFormToggleLabel = document.getElementById('toggleChemicalStockMovementFormLabel');
+        var movementModal = movementModalEl && window.bootstrap ? window.bootstrap.Modal.getOrCreateInstance(movementModalEl) : null;
 
         function setMovementFormOpen(isOpen) {
-            if (!movementForm || !movementFormToggle) {
+            if (!movementModal || !movementFormToggle) {
                 return;
             }
-            movementForm.classList.toggle('d-none', !isOpen);
-            movementFormToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-            movementFormToggleLabel.textContent = isOpen ? 'Tutup Form' : 'Catat Stok';
-            if (isOpen) {
-                movementForm.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'start'
-                });
+            if (movementFormToggle) {
+                movementFormToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             }
-        }
-        if (movementForm && stockPageHeader) {
-            stockPageHeader.insertAdjacentElement('afterend', movementForm);
+            if (movementFormToggleLabel) {
+                movementFormToggleLabel.textContent = isOpen ? 'Tutup Form' : 'Catat Stok';
+            }
+            isOpen ? movementModal.show() : movementModal.hide();
         }
         if (movementFormToggle) {
             movementFormToggle.addEventListener('click', function() {
-                setMovementFormOpen(movementForm.classList.contains('d-none'));
+                setMovementFormOpen(true);
             });
         }
+        if (movementModalEl) {
+            movementModalEl.addEventListener('hidden.bs.modal', function() {
+                if (movementFormToggle) {
+                    movementFormToggle.setAttribute('aria-expanded', 'false');
+                }
+                if (movementFormToggleLabel) {
+                    movementFormToggleLabel.textContent = 'Catat Stok';
+                }
+            });
+        }
+        if (<?= json_encode($reopenForm === 'movement') ?>) {
+            setMovementFormOpen(true);
+        }
+        // Tab yang tadinya tersembunyi: sesuaikan lebar kolom DataTables saat ditampilkan.
+        document.querySelectorAll('#chemicalStockTabsCard [data-bs-toggle="tab"]').forEach(function(tab) {
+            tab.addEventListener('shown.bs.tab', function() {
+                if (window.jQuery && window.jQuery.fn.dataTable) {
+                    window.jQuery.fn.dataTable.tables({ visible: true, api: true }).columns.adjust();
+                }
+            });
+        });
         ['closeChemicalStockMovementForm', 'cancelChemicalStockMovementForm'].forEach(function(id) {
             var closeButton = document.getElementById(id);
             if (closeButton) {
