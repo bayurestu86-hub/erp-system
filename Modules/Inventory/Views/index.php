@@ -1,29 +1,16 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body">
-        <div class="row flex-between-center">
-            <div class="col-sm-auto">
-                <h5 class="mb-0"><span class="fas fa-boxes me-2 text-primary"></span>Inventori</h5>
-                <p class="fs-10 mb-0">Modul Inventory siap dikembangkan.</p>
-            </div>
-        </div>
+        <h4 class="mb-1 erp-page-title">Inventori</h4>
+        <p class="erp-page-subtitle mb-0">Modul ini belum tersedia.</p>
     </div>
 </div>
-
 <div class="card">
-    <div class="card-body fs-10">
-        <p class="mb-2">Letak file modul ini:</p>
-        <ul class="mb-0">
-            <li><code>Modules/Inventory/Controllers</code> &mdash; controller (extend <code>App\Controllers\BaseController</code>)</li>
-            <li><code>Modules/Inventory/Views</code> &mdash; view (mulai dengan <code>$this->extend($pageLayout)</code>)</li>
-            <li><code>Modules/Inventory/Models</code> &mdash; model</li>
-            <li><code>Modules/Inventory/Config/Routes.php</code> &mdash; route modul</li>
-            <li><code>Modules/Inventory/module.php</code> &mdash; menu sidebar</li>
-        </ul>
+    <div class="card-body py-5 text-center">
+        <span class="icon-item icon-item-lg bg-secondary-subtle text-secondary mb-3"><span class="fas fa-boxes fs-0" aria-hidden="true"></span></span>
+        <p class="fs-10 text-600 mb-0">Menu modul ini disembunyikan sampai fiturnya siap.</p>
     </div>
 </div>
-
 <?= $this->endSection() ?>

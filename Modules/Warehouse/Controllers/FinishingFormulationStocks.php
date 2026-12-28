@@ -186,7 +186,17 @@ class FinishingFormulationStocks extends BaseController
     /** Daftar saldo per versi formulasi. Mendukung filter kolom dan saldo pada tanggal tertentu (as_of). */
     public function stockDatatable()
     {
-        $draw = max(0, (int) $this->request->getPost('draw'));
+        $params = $this->datatableParams([
+            1 => 'd.part_no', 2 => 'd.version', 3 => 'h.group_name', 4 => 'h.process_name', 5 => 'd.status',
+            6 => 'opening_quantity', 7 => 'incoming_quantity', 8 => 'outgoing_quantity', 9 => 'stock_quantity',
+        ], 'd.part_no', 'asc');
+        $draw = $params['draw'];
+        $start = $params['start'];
+        $length = $params['length'];
+        $search = $params['search'];
+        $orderBy = $params['orderBy'];
+        $direction = $params['direction'];
+
         $warehouseId = filter_var($this->request->getPost('warehouse_id'), FILTER_VALIDATE_INT);
         $period = $this->selectedPeriod();
         if ($warehouseId === false || $warehouseId < 1 || $period === null) {
@@ -196,20 +206,6 @@ class FinishingFormulationStocks extends BaseController
         $periodId = (int) $period['id'];
         $asOf = $this->validAsOf(['mode' => 'period', 'selected' => $period]);
         $db = db_connect();
-
-        $start = max(0, (int) $this->request->getPost('start'));
-        $requestedLength = (int) $this->request->getPost('length');
-        $length = $requestedLength === -1 ? -1 : min(100, max(1, $requestedLength));
-        $searchData = $this->request->getPost('search');
-        $search = is_array($searchData) ? trim((string) ($searchData['value'] ?? '')) : '';
-        $orderData = $this->request->getPost('order');
-        $order = is_array($orderData) ? ($orderData[0] ?? []) : [];
-        $columns = [
-            1 => 'd.part_no', 2 => 'd.version', 3 => 'h.group_name', 4 => 'h.process_name', 5 => 'd.status',
-            6 => 'opening_quantity', 7 => 'incoming_quantity', 8 => 'outgoing_quantity', 9 => 'stock_quantity',
-        ];
-        $orderBy = $columns[(int) ($order['column'] ?? 1)] ?? 'd.part_no';
-        $direction = strtolower((string) ($order['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC';
 
         $wid = (int) $warehouseId;
         $pid = $periodId;
@@ -291,26 +287,22 @@ class FinishingFormulationStocks extends BaseController
 
     public function movementDatatable()
     {
-        $draw = max(0, (int) $this->request->getPost('draw'));
+        $params = $this->datatableParams([
+            1 => 'm.transaction_date', 2 => 'd.part_no', 3 => 'd.version', 4 => 'm.movement_type',
+            5 => 'm.reference', 6 => 'm.quantity', 7 => 'u.full_name',
+        ], 'm.transaction_date', 'desc');
+        $draw = $params['draw'];
+        $start = $params['start'];
+        $length = $params['length'];
+        $search = $params['search'];
+        $orderBy = $params['orderBy'];
+        $direction = $params['direction'];
+
         $warehouseId = filter_var($this->request->getPost('warehouse_id'), FILTER_VALIDATE_INT);
         $period = $this->selectedPeriod();
         if ($warehouseId === false || $warehouseId < 1 || $period === null) {
             return $this->emptyDatatable($draw);
         }
-
-        $start = max(0, (int) $this->request->getPost('start'));
-        $requestedLength = (int) $this->request->getPost('length');
-        $length = $requestedLength === -1 ? -1 : min(100, max(1, $requestedLength));
-        $searchData = $this->request->getPost('search');
-        $search = is_array($searchData) ? trim((string) ($searchData['value'] ?? '')) : '';
-        $orderData = $this->request->getPost('order');
-        $order = is_array($orderData) ? ($orderData[0] ?? []) : [];
-        $columns = [
-            1 => 'm.transaction_date', 2 => 'd.part_no', 3 => 'd.version', 4 => 'm.movement_type',
-            5 => 'm.reference', 6 => 'm.quantity', 7 => 'u.full_name',
-        ];
-        $orderBy = $columns[(int) ($order['column'] ?? 1)] ?? 'm.transaction_date';
-        $direction = strtolower((string) ($order['dir'] ?? 'desc')) === 'asc' ? 'ASC' : 'DESC';
 
         $builder = db_connect()->table(self::MOVEMENTS_TABLE . ' m')
             ->join(self::DETAILS_TABLE . ' d', 'd.id = m.formulation_detail_id')
@@ -563,7 +555,6 @@ class FinishingFormulationStocks extends BaseController
         $now = date('Y-m-d H:i:s');
         $db->transBegin();
         try {
-            $this->ensurePeriodBalances((int) $warehouseId, $period);
             $balance = $db->query(
                 'SELECT opening_quantity, quantity FROM ' . self::BALANCES_TABLE
                 . ' WHERE warehouse_id = ? AND period_id = ? AND formulation_detail_id = ? FOR UPDATE',
@@ -666,7 +657,8 @@ class FinishingFormulationStocks extends BaseController
             ->select('i.chemical_id, i.dosage, i.dosage_unit, c.trade_name, c.part_no, c.is_tracked')
             ->join('chemicals c', 'c.id = i.chemical_id', 'left')
             ->where('i.detail_version_id', $detailId)
-            ->orderBy('i.sequence', 'ASC')
+            // Stable lock order reduces deadlocks when different recipes share chemicals.
+            ->orderBy('i.chemical_id', 'ASC')
             ->get()
             ->getResultArray();
         if ($items === []) {
@@ -683,6 +675,9 @@ class FinishingFormulationStocks extends BaseController
             }
             $label = trim((string) ($item['trade_name'] ?? '')) !== '' ? $item['trade_name'] : $item['part_no'];
             $consumeKgMilli = (int) round($quantityMilli * (float) $item['dosage'] / 100);
+            if ($consumeKgMilli <= 0) {
+                continue;
+            }
 
             $stock = $db->query(
                 'SELECT quantity, allocated_quantity, unit FROM chemical_warehouse_period_stocks
@@ -698,7 +693,11 @@ class FinishingFormulationStocks extends BaseController
                 ->where('unit', (string) $stock['unit'])
                 ->get()
                 ->getRowArray()['kg_factor'] ?? 1);
-            $consumeUnitMilli = (int) round($consumeKgMilli / max($factor, 0.000001));
+            if (! is_finite($factor) || $factor <= 0) {
+                throw new DomainException('Konversi satuan untuk kimia ' . $label . ' harus lebih besar dari nol.');
+            }
+
+            $consumeUnitMilli = (int) round($consumeKgMilli / $factor);
             $allocatedMilli = $this->quantityInMilli((string) $stock['allocated_quantity']);
             if ($allocatedMilli < $consumeUnitMilli) {
                 throw new DomainException(
@@ -707,19 +706,82 @@ class FinishingFormulationStocks extends BaseController
                 );
             }
 
+            // Consume the oldest outstanding allocation details first so the per-reference
+            // ledger remains equal to the aggregate allocated_quantity balance.
+            $allocations = $db->query(
+                'SELECT id, quantity, unit
+                 FROM chemical_warehouse_period_allocations
+                 WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ? AND quantity > 0
+                 ORDER BY created_at ASC, id ASC
+                 FOR UPDATE',
+                [$warehouseId, $periodId, (int) $item['chemical_id']]
+            )->getResultArray();
+
+            $ledgerAllocatedMilli = 0;
+            foreach ($allocations as $allocation) {
+                if (strtoupper((string) $allocation['unit']) !== strtoupper((string) $stock['unit'])) {
+                    throw new DomainException('Satuan detail alokasi ' . $label . ' tidak sama dengan satuan saldo kimia.');
+                }
+                $ledgerAllocatedMilli += $this->quantityInMilli((string) $allocation['quantity']);
+            }
+            if ($ledgerAllocatedMilli !== $allocatedMilli) {
+                throw new DomainException(
+                    'Total rincian alokasi kimia ' . $label . ' tidak sama dengan saldo allocated. Rekonsiliasi alokasi sebelum produksi.'
+                );
+            }
+            if ($ledgerAllocatedMilli < $consumeUnitMilli) {
+                throw new DomainException(
+                    'Rincian alokasi per referensi untuk kimia ' . $label . ' tidak mencukupi. Periksa rekonsiliasi allocated sebelum produksi.'
+                );
+            }
+
+            $remainingMilli = $consumeUnitMilli;
+            foreach ($allocations as $allocation) {
+                if ($remainingMilli <= 0) {
+                    break;
+                }
+                $allocationMilli = $this->quantityInMilli((string) $allocation['quantity']);
+                $deductMilli = min($allocationMilli, $remainingMilli);
+                if ($deductMilli <= 0) {
+                    continue;
+                }
+                $deduct = $this->quantityFromMilli($deductMilli);
+                $db->query(
+                    'UPDATE chemical_warehouse_period_allocations
+                     SET quantity = quantity - ?, updated_at = ?
+                     WHERE id = ? AND quantity >= ?',
+                    [$deduct, $now, (int) $allocation['id'], $deduct]
+                );
+                if ($db->affectedRows() !== 1) {
+                    throw new DomainException('Detail alokasi kimia ' . $label . ' berubah saat proses produksi. Silakan ulangi transaksi.');
+                }
+                $remainingMilli -= $deductMilli;
+            }
+
+            if ($remainingMilli > 0) {
+                throw new DomainException('Rincian alokasi kimia ' . $label . ' tidak dapat dikurangi sesuai kebutuhan produksi.');
+            }
+
+            $consume = $this->quantityFromMilli($consumeUnitMilli);
             $db->query(
                 'UPDATE chemical_warehouse_period_stocks
                  SET quantity = quantity - ?, allocated_quantity = allocated_quantity - ?, updated_at = ?
-                 WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?',
+                 WHERE warehouse_id = ? AND period_id = ? AND chemical_id = ?
+                   AND quantity >= ? AND allocated_quantity >= ?',
                 [
-                    $this->quantityFromMilli($consumeUnitMilli),
-                    $this->quantityFromMilli($consumeUnitMilli),
+                    $consume,
+                    $consume,
                     $now,
                     $warehouseId,
                     $periodId,
                     (int) $item['chemical_id'],
+                    $consume,
+                    $consume,
                 ]
             );
+            if ($db->affectedRows() !== 1) {
+                throw new DomainException('Saldo allocated kimia ' . $label . ' berubah saat proses produksi. Silakan ulangi transaksi.');
+            }
         }
     }
 
@@ -732,6 +794,29 @@ class FinishingFormulationStocks extends BaseController
     private function isWarehouseAssigned(int $warehouseId, array $assignedIds): bool
     {
         return $assignedIds === [] || in_array($warehouseId, $assignedIds, true);
+    }
+
+    /**
+     * Parameter server-side DataTables (paging, pencarian, urutan) dengan kolom urutan yang diizinkan.
+     *
+     * @return array{draw:int,start:int,length:int,search:string,orderBy:string,direction:string}
+     */
+    private function datatableParams(array $orderableColumns, string $defaultOrderBy, string $defaultDirection): array
+    {
+        $requestedLength = (int) $this->request->getPost('length');
+        $searchData = $this->request->getPost('search');
+        $orderData = $this->request->getPost('order');
+        $order = is_array($orderData) ? ($orderData[0] ?? []) : [];
+        $direction = strtolower((string) ($order['dir'] ?? $defaultDirection)) === 'desc' ? 'DESC' : 'ASC';
+
+        return [
+            'draw'      => max(0, (int) $this->request->getPost('draw')),
+            'start'     => max(0, (int) $this->request->getPost('start')),
+            'length'    => $requestedLength === -1 ? -1 : min(100, max(1, $requestedLength)),
+            'search'    => is_array($searchData) ? trim((string) ($searchData['value'] ?? '')) : '',
+            'orderBy'   => $orderableColumns[(int) ($order['column'] ?? 1)] ?? $defaultOrderBy,
+            'direction' => $direction,
+        ];
     }
 
     /**

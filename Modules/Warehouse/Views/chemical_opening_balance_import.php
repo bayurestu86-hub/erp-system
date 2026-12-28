@@ -1,6 +1,7 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
+<div class="erp-app-page">
 <?php
 $warehouseId = (int) $warehouse['id'];
 $stockUrl = site_url('warehouse/chemical-warehouses/' . $warehouseId . '/stock');
@@ -16,11 +17,11 @@ $fieldLabels = [
     'unit'          => 'Satuan',
 ];
 ?>
-<div class="card mb-3">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Import Saldo Awal Kimia</h5>
-            <p class="fs-10 mb-0">
+            <h5 class="mb-0 erp-page-title">Import Saldo Awal Kimia</h5>
+            <p class="erp-page-subtitle">
                 <span class="badge badge-subtle-primary"><?= esc($warehouse['code']) ?></span> <?= esc($warehouse['name']) ?>
                 · Periode <?= esc($period['name']) ?>
                 · Unggah file, pilih sheet, petakan kolom, dan import baris terpilih.
@@ -59,7 +60,7 @@ $fieldLabels = [
         <div class="tab-content">
             <div class="tab-pane active px-sm-2 px-md-3" id="chemicalOpeningImportPane1" role="tabpanel" aria-labelledby="chemicalOpeningImportTab1">
                 <h6 class="mb-1">1. Unggah file dan pilih sheet</h6>
-                <p class="fs-10 text-600 mb-3">Mendukung XLS, XLSX, CSV. Maksimal 5 MB, <?= (int) $maxRows ?> baris data, dan 40 kolom. Siapkan kolom Part No. atau Nama Kimia, Saldo Available, dan Satuan.</p>
+                <p class="fs-10 text-body-secondary mb-3">Mendukung XLS, XLSX, CSV. Maksimal 5 MB, <?= (int) $maxRows ?> baris data, dan 40 kolom. Siapkan kolom Part No. atau Nama Kimia, Saldo Available, dan Satuan.</p>
 
                 <form action="<?= site_url('warehouse/chemical-warehouses/' . $warehouseId . '/opening-balances/import/upload') ?>" method="POST" enctype="multipart/form-data" id="chemicalOpeningImportUpload">
                     <?= csrf_field() ?>
@@ -67,7 +68,7 @@ $fieldLabels = [
                     <label for="chemicalOpeningImportFile" id="chemicalOpeningImportDropzone" class="erp-pointer border border-2 border-dashed rounded-3 bg-body-tertiary p-4 text-center d-block">
                         <span class="fas fa-cloud-upload-alt fs-3 text-primary d-block mb-2"></span>
                         <span class="fw-semi-bold d-block">Seret dan jatuhkan file di sini, atau klik untuk memilih</span>
-                        <span class="text-600 fs-10 d-block mt-1">File spreadsheet .xls, .xlsx, atau .csv</span>
+                        <span class="text-body-secondary fs-10 d-block mt-1">File spreadsheet .xls, .xlsx, atau .csv</span>
                         <span id="chemicalOpeningImportFileName" class="text-primary fs-10 d-block mt-2"></span>
                     </label>
                     <button class="btn btn-primary btn-sm mt-3" id="chemicalOpeningImportUploadButton" type="submit">
@@ -120,7 +121,7 @@ $fieldLabels = [
                 <?php else: ?>
                     <form class="needs-validation" novalidate data-wizard-form="2" id="chemicalOpeningMappingForm">
                         <h6 class="mb-1">2. Konfigurasi baris dan pemetaan field</h6>
-                        <p class="fs-10 text-600 mb-3">
+                        <p class="fs-10 text-body-secondary mb-3">
                             Sheet terpilih: <strong><?= esc(is_array($selectedSheet) ? $selectedSheet['name'] : '') ?></strong>.
                             Header row = 0 jika file tidak memiliki header. Nomor baris memakai indeks asli spreadsheet.
                         </p>
@@ -134,7 +135,7 @@ $fieldLabels = [
                                 <input class="form-control form-control-sm" id="chemicalOpeningStartRow" type="number" min="1" max="<?= $rowCount ?>" value="<?= $defaultStartRow ?>">
                             </div>
                             <div class="col-sm-4 col-md-3 d-flex align-items-end">
-                                <span class="fs-10 text-600 mb-2"><span id="chemicalOpeningImportRowCount">0</span> baris data terdeteksi</span>
+                                <span class="fs-10 text-body-secondary mb-2"><span id="chemicalOpeningImportRowCount">0</span> baris data terdeteksi</span>
                             </div>
                         </div>
 
@@ -202,12 +203,12 @@ $fieldLabels = [
 
                     <div class="table-responsive scrollbar table-sticky-scroll border rounded">
                         <table class="table table-sm table-striped fs-10 mb-0" id="chemicalOpeningImportPreview">
-                            <thead class="bg-200"></thead>
+                            <thead class="bg-body-tertiary"></thead>
                             <tbody></tbody>
                         </table>
                     </div>
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-                        <span class="fs-10 text-600" id="chemicalOpeningImportPageInfo"></span>
+                        <span class="fs-10 text-body-secondary" id="chemicalOpeningImportPageInfo"></span>
                         <div class="btn-group btn-group-sm">
                             <button class="btn btn-falcon-default" type="button" id="chemicalOpeningImportPrevious">Sebelumnya</button>
                             <button class="btn btn-falcon-default" type="button" id="chemicalOpeningImportNext">Berikutnya</button>
@@ -216,11 +217,11 @@ $fieldLabels = [
                     <div class="mt-2 fs-10 d-flex flex-wrap gap-3">
                         <span>
                             <span class="badge badge-subtle-danger me-1">Saldo sudah tercatat/duplikat</span>
-                            <span class="text-600">Saldo periode ini sudah tercatat atau bahan muncul lebih dari sekali pada file.</span>
+                            <span class="text-body-secondary">Saldo periode ini sudah tercatat atau bahan muncul lebih dari sekali pada file.</span>
                         </span>
                         <span>
                             <span class="badge badge-subtle-danger me-1">Terhalang transaksi/alokasi</span>
-                            <span class="text-600">Bahan sudah memiliki transaksi di periode ini atau alokasi pada periode berikutnya.</span>
+                            <span class="text-body-secondary">Bahan sudah memiliki transaksi di periode ini atau alokasi pada periode berikutnya.</span>
                         </span>
                     </div>
                 <?php endif; ?>
@@ -228,14 +229,14 @@ $fieldLabels = [
 
             <div class="tab-pane px-sm-2 px-md-3" id="chemicalOpeningImportPane3" role="tabpanel" aria-labelledby="chemicalOpeningImportTab3">
                 <h6 class="mb-1">3. Import saldo awal terpilih</h6>
-                <p class="fs-10 text-600">Data disimpan dalam batch. Progres menunjukkan jumlah baris yang sudah selesai diproses oleh server.</p>
+                <p class="fs-10 text-body-secondary">Data disimpan dalam batch. Progres menunjukkan jumlah baris yang sudah selesai diproses oleh server.</p>
                 <div class="alert alert-info py-2 fs-10" id="chemicalOpeningImportSummary" role="status">
                     Pilih baris valid pada langkah sebelumnya untuk melihat ringkasan.
                 </div>
                 <div class="progress mb-2 d-none erp-h-15" id="chemicalOpeningImportProgress" role="progressbar" aria-label="Progres import saldo awal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     <div class="progress-bar progress-bar-striped progress-bar-animated" id="chemicalOpeningImportProgressBar" style="width:0%"></div>
                 </div>
-                <div class="d-flex justify-content-between fs-10 text-600 mb-3" aria-live="polite">
+                <div class="d-flex justify-content-between fs-10 text-body-secondary mb-3" aria-live="polite">
                     <span id="chemicalOpeningImportProgressLabel">Siap memulai import.</span>
                     <span id="chemicalOpeningImportProgressText"></span>
                 </div>
@@ -261,6 +262,7 @@ $fieldLabels = [
     </div>
 </div>
 <?= $this->endSection() ?>
+
 
 <?= $this->section('scripts') ?>
 <script>
@@ -1173,7 +1175,7 @@ $fieldLabels = [
                         tableHead.innerHTML = '<tr><th><input type="checkbox" class="form-check-input" id="chemicalOpeningImportCheckVisible" aria-label="Pilih semua baris halaman"></th><th>Baris</th>' +
                             fields.map(function(field, index) {
                                 var marker = sortField === field ? (sortDirection > 0 ? ' ↑' : ' ↓') : '';
-                                return '<th><button class="btn btn-link btn-sm p-0 text-900 chemical-opening-import-sort" type="button" data-sort-field="' +
+                                return '<th><button class="btn btn-link btn-sm p-0 text-body chemical-opening-import-sort" type="button" data-sort-field="' +
                                     field + '" aria-label="Urutkan berdasarkan ' + escapeHtml(mappedHeaders[index]) + '">' +
                                     escapeHtml(mappedHeaders[index] + marker) + '</button></th>';
                             }).join('') + '<th>Status</th></tr>';
@@ -1181,7 +1183,7 @@ $fieldLabels = [
                         if (!hasValidRowConfig()) {
                             tableBody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-3">Pastikan baris header berada sebelum baris awal data.</td></tr>';
                         } else if (!mappingReady) {
-                            tableBody.innerHTML = '<tr><td colspan="7" class="text-center text-600 py-3">Pilih kolom Saldo Available, Satuan, serta minimal Part No. atau Nama Kimia (tanpa kolom ganda) untuk memvalidasi preview.</td></tr>';
+                            tableBody.innerHTML = '<tr><td colspan="7" class="text-center text-body-secondary py-3">Pilih kolom Saldo Available, Satuan, serta minimal Part No. atau Nama Kimia (tanpa kolom ganda) untuk memvalidasi preview.</td></tr>';
                         } else {
                             tableBody.innerHTML = pageItems.map(function(model) {
                                 var rowNumber = model.number;
@@ -1189,7 +1191,7 @@ $fieldLabels = [
                                     var column = mapping[field];
                                     var value = model.values[field];
                                     if (column < 0) {
-                                        return '<td><span class="text-600">' + escapeHtml(value) + '</span></td>';
+                                        return '<td><span class="text-body-secondary">' + escapeHtml(value) + '</span></td>';
                                     }
                                     return '<td><div class="d-flex align-items-center gap-1"><span class="chemical-opening-import-cell-value flex-grow-1">' +
                                         escapeHtml(value) + '</span><button class="btn btn-falcon-default btn-sm chemical-opening-import-edit" type="button"' +
@@ -1201,7 +1203,7 @@ $fieldLabels = [
                                 return '<tr class="' + (model.status.disabled ? 'table-danger' : '') + '"><td><input type="checkbox" class="form-check-input chemical-opening-import-row" value="' + rowNumber + '"' +
                                     (selectedRows.has(rowNumber) ? ' checked' : '') + (model.status.disabled ? ' disabled' : '') + ' aria-label="Pilih baris ' + rowNumber + '"></td>' +
                                     '<td>' + rowNumber + '</td>' + cells + '<td>' + badge + '</td></tr>';
-                            }).join('') || '<tr><td colspan="7" class="text-center text-600 py-3">Tidak ada baris data yang cocok.</td></tr>';
+                            }).join('') || '<tr><td colspan="7" class="text-center text-body-secondary py-3">Tidak ada baris data yang cocok.</td></tr>';
                         }
 
                         document.getElementById('chemicalOpeningImportRowCount').textContent = String(items.length);

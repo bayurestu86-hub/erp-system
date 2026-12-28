@@ -1,11 +1,12 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3">
+<div class="erp-app-page">
+<div class="card mb-3 erp-page-header">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Import Master Kimia</h5>
-            <p class="fs-10 mb-0">Unggah file, pilih sheet, petakan kolom, dan import baris terpilih.</p>
+            <h5 class="mb-0 erp-page-title">Import Master Kimia</h5>
+            <p class="erp-page-subtitle">Unggah file, pilih sheet, petakan kolom, dan import baris terpilih.</p>
         </div>
         <a class="btn btn-falcon-default btn-sm" data-full href="<?= site_url('warehouse/chemicals') ?>">
             <span class="fas fa-arrow-left me-1"></span>Master Kimia
@@ -40,7 +41,7 @@
         <div class="tab-content">
             <div class="tab-pane active px-sm-2 px-md-3" id="chemicalImportPane1" role="tabpanel" aria-labelledby="chemicalImportTab1">
                 <h6 class="mb-1">1. Unggah file dan pilih sheet</h6>
-                <p class="fs-10 text-600 mb-3">Mendukung XLS, XLSX, CSV. Maksimal 5 MB, <?= (int) $maxRows ?> baris data, dan 40 kolom.</p>
+                <p class="fs-10 text-body-secondary mb-3">Mendukung XLS, XLSX, CSV. Maksimal 5 MB, <?= (int) $maxRows ?> baris data, dan 40 kolom.</p>
 
                 <form action="<?= site_url('warehouse/chemicals/import/upload') ?>" method="POST" enctype="multipart/form-data" id="chemicalImportUpload">
                     <?= csrf_field() ?>
@@ -48,7 +49,7 @@
                     <label for="chemicalImportFile" id="chemicalImportDropzone" class="erp-pointer border border-2 border-dashed rounded-3 bg-body-tertiary p-4 text-center d-block">
                         <span class="fas fa-cloud-upload-alt fs-3 text-primary d-block mb-2"></span>
                         <span class="fw-semi-bold d-block">Seret dan jatuhkan file di sini, atau klik untuk memilih</span>
-                        <span class="text-600 fs-10 d-block mt-1">File spreadsheet .xls, .xlsx, atau .csv</span>
+                        <span class="text-body-secondary fs-10 d-block mt-1">File spreadsheet .xls, .xlsx, atau .csv</span>
                         <span id="chemicalImportFileName" class="text-primary fs-10 d-block mt-2"></span>
                     </label>
                     <button class="btn btn-primary btn-sm mt-3" id="chemicalImportUploadButton" type="submit">
@@ -101,7 +102,7 @@
                 <?php else: ?>
                     <form class="needs-validation" novalidate data-wizard-form="2" id="chemicalMappingForm">
                         <h6 class="mb-1">2. Konfigurasi baris dan pemetaan field</h6>
-                        <p class="fs-10 text-600 mb-3">
+                        <p class="fs-10 text-body-secondary mb-3">
                             Sheet terpilih: <strong><?= esc(is_array($selectedSheet) ? $selectedSheet['name'] : '') ?></strong>.
                             Header row = 0 jika file tidak memiliki header. Nomor baris memakai indeks asli spreadsheet.
                         </p>
@@ -115,7 +116,7 @@
                                 <input class="form-control form-control-sm" id="chemicalStartRow" type="number" min="1" max="<?= count($importRows) ?>" value="<?= count($importRows) > 1 ? 2 : 1 ?>">
                             </div>
                             <div class="col-sm-4 col-md-3 d-flex align-items-end">
-                                <span class="fs-10 text-600 mb-2"><span id="chemicalImportRowCount">0</span> baris data terdeteksi</span>
+                                <span class="fs-10 text-body-secondary mb-2"><span id="chemicalImportRowCount">0</span> baris data terdeteksi</span>
                             </div>
                         </div>
 
@@ -168,12 +169,12 @@
                     </div>
                     <div class="table-responsive scrollbar table-sticky-scroll border rounded">
                         <table class="table table-sm table-striped fs-10 mb-0" id="chemicalImportPreview">
-                            <thead class="bg-200"></thead>
+                            <thead class="bg-body-tertiary"></thead>
                             <tbody></tbody>
                         </table>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mt-2">
-                        <span class="fs-10 text-600" id="chemicalImportPageInfo"></span>
+                        <span class="fs-10 text-body-secondary" id="chemicalImportPageInfo"></span>
                         <div class="btn-group btn-group-sm">
                             <button class="btn btn-falcon-default" type="button" id="chemicalImportPrevious">Sebelumnya</button>
                             <button class="btn btn-falcon-default" type="button" id="chemicalImportNext">Berikutnya</button>
@@ -181,21 +182,21 @@
                     </div>
                     <div class="mt-2 fs-10">
                         <span class="badge badge-subtle-danger me-1">Duplikat Part No.</span>
-                        <span class="text-600">Sudah ada di database atau duplikat pada file ini. Baris tersebut tidak akan disimpan.</span>
+                        <span class="text-body-secondary">Sudah ada di database atau duplikat pada file ini. Baris tersebut tidak akan disimpan.</span>
                     </div>
                 <?php endif; ?>
             </div>
 
             <div class="tab-pane px-sm-2 px-md-3" id="chemicalImportPane3" role="tabpanel" aria-labelledby="chemicalImportTab3">
                 <h6 class="mb-1">3. Import data terpilih</h6>
-                <p class="fs-10 text-600">Data disimpan dalam batch. Progres menunjukkan jumlah baris yang sudah selesai diproses oleh server.</p>
+                <p class="fs-10 text-body-secondary">Data disimpan dalam batch. Progres menunjukkan jumlah baris yang sudah selesai diproses oleh server.</p>
                 <div class="alert alert-info py-2 fs-10" id="chemicalImportSummary" role="status">
                     Pilih baris valid pada langkah sebelumnya untuk melihat ringkasan.
                 </div>
                 <div class="progress mb-2 d-none erp-h-15" id="chemicalImportProgress" role="progressbar" aria-label="Progres import" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     <div class="progress-bar progress-bar-striped progress-bar-animated" id="chemicalImportProgressBar" style="width:0%"></div>
                 </div>
-                <div class="d-flex justify-content-between fs-10 text-600 mb-3" aria-live="polite">
+                <div class="d-flex justify-content-between fs-10 text-body-secondary mb-3" aria-live="polite">
                     <span id="chemicalImportProgressLabel">Siap memulai import.</span>
                     <span id="chemicalImportProgressText"></span>
                 </div>
@@ -221,6 +222,7 @@
     </div>
 </div>
 <?= $this->endSection() ?>
+
 
 <?= $this->section('scripts') ?>
 <script>
@@ -785,7 +787,7 @@
                         tableHead.innerHTML = '<tr><th><input type="checkbox" class="form-check-input" id="chemicalImportCheckVisible" aria-label="Pilih semua baris halaman"></th><th>Baris</th>' +
                             fields.map(function(field, index) {
                                 var marker = sortField === field ? (sortDirection > 0 ? ' ↑' : ' ↓') : '';
-                                return '<th><button class="btn btn-link btn-sm p-0 text-900 chemical-import-sort" type="button" data-sort-field="' +
+                                return '<th><button class="btn btn-link btn-sm p-0 text-body chemical-import-sort" type="button" data-sort-field="' +
                                     field + '" aria-label="Urutkan berdasarkan ' + escapeHtml(mappedHeaders[index]) + '">' +
                                     escapeHtml(mappedHeaders[index] + marker) + '</button></th>';
                             }).join('') + '<th>Status</th></tr>';

@@ -32,9 +32,9 @@ $periodLabel = $periodContext['mode'] === 'all'
         <li class="nav-item dropdown me-2">
             <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" id="periodContextDropdown" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
                 <span class="fas fa-calendar-alt"></span>
-                <span class="d-none d-md-inline text-truncate" style="max-width:180px;"><?= esc($periodLabel) ?></span>
+                <span class="d-none d-md-inline text-truncate" class="erp-maxw-190"><?= esc($periodLabel) ?></span>
             </a>
-            <div class="dropdown-menu dropdown-menu-end p-3" aria-labelledby="periodContextDropdown" style="min-width:280px;">
+            <div class="dropdown-menu dropdown-menu-end p-3" aria-labelledby="periodContextDropdown" class="erp-minw-280">
                 <form action="" method="GET" data-full>
                     <label class="form-label fs-9" for="accountingPeriodSelect">Periode data</label>
                     <select class="form-select form-select-sm mb-2" id="accountingPeriodSelect" name="period_id" required>
@@ -95,7 +95,10 @@ $periodLabel = $periodContext['mode'] === 'all'
                     </div>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="<?= site_url('auth/lock') ?>" data-erp-lock><span class="fas fa-lock me-2 fs-10"></span>Kunci layar</a>
-                    <a class="dropdown-item" href="<?= site_url('auth/logout') ?>" data-full><span class="fas fa-sign-out-alt me-2 fs-10"></span>Keluar</a>
+                    <form action="<?= site_url('auth/logout') ?>" method="POST" class="m-0" data-full>
+                        <?= csrf_field() ?>
+                        <button class="dropdown-item w-100 text-start" type="submit"><span class="fas fa-sign-out-alt me-2 fs-10"></span>Keluar</button>
+                    </form>
                 </div>
             </div>
         </li>

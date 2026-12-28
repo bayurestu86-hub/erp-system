@@ -80,18 +80,43 @@
   function setActive(url) {
     var rel = relPath(new URL(url, location.href));
     var best = null, bestLen = -1;
+
     document.querySelectorAll('#erp-sidebar a.nav-link[data-nav-url]').forEach(function (a) {
       a.classList.remove('active');
+      a.removeAttribute('aria-current');
+
       var u = a.getAttribute('data-nav-url');
       if (globMatch(a, 'data-nav-except', rel)) { return; }
-      // 'match' menang atas prefix URL (skor di atas panjang URL mana pun)
-      if (globMatch(a, 'data-nav-match', rel)) { if (bestLen < 1e6) { best = a; bestLen = 1e6; } return; }
-      if (u && (rel === u || rel.indexOf(u + '/') === 0) && u.length > bestLen) { best = a; bestLen = u.length; }
+
+      // Pola match eksplisit menang atas prefix URL biasa.
+      if (globMatch(a, 'data-nav-match', rel)) {
+        if (bestLen < 1e6) { best = a; bestLen = 1e6; }
+        return;
+      }
+
+      if (u && (rel === u || rel.indexOf(u + '/') === 0) && u.length > bestLen) {
+        best = a;
+        bestLen = u.length;
+      }
     });
-    if (best) {
-      best.classList.add('active');
-      var sub = best.closest('ul.collapse');
-      if (sub && !sub.classList.contains('show')) { sub.classList.add('show'); }
+
+    if (!best) { return; }
+
+    best.classList.add('active');
+    best.setAttribute('aria-current', 'page');
+
+    // Buka SEMUA tingkat parent, bukan hanya submenu terdekat.
+    var parent = best.parentElement;
+    while (parent && parent.id !== 'erp-sidebar') {
+      if (parent.matches && parent.matches('ul.collapse')) {
+        parent.classList.add('show');
+        var toggle = parent.previousElementSibling;
+        if (toggle && toggle.matches('a.dropdown-indicator')) {
+          toggle.classList.remove('collapsed');
+          toggle.setAttribute('aria-expanded', 'true');
+        }
+      }
+      parent = parent.parentElement;
     }
   }
 

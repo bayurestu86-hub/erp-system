@@ -1,270 +1,125 @@
-# ERP System - CodeIgniter 4
+# ERP System
 
-Aplikasi ERP System yang dibangun dengan framework CodeIgniter 4, dilengkapi dengan Authentication, User Management, dan Dashboard.
+ERP berbasis **CodeIgniter 4.7**, PHP 8.2+, dan MySQL/MariaDB. Aplikasi menggunakan modul ERP di direktori `Modules/` dengan namespace `Modules\\<NamaModul>`.
 
-## Fitur Utama
+> **Status:** aplikasi aktif dikembangkan. Dokumentasi ini menjelaskan struktur dan setup dasar; selalu periksa migration serta konfigurasi deployment sebelum menjalankan pada database produksi.
 
-✅ **Authentication System**
-- Login dengan username dan password
-- Registrasi user baru
-- Password hashing dengan Bcrypt
-- Session management
+## Modul saat ini
 
-✅ **User Management**
-- CRUD user (Create, Read, Update, Delete)
-- Role management (Admin, Manager, User)
-- User status (Active, Inactive, Suspended)
-- Last login tracking
+| Modul | Area |
+|---|---|
+| Accounting | Periode akuntansi dan fitur akuntansi |
+| ChemicalMaster | Master data kimia |
+| HRM | Sumber daya manusia |
+| Inventory | Persediaan |
+| Production | Produksi |
+| User | Pengguna dan hak akses |
+| Warehouse | Gudang kimia, gudang formulasi, transaksi stok, dan formulasi dyeing/finishing |
 
-✅ **Dashboard**
-- Summary statistik user
-- Responsive design
-- Bootstrap 5 UI
+Setiap modul dapat memiliki `Config/Routes.php`, `Controllers/`, `Models/`, `Views/`, dan `Database/Migrations/`. Autoload namespace modul dilakukan dari `app/Config/Autoload.php`; discovery CodeIgniter diatur melalui `app/Config/Modules.php`.
 
-## Prerequisites
+## Persyaratan
 
-- PHP 8.0 atau lebih tinggi
-- Composer
-- MySQL 5.7 atau MariaDB 10.2+
-- Git (opsional)
+- PHP 8.2 atau lebih baru dengan ekstensi yang diperlukan CodeIgniter dan PhpSpreadsheet.
+- Composer 2.
+- MySQL atau MariaDB yang kompatibel dengan konfigurasi aplikasi.
+- Node.js hanya jika menjalankan proses asset yang didefinisikan proyek.
 
-## Installation
+## Setup lokal
 
-### 1. Setup Database
+1. Clone repository dan install dependency:
 
-Buat database baru di MySQL:
+   ```bash
+   git clone https://github.com/bayurestu86-hub/erp-system.git
+   cd erp-system
+   composer install
+   ```
 
-```bash
-mysql -u root -p
+2. Salin template environment lalu sesuaikan konfigurasi lokal:
 
-CREATE DATABASE erp_system CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-EXIT;
-```
+   ```bash
+   cp .env.example .env
+   ```
 
-### 2. Konfigurasi Environment
+   Di Windows, salin `.env.example` menjadi `.env` melalui File Explorer atau PowerShell. Isi hostname, nama database, username, password, base URL, dan encryption key sesuai mesin lokal. **Jangan commit file `.env` atau kredensial.**
 
-File `.env` sudah dikonfigurasi dengan:
-```
-CI_ENVIRONMENT = development
-app.baseURL = 'http://localhost:8080/'
+3. Buat database kosong dengan charset `utf8mb4`, lalu periksa status migration:
 
-database.default.hostname = localhost
-database.default.database = erp_system
-database.default.username = root
-database.default.password = 
-database.default.DBDriver = MySQLi
-database.default.port = 3306
-```
+   ```bash
+   php spark migrate:status
+   ```
 
-**Sesuaikan password MySQL jika diperlukan di file `.env`**
+4. Jalankan migration setelah memastikan target database benar:
 
-### 3. Run Migration
+   ```bash
+   php spark migrate
+   ```
 
-Jalankan migration untuk membuat tabel:
+   Periksa migration modul yang tersedia dan instruksi modul terkait sebelum menjalankan di lingkungan yang sudah berisi data.
 
-```bash
-php spark migrate
-```
+5. (Opsional) Bootstrap administrator pertama. Isi variabel `ERP_BOOTSTRAP_ADMIN_USERNAME`, `ERP_BOOTSTRAP_ADMIN_EMAIL`, dan `ERP_BOOTSTRAP_ADMIN_PASSWORD` di `.env` dengan kredensial unik (password minimal 12 karakter), lalu jalankan:
 
-Output:
-```
-Running all new migrations...
-  [Database\Migrations\2026-12-05-045203_CreateUsersTable] Batch ...
-  [Database\Migrations\2026-12-09-021500_CreateAccountingPeriodsTable] Batch ...
-```
+   ```bash
+   php spark db:seed AdminSeeder
+   ```
 
-Migration accounting periods membuat tabel `accounting_periods` untuk menu
-**Akuntansi → Periode Akuntansi**. Data master kimia tersimpan di tabel
-`chemicals` untuk submenu **Gudang → Master Kimia**.
+   Seeder tidak membuat akun dengan password bawaan dan tidak menimpa akun yang sudah ada. Hapus nilai bootstrap dari environment setelah akun administrator dibuat.
 
-### 4. Run Seeder (Opsional)
+6. Jalankan server pengembangan:
 
-Tambahkan data user default:
+   ```bash
+   php spark serve
+   ```
 
-```bash
-php spark db:seed AdminSeeder
-```
+7. Buka URL lokal yang ditampilkan oleh Spark.
 
-**Default Credentials:**
-- Username: `admin` / Password: `admin123`
-- Username: `manager` / Password: `manager123`
+## Database dan data awal
 
-### 5. Jalankan Development Server
+- Gunakan database terpisah untuk development, testing, dan production.
+- Backup database sebelum migration, import, atau perubahan skema.
+- Seeder admin hanya untuk bootstrap lokal. Jangan mengandalkan kredensial default; ganti seluruh akun bootstrap sebelum aplikasi dipakai.
+- Jangan menjalankan `migrate:refresh` atau `migrate:rollback` pada database produksi tanpa rencana pemulihan yang telah diuji.
+
+## Pengujian
+
+Jalankan unit test:
 
 ```bash
-php spark serve
+vendor/bin/phpunit -c phpunit.dist.xml
 ```
 
-Server akan berjalan di: `http://localhost:8080`
-
-## Project Structure
-
-```
-erp-system/
-├── app/
-│   ├── Controllers/
-│   │   ├── Auth.php           # Authentication controller
-│   │   ├── Dashboard.php      # Dashboard controller
-│   │   ├── User.php           # User management controller
-│   │   └── BaseController.php
-│   ├── Models/
-│   │   └── UserModel.php      # User model
-│   ├── Views/
-│   │   ├── layouts/
-│   │   │   └── main.php       # Main layout template
-│   │   ├── auth/
-│   │   │   ├── login.php      # Login page
-│   │   │   └── register.php   # Register page
-│   │   ├── dashboard/
-│   │   │   └── index.php      # Dashboard page
-│   │   └── user/
-│   │       ├── index.php      # User list
-│   │       ├── create.php     # Create user form
-│   │       └── edit.php       # Edit user form
-│   ├── Database/
-│   │   ├── Migrations/
-│   │   │   └── CreateUsersTable.php
-│   │   └── Seeds/
-│   │       └── AdminSeeder.php
-│   └── Config/
-│       ├── Database.php
-│       └── Routes.php
-├── public/
-├── vendor/
-├── .env                        # Environment configuration
-└── composer.json
-```
-
-## Routes
-
-### Authentication Routes
-- `GET  /auth/login` - Show login page
-- `POST /auth/processLogin` - Process login
-- `GET  /auth/register` - Show register page
-- `POST /auth/processRegister` - Process registration
-- `GET  /auth/logout` - Logout
-
-### Dashboard Routes
-- `GET /dashboard` - Dashboard page
-
-### User Management Routes
-- `GET  /user` - List all users
-- `GET  /user/create` - Create user form
-- `POST /user/store` - Store new user
-- `GET  /user/edit/{id}` - Edit user form
-- `POST /user/update/{id}` - Update user
-- `GET  /user/delete/{id}` - Delete user
-
-## User Roles
-
-1. **Admin** - Akses penuh ke semua fitur
-2. **Manager** - Akses ke beberapa fitur
-3. **User** - Akses terbatas
-
-## Database Schema
-
-### Users Table
-
-```sql
-CREATE TABLE users (
-  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  username VARCHAR(100) UNIQUE NOT NULL,
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password VARCHAR(255) NOT NULL,
-  full_name VARCHAR(255),
-  phone VARCHAR(20),
-  role ENUM('admin','manager','user') DEFAULT 'user',
-  status ENUM('active','inactive','suspended') DEFAULT 'active',
-  last_login DATETIME NULL,
-  created_at DATETIME NOT NULL,
-  updated_at DATETIME NOT NULL,
-  INDEX idx_username (username),
-  INDEX idx_email (email),
-  INDEX idx_role (role),
-  INDEX idx_status (status)
-);
-```
-
-## Troubleshooting
-
-### Database Connection Error
-Pastikan:
-1. MySQL service berjalan
-2. Database `erp_system` sudah dibuat
-3. Konfigurasi di `.env` sesuai
-
-### Migration Error
-```bash
-# Reset migration (hati-hati, akan menghapus data)
-php spark migrate:refresh
-
-# Lihat status migration
-php spark migrate:status
-```
-
-### Session Not Working
-Pastikan folder `writable/` memiliki write permission:
-```bash
-chmod -R 777 writable/
-```
-
-## Development Commands
+Validasi metadata Composer:
 
 ```bash
-# Lihat semua command
-php spark
-
-# Generate model
-php spark make:model ModelName
-
-# Generate controller
-php spark make:controller ControllerName
-
-# Generate migration
-php spark make:migration MigrationName
-
-# Run tests
-php phpunit
+composer validate --no-check-publish
 ```
 
-## Security Notes
+Test yang membutuhkan database harus menggunakan database test khusus dan tidak boleh menunjuk ke database produksi.
 
-⚠️ **Important for Production:**
+## Prinsip pengembangan
 
-1. Update file `.env`:
-   - Set `CI_ENVIRONMENT = production`
-   - Tambahkan strong `encryption.key`
+- Pertahankan pemisahan modul dan namespace yang sudah digunakan.
+- Controller menangani HTTP; aturan bisnis ditempatkan pada service/domain layer; query dan persistensi berada di model/repository.
+- Validasi input dilakukan di server. Jangan mengandalkan validasi JavaScript.
+- Perubahan stok harus atomik, konsisten, dapat diaudit, dan mencegah saldo negatif.
+- Periode akuntansi, satuan, lot, referensi transaksi, dan histori tidak boleh dilewati dalam proses penulisan transaksi.
+- Perubahan skema harus melalui migration; hindari perubahan manual yang tidak terdokumentasi.
+- Gunakan transaksi database untuk operasi multi-tabel dan locking saat mencegah race condition saldo.
+- Jangan mengubah endpoint, skema, atau perilaku transaksi yang sudah digunakan tanpa migration/compatibility plan dan regression test.
 
-2. Database:
-   - Gunakan password yang kuat untuk user database
-   - Restrict database user permissions
+## Keamanan dan deployment
 
-3. CSRF Protection:
-   - Sudah enabled by default
-   - Selalu gunakan `csrf_field()` di form
+- `.env`, file upload, log, cache, session, dependency vendor, dan node_modules tidak boleh dipublikasikan sebagai source code.
+- Gunakan HTTPS, environment production, encryption key acak, cookie/session yang aman, serta database user dengan hak minimum.
+- Aktifkan dan uji security headers, CSRF, validasi upload, pembatasan akses berbasis role, dan audit trail.
+- Tinjau semua endpoint AJAX yang dikecualikan dari CSRF; pengecualian hanya boleh untuk endpoint yang memang aman dan memiliki mitigasi yang tepat.
+- Rotasi kredensial yang pernah masuk repository. Menghapus file dari branch terbaru tidak menghapus salinan pada histori Git.
+- Jangan tampilkan secret, password, token, atau isi file environment pada issue, log, dokumentasi, maupun screenshot.
 
-4. Password Hashing:
-   - Menggunakan bcrypt
-   - Jangan simpan password dalam plain text
+## Dokumentasi proyek
 
-## Next Steps (Fase Berikutnya)
+Dokumentasi enhancement modul berada di file Markdown pada root repository dan `Modules/README.md`. Perbarui dokumentasi ketika perilaku transaksi, schema, route, atau proses deployment berubah.
 
-Fitur yang dapat ditambahkan:
-- [ ] Product Management
-- [ ] Inventory Management
-- [ ] Sales & Orders
-- [ ] Purchase Orders
-- [ ] Financial Reports
-- [ ] API REST
-- [ ] Email Notification
-- [ ] File Upload & Export
-- [ ] Permission Management
-- [ ] Audit Log
+## Lisensi
 
-## Support
-
-Untuk pertanyaan atau issue, silahkan buat issue di repository.
-
-## License
-
-This project is open source.
+MIT. Lihat [LICENSE](LICENSE).

@@ -11,6 +11,46 @@
   var $ = window.jQuery;
   var lastToast = 0;
 
+  // Matikan processing indicator bawaan DataTables secara global.
+  // Loading ditampilkan oleh progress bar ERP melalui event Ajax di bawah.
+  if ($.fn.dataTable) {
+    $.extend(true, $.fn.dataTable.defaults, {
+      processing: false,
+      lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']]
+    });
+  }
+
+  // Samakan label page size pada seluruh tabel, termasuk konfigurasi lokal.
+  $(document).on('preInit.dt', function (e, settings) {
+    var menu = settings && settings.aLengthMenu;
+    if (!Array.isArray(menu) || !Array.isArray(menu[1])) { return; }
+    menu[1] = menu[1].map(function (label, index) {
+      var value = Array.isArray(menu[0]) ? menu[0][index] : null;
+      return value === -1 || String(label).trim().toLowerCase() === 'all' ? 'Semua' : label;
+    });
+  });
+
+  function setTableLoading(settings, loading) {
+    var table = settings && settings.nTable;
+    if (!table) { return; }
+    var wrapper = table.closest('.dataTables_wrapper, .dt-container');
+    if (!wrapper) { return; }
+    wrapper.classList.toggle('erp-dt-loading', !!loading);
+    if (loading) {
+      wrapper.setAttribute('aria-busy', 'true');
+    } else {
+      wrapper.removeAttribute('aria-busy');
+    }
+  }
+
+  // Loading ERP tampil sebagai blok ringkas di tengah area tabel.
+  $(document).on('preXhr.dt', function (e, settings) {
+    setTableLoading(settings, true);
+  });
+  $(document).on('xhr.dt draw.dt error.dt dt-error.dt', function (e, settings) {
+    setTableLoading(settings, false);
+  });
+
   // DataTables 2.x memakai "dt-error"; "error.dt" untuk versi 1.x.
   $(document).on('dt-error.dt error.dt', function (e, settings) {
     var xhr = settings && settings.jqXHR;

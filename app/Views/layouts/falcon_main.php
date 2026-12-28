@@ -25,7 +25,8 @@ $lock = [
     <link href="<?= base_url('falcon/vendors/datatables.net-fixedheader/fixedHeader.bootstrap5.min.css') ?>" rel="stylesheet">
     <link href="<?= base_url('falcon/vendors/select2/select2.min.css') ?>" rel="stylesheet">
     <link href="<?= base_url('falcon/vendors/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css') ?>" rel="stylesheet">
-    <link href="<?= base_url('assets/css/erp-calculator.css') ?>" rel="stylesheet">
+    <link href="<?= base_url('assets/css/erp-calculator.css') . '?v=' . filemtime(FCPATH . 'assets/css/erp-calculator.css') ?>" rel="stylesheet">
+    <link href="<?= base_url('assets/css/erp-ui.css') . '?v=' . filemtime(FCPATH . 'assets/css/erp-ui.css') ?>" rel="stylesheet">
     <?= $this->renderSection('head') ?>
 </head>
 
@@ -88,7 +89,7 @@ $lock = [
     <script src="<?= base_url('falcon/assets/js/theme.js') ?>"></script>
     <script src="<?= base_url('assets/js/erp-calculator.js?v=' . filemtime(FCPATH . 'assets/js/erp-calculator.js')) ?>"></script>
 
-    <script src="<?= base_url('assets/js/erp-nav.js') ?>"></script>
+    <script src="<?= base_url('assets/js/erp-nav.js?v=' . filemtime(FCPATH . 'assets/js/erp-nav.js')) ?>"></script>
     <script src="<?= base_url('assets/js/erp-datatables.js') ?>"></script>
     <script src="<?= base_url('assets/js/erp-lock.js') ?>"></script>
 

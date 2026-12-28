@@ -72,7 +72,7 @@ class ChemicalWarehouses extends BaseController
         $order = $this->request->getPost('order');
         $orderColumn = (int) ($order[0]['column'] ?? 1);
         $orderDirection = strtolower((string) ($order[0]['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC';
-        $orderColumns = [1 => 'code', 2 => 'name', 3 => 'location', 4 => 'status'];
+        $orderColumns = [1 => 'code', 2 => 'name', 3 => 'location', 6 => 'status'];
         $orderBy = $orderColumns[$orderColumn] ?? 'name';
         $db = $this->warehouses->db;
 
@@ -88,6 +88,9 @@ class ChemicalWarehouses extends BaseController
         }
         $filteredRecords = $builder->countAllResults(false);
         $builder->select('id, code, name, location, description, status')
+            ->select("(SELECT GROUP_CONCAT(DISTINCT formulation_type ORDER BY formulation_type SEPARATOR ',') FROM formulation_type_warehouse_settings WHERE warehouse_id = chemical_warehouses.id) AS formulation_types", false)
+            ->select('(SELECT COUNT(DISTINCT chemical_id) FROM chemical_warehouse_period_stocks WHERE warehouse_id = chemical_warehouses.id) AS chemical_total', false)
+            ->select('(SELECT COUNT(DISTINCT header_id) FROM finishing_formulation_warehouse_visibility WHERE warehouse_id = chemical_warehouses.id) AS finishing_formulation_total', false)
             ->orderBy($orderBy, $orderDirection);
         if ($length !== -1) {
             $builder->limit($length, $start);
@@ -182,6 +185,7 @@ class ChemicalWarehouses extends BaseController
             'opening_on_hand' => 0,
             'incoming' => 0,
             'outgoing' => 0,
+            'total_allocation' => 0,
             'ending_available' => 0,
             'ending_on_hand' => 0,
         ];
@@ -201,14 +205,15 @@ class ChemicalWarehouses extends BaseController
             $summaryRow = $this->warehouses->db->query(
                 'SELECT COUNT(DISTINCT s.chemical_id) AS chemical_count, '
                 . 'COALESCE(SUM(s.opening_available_quantity * COALESCE(cv.kg_factor, 1)), 0) AS opening_available, '
-                . 'ROUND(COALESCE(SUM(COALESCE(s.opening_available_quantity, 0) * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId, '', 'fb.opening_quantity') . ', 3) AS opening_on_hand, '
+                . 'ROUND(COALESCE(SUM((COALESCE(s.opening_available_quantity, 0) + COALESCE(s.opening_allocated_quantity, 0)) * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId, '', 'fb.opening_quantity') . ', 3) AS opening_on_hand, '
                 . 'COALESCE(SUM((SELECT COALESCE(SUM(m.quantity), 0) FROM chemical_stock_movements m '
                 . 'WHERE m.warehouse_id = s.warehouse_id AND m.period_id = s.period_id AND m.chemical_id = s.chemical_id '
                 . "AND m.movement_type IN ('in', 'external_in', 'transfer_in', 'adjust_in', 'big_warehouse_in')) * COALESCE(cv.kg_factor, 1)), 0) AS incoming, "
                 . 'COALESCE(SUM((SELECT COALESCE(SUM(m.quantity), 0) FROM chemical_stock_movements m '
                 . 'WHERE m.warehouse_id = s.warehouse_id AND m.period_id = s.period_id AND m.chemical_id = s.chemical_id '
-                . "AND m.movement_type IN ('out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return')) * COALESCE(cv.kg_factor, 1)), 0) AS outgoing, "
-                . 'COALESCE(SUM((s.quantity - s.allocated_quantity) * COALESCE(cv.kg_factor, 1)), 0) AS ending_available, '
+                . "AND m.movement_type IN ('out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return')) * COALESCE(cv.kg_factor, 1)), 0) + " . $this->formulationIssueShareKgSql($warehouseId, $periodId) . " AS outgoing, "
+                . 'ROUND(COALESCE(SUM(s.allocated_quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . ', 3) AS total_allocation, '
+                . 'ROUND((COALESCE(SUM(s.quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . ') - (COALESCE(SUM(s.allocated_quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . '), 3) AS ending_available, '
                 . 'ROUND(COALESCE(SUM(s.quantity * COALESCE(cv.kg_factor, 1)), 0) + ' . $this->formulationShareKgSql($warehouseId, $periodId) . ', 3) AS ending_on_hand '
                 . 'FROM chemical_warehouse_period_stocks s '
                 . 'LEFT JOIN chemical_unit_conversions cv ON cv.unit = s.unit '
@@ -845,11 +850,12 @@ class ChemicalWarehouses extends BaseController
             2 => 'chemicals.trade_name',
             3 => 'chemical_warehouse_period_stocks.unit',
             4 => 'chemical_warehouse_period_stocks.opening_available_quantity',
-            5 => 'chemical_warehouse_period_stocks.opening_quantity',
+            5 => 'opening_quantity',
             6 => 'total_incoming',
             7 => 'total_outgoing',
-            8 => 'available_quantity',
-            9 => 'on_hand_quantity',
+            8 => 'allocated_quantity',
+            9 => 'available_quantity',
+            10 => 'on_hand_quantity',
         ];
         $orderBy = $orderColumns[$orderColumn] ?? 'chemicals.trade_name';
         $db = $this->warehouses->db;
@@ -868,9 +874,9 @@ class ChemicalWarehouses extends BaseController
         $filteredRecords = (clone $builder)->countAllResults();
         $builder->select(
             'chemical_warehouse_period_stocks.chemical_id, chemicals.part_no, chemicals.trade_name, '
-            . 'ROUND(COALESCE(chemical_warehouse_period_stocks.opening_available_quantity, 0) + ' . $this->formulationShareUnitSql($warehouseId, $periodId, 'fb.opening_quantity') . ', 3) AS opening_quantity, chemical_warehouse_period_stocks.opening_available_quantity, '
-            . '(chemical_warehouse_period_stocks.quantity - chemical_warehouse_period_stocks.allocated_quantity) AS available_quantity, '
-            . 'chemical_warehouse_period_stocks.allocated_quantity, '
+            . 'ROUND(COALESCE(chemical_warehouse_period_stocks.opening_available_quantity, 0) + COALESCE(chemical_warehouse_period_stocks.opening_allocated_quantity, 0) + ' . $this->formulationShareUnitSql($warehouseId, $periodId, 'fb.opening_quantity') . ', 3) AS opening_quantity, chemical_warehouse_period_stocks.opening_available_quantity, '
+            . 'ROUND(chemical_warehouse_period_stocks.allocated_quantity + ' . $this->formulationShareUnitSql($warehouseId, $periodId) . ', 3) AS allocated_quantity, '
+            . 'ROUND((chemical_warehouse_period_stocks.quantity + ' . $this->formulationShareUnitSql($warehouseId, $periodId) . ') - (chemical_warehouse_period_stocks.allocated_quantity + ' . $this->formulationShareUnitSql($warehouseId, $periodId) . '), 3) AS available_quantity, '
             . 'ROUND(chemical_warehouse_period_stocks.quantity + ' . $this->formulationShareUnitSql($warehouseId, $periodId) . ', 3) AS on_hand_quantity, '
             . 'chemical_warehouse_period_stocks.unit, '
             . '(SELECT COALESCE(SUM(m.quantity), 0) FROM chemical_stock_movements m '
@@ -882,7 +888,7 @@ class ChemicalWarehouses extends BaseController
             . 'WHERE m.warehouse_id = ' . (int) $warehouseId
             . ' AND m.period_id = ' . $periodId
             . ' AND m.chemical_id = chemical_warehouse_period_stocks.chemical_id '
-            . "AND m.movement_type IN ('out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return')) AS total_outgoing",
+            . "AND m.movement_type IN ('out', 'external_out', 'transfer_out', 'adjust_out', 'big_warehouse_return')) + " . $this->formulationIssueShareUnitSql($warehouseId, $periodId) . " AS total_outgoing",
             false
         )
             ->orderBy($orderBy, $orderDirection);
@@ -1066,6 +1072,9 @@ class ChemicalWarehouses extends BaseController
         if (in_array($movementType, ['external_in', 'external_out', 'adjust_in', 'adjust_out'], true)
             && ($movementPurpose === '' || mb_strlen($movementPurpose) > 100)) {
             return redirect()->to($redirect)->withInput()->with('error', 'Isi tujuan eksternal atau alasan adjustment (maksimal 100 karakter).');
+        }
+        if (in_array($movementType, ['allocate', 'release'], true) && $reference === '') {
+            return redirect()->to($redirect)->withInput()->with('error', 'Referensi resep/dokumen wajib diisi untuk alokasi dan pengembalian allocated.');
         }
         if (in_array($movementType, ['transfer_in', 'transfer_out'], true)
             && ($counterpartWarehouseId === false || $counterpartWarehouseId < 1 || $counterpartWarehouseId === $warehouseId)) {
@@ -1446,6 +1455,28 @@ class ChemicalWarehouses extends BaseController
                     $allocations[(string) $allocation['formulation_reference']] = (string) $allocation['quantity'];
                 }
             }
+
+            // Pada periode pertama, allocated boleh dimasukkan langsung sebagai saldo awal
+            // kimia yang sudah berada di stok formulasi. Periode berikutnya tetap carry-forward.
+            $postedAllocated = trim($this->postString('allocated_quantity'));
+            if ($postedAllocated !== '') {
+                if (preg_match('/^\d{1,15}(?:\.\d{1,3})?$/', $postedAllocated) !== 1) {
+                    throw new DomainException('Saldo awal Allocated harus berupa angka nol atau lebih dengan maksimal tiga desimal.');
+                }
+                $postedAllocatedMilli = $this->quantityInMilli($postedAllocated);
+                if ($allocations !== []) {
+                    $existingAllocatedMilli = array_sum(array_map(
+                        fn (string $value): int => $this->quantityInMilli($value),
+                        array_values($allocations)
+                    ));
+                    if ($postedAllocatedMilli !== $existingAllocatedMilli) {
+                        throw new DomainException('Saldo Allocated sudah memiliki rincian alokasi. Ubah melalui proses alokasi/release agar referensi tidak hilang.');
+                    }
+                } elseif ($postedAllocatedMilli > 0) {
+                    $allocations = ['SALDO_AWAL_FORMULASI' => $this->quantityFromMilli($postedAllocatedMilli)];
+                }
+                $allocatedMilli = $postedAllocatedMilli;
+            }
             if ($allocatedMilli > 999999999999999999 - $availableMilli) {
                 $db->transRollback();
                 return redirect()->to($redirect)->withInput()->with('error', 'Total saldo On Hand melebihi batas nilai yang dapat disimpan.');
@@ -1482,6 +1513,14 @@ class ChemicalWarehouses extends BaseController
                 $unit,
                 'Saldo awal periode ' . $period['name']
                     . ' (Available ' . $availableQuantity . ' + Allocated ' . $allocatedQuantity . ')'
+            );
+            $this->replaceOpeningAllocationDetails(
+                $warehouseId,
+                $period,
+                $chemicalId,
+                $allocations,
+                $unit,
+                'Saldo awal allocated kimia pada stok formulasi'
             );
 
             $periodsById = [];
@@ -1546,6 +1585,12 @@ class ChemicalWarehouses extends BaseController
                 throw new \RuntimeException('Database menolak pencatatan saldo awal.');
             }
             $db->transCommit();
+        } catch (DomainException $exception) {
+            if ($transactionStarted) {
+                $db->transRollback();
+            }
+
+            return redirect()->to($redirect)->withInput()->with('error', $exception->getMessage());
         } catch (Throwable $exception) {
             if ($transactionStarted) {
                 $db->transRollback();
@@ -1656,6 +1701,7 @@ class ChemicalWarehouses extends BaseController
                                 'period_id'              => (int) $period['id'],
                                 'chemical_id'            => (int) $balance['chemical_id'],
                                 'formulation_reference'  => $allocation['formulation_reference'],
+                                'production_batch_process_id' => $allocation['production_batch_process_id'] ?? null,
                                 'opening_quantity'       => $allocation['quantity'],
                                 'quantity'               => $allocation['quantity'],
                                 'unit'                   => $balance['unit'],
@@ -1677,7 +1723,8 @@ class ChemicalWarehouses extends BaseController
                                 (string) $period['start_date'],
                                 null,
                                 null,
-                                null
+                                null,
+                                $allocation['production_batch_process_id'] === null ? null : (int) $allocation['production_batch_process_id']
                             );
                         }
                     }
@@ -2050,7 +2097,8 @@ class ChemicalWarehouses extends BaseController
         string $transactionDate,
         ?string $usageCategory = null,
         ?string $expiredDate = null,
-        ?string $batchNumber = null
+        ?string $batchNumber = null,
+        ?int $productionBatchProcessId = null
     ): void {
         $this->warehouses->db->table('chemical_stock_movements')->insert([
             'warehouse_id'             => $warehouseId,
@@ -2067,6 +2115,7 @@ class ChemicalWarehouses extends BaseController
             'usage_category'           => $usageCategory,
             'expired_date'             => $expiredDate,
             'batch_number'             => $batchNumber,
+            'production_batch_process_id' => $productionBatchProcessId,
             'created_by'               => session()->get('user_id') ?: null,
             'created_at'               => $transactionDate . ' ' . date('H:i:s'),
         ]);
@@ -2137,6 +2186,56 @@ class ChemicalWarehouses extends BaseController
         return $pairedMovement;
     }
 
+    /**
+     * Lock the movement and its transfer counterpart in deterministic ID order.
+     * This prevents concurrent edit/delete requests from reversing one movement twice.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function lockMovementRows(int $movementId, ?int $pairedMovementId): array
+    {
+        $ids = array_values(array_unique(array_filter(
+            [$movementId, $pairedMovementId],
+            static fn ($id): bool => $id !== null && $id > 0
+        )));
+        sort($ids, SORT_NUMERIC);
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $rows = $this->warehouses->db->query(
+            'SELECT * FROM chemical_stock_movements WHERE id IN (' . $placeholders . ') ORDER BY id ASC FOR UPDATE',
+            $ids
+        )->getResultArray();
+
+        $locked = [];
+        foreach ($rows as $row) {
+            $locked[(int) $row['id']] = $row;
+        }
+
+        return $locked;
+    }
+
+    private function movementSnapshotMatches(array $current, array $snapshot): bool
+    {
+        foreach ([
+            'id',
+            'warehouse_id',
+            'period_id',
+            'chemical_id',
+            'movement_type',
+            'quantity',
+            'unit',
+            'reference',
+            'movement_group_id',
+            'counterpart_warehouse_id',
+        ] as $field) {
+            if ((string) ($current[$field] ?? '') !== (string) ($snapshot[$field] ?? '')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function getMovement(int $warehouseId, int $movementId)
     {
         $warehouse = $this->warehouses->find($warehouseId);
@@ -2159,7 +2258,7 @@ class ChemicalWarehouses extends BaseController
             ->get()
             ->getRowArray();
 
-        if (! $movement || in_array($movement['movement_type'], ['opening', 'opening_allocate'], true)) {
+        if (! $movement || ! empty($movement['production_batch_process_id']) || in_array($movement['movement_type'], ['opening', 'opening_allocate'], true)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Transaksi tidak ditemukan atau tidak dapat diedit.']);
         }
 
@@ -2186,7 +2285,7 @@ class ChemicalWarehouses extends BaseController
             ->get()
             ->getRowArray();
 
-        if (! $oldMovement || in_array($oldMovement['movement_type'], ['opening', 'opening_allocate'], true)) {
+        if (! $oldMovement || ! empty($oldMovement['production_batch_process_id']) || in_array($oldMovement['movement_type'], ['opening', 'opening_allocate'], true)) {
             return redirect()->back()->with('error', 'Transaksi tidak ditemukan atau tidak dapat diedit.');
         }
 
@@ -2242,6 +2341,9 @@ class ChemicalWarehouses extends BaseController
 
         $newQuantity = (string) $validationData['quantity'];
         $reference = trim((string) ($validationData['reference'] ?? ''));
+        if (in_array($oldMovement['movement_type'], ['allocate', 'release'], true) && $reference === '') {
+            return redirect()->back()->withInput()->with('error', 'Referensi resep/dokumen wajib diisi untuk alokasi dan pengembalian allocated.');
+        }
         $note = trim((string) ($validationData['note'] ?? ''));
         $usageCategory = trim((string) ($validationData['usage_category'] ?? ''));
         $expiredDate = trim((string) ($validationData['expired_date'] ?? ''));
@@ -2254,6 +2356,21 @@ class ChemicalWarehouses extends BaseController
 
         try {
             $db->transBegin();
+            $lockedRows = $this->lockMovementRows($movementId, $pairedMovement === null ? null : (int) $pairedMovement['id']);
+            $lockedMovement = $lockedRows[$movementId] ?? null;
+            if ($lockedMovement === null || ! $this->movementSnapshotMatches($lockedMovement, $oldMovement)) {
+                throw new DomainException('Transaksi sudah berubah oleh pengguna lain. Muat ulang riwayat stok.');
+            }
+            $oldMovement = $lockedMovement;
+
+            if ($pairedMovement !== null) {
+                $lockedPair = $lockedRows[(int) $pairedMovement['id']] ?? null;
+                if ($lockedPair === null || ! $this->movementSnapshotMatches($lockedPair, $pairedMovement)) {
+                    throw new DomainException('Pasangan transfer sudah berubah. Muat ulang riwayat stok.');
+                }
+                $pairedMovement = $lockedPair;
+            }
+
             $counterpartWarehouseId = isset($oldMovement['counterpart_warehouse_id'])
                 ? (int) $oldMovement['counterpart_warehouse_id']
                 : null;
@@ -2334,6 +2451,9 @@ class ChemicalWarehouses extends BaseController
         if (! $movement) {
             return redirect()->back()->with('error', 'Transaksi tidak ditemukan.');
         }
+        if (! empty($movement['production_batch_process_id'])) {
+            return redirect()->back()->with('error', 'Alokasi proses hanya dapat diubah melalui menu Chemical Allocation per Process agar saldo dan jejak proses tetap konsisten.');
+        }
 
         // Tidak bisa delete opening balance
         if (in_array($movement['movement_type'], ['opening', 'opening_allocate'], true)) {
@@ -2347,6 +2467,21 @@ class ChemicalWarehouses extends BaseController
 
         try {
             $db->transBegin();
+            $lockedRows = $this->lockMovementRows($movementId, $pairedMovement === null ? null : (int) $pairedMovement['id']);
+            $lockedMovement = $lockedRows[$movementId] ?? null;
+            if ($lockedMovement === null || ! $this->movementSnapshotMatches($lockedMovement, $movement)) {
+                throw new DomainException('Transaksi sudah berubah oleh pengguna lain. Muat ulang riwayat stok.');
+            }
+            $movement = $lockedMovement;
+
+            if ($pairedMovement !== null) {
+                $lockedPair = $lockedRows[(int) $pairedMovement['id']] ?? null;
+                if ($lockedPair === null || ! $this->movementSnapshotMatches($lockedPair, $pairedMovement)) {
+                    throw new DomainException('Pasangan transfer sudah berubah. Muat ulang riwayat stok.');
+                }
+                $pairedMovement = $lockedPair;
+            }
+
             $this->reverseMovement(
                 $warehouseId,
                 (int) $movement['chemical_id'],
@@ -3227,6 +3362,28 @@ class ChemicalWarehouses extends BaseController
      * Porsi kimia dari stok formulasi (KG) pada gudang dan periode. Dihitung dari stok akhir tiap versi
      * formulasi × dosis persen resepnya. Dipakai untuk menambah stok on hand kimia.
      */
+    /** Ekuivalen kimia yang keluar saat stok formulasi di-issue, dihitung hanya untuk komposisi persen yang terdefinisi. */
+    private function formulationIssueShareKgSql(int $warehouseId, int $periodId, string $chemicalExpr = ''): string
+    {
+        $chemicalSql = $chemicalExpr !== '' ? ' AND i.chemical_id = ' . $chemicalExpr : '';
+
+        return '(SELECT COALESCE(SUM(m.quantity * i.dosage / 100), 0)
+            FROM finishing_formulation_stock_movements m
+            JOIN finishing_formulation_items i ON i.detail_version_id = m.formulation_detail_id
+            JOIN chemicals tc ON tc.id = i.chemical_id AND tc.is_tracked = 1
+            WHERE m.warehouse_id = ' . $warehouseId . ' AND m.period_id = ' . $periodId
+            . " AND m.movement_type IN ('issue', 'adjust_out')"
+            . " AND LOWER(TRIM(i.dosage_unit)) IN ('%', 'persen', 'percent')" . $chemicalSql . ')';
+    }
+
+    /** Ekuivalen issue formulasi dalam satuan stok kimia per chemical. */
+    private function formulationIssueShareUnitSql(int $warehouseId, int $periodId): string
+    {
+        return '(' . $this->formulationIssueShareKgSql($warehouseId, $periodId, 'chemical_warehouse_period_stocks.chemical_id') . ')'
+            . ' / COALESCE((SELECT cv.kg_factor FROM chemical_unit_conversions cv'
+            . ' WHERE cv.unit = chemical_warehouse_period_stocks.unit LIMIT 1), 1)';
+    }
+
     private function formulationShareKgSql(int $warehouseId, int $periodId, string $chemicalExpr = '', string $balanceColumn = 'fb.quantity'): string
     {
         $chemicalSql = $chemicalExpr !== '' ? ' AND i.chemical_id = ' . $chemicalExpr : '';

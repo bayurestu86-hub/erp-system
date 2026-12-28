@@ -1,14 +1,15 @@
 <?= $this->extend($pageLayout) ?>
 
 <?= $this->section('content') ?>
-<div class="card mb-3">
+<div class="erp-app-page">
+<div class="card mb-3 erp-page-header">
     <div class="card-body">
         <div class="row flex-between-center">
             <div class="col-sm-auto mb-2 mb-sm-0">
-                <h5 class="mb-0">Periode Akuntansi</h5>
-                <p class="fs-10 mb-0">Kelola rentang waktu dan status pembukuan</p>
+                <h5 class="mb-0 erp-page-title">Periode Akuntansi</h5>
+                <p class="erp-page-subtitle">Kelola rentang waktu dan status pembukuan</p>
             </div>
-            <div class="col-sm-auto">
+            <div class="col-sm-auto erp-page-actions">
                 <button class="btn btn-falcon-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#periodModal" data-mode="create">
                     <span class="fas fa-plus me-1"></span>Tambah Periode
                 </button>
@@ -21,14 +22,14 @@
     <div class="card-body">
         <div class="table-responsive scrollbar">
             <table class="table table-sm table-striped fs-10 mb-0 w-100 text-nowrap" id="accountingPeriodsTable">
-                <thead class="bg-200">
+                <thead class="bg-body-tertiary">
                     <tr>
-                        <th class="text-900">No</th>
-                        <th class="text-900">Nama Periode</th>
-                        <th class="text-900">Tanggal Mulai</th>
-                        <th class="text-900">Tanggal Akhir</th>
-                        <th class="text-900">Status</th>
-                        <th class="text-900 text-end">Aksi</th>
+                        <th class="text-body">No</th>
+                        <th class="text-body">Nama Periode</th>
+                        <th class="text-body">Tanggal Mulai</th>
+                        <th class="text-body">Tanggal Akhir</th>
+                        <th class="text-body">Status</th>
+                        <th class="text-body text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -83,6 +84,7 @@
             </form>
         </div>
     </div>
+</div>
 </div>
 <?= $this->endSection() ?>
 

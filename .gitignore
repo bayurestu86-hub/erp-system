@@ -41,7 +41,9 @@ $RECYCLE.BIN/
 #-------------------------
 # These should never be under version control,
 # as it poses a security risk.
-#.env
+.env
+.env.*
+!.env.example
 .vagrant
 Vagrantfile
 
@@ -84,8 +86,8 @@ php_errors.log
 #-------------------------
 # Composer
 #-------------------------
-#vendor/
-#node_modules/
+/vendor/
+/node_modules/
 
 #-------------------------
 # IDE / Development Files
@@ -104,6 +106,8 @@ _modules/*
 # NetBeans
 /nbproject/
 /build/
+/.phpunit.cache/
+/coverage/
 /nbbuild/
 /dist/
 /nbdist/
