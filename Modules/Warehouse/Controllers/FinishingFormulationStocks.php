@@ -186,7 +186,17 @@ class FinishingFormulationStocks extends BaseController
     /** Daftar saldo per versi formulasi. Mendukung filter kolom dan saldo pada tanggal tertentu (as_of). */
     public function stockDatatable()
     {
-        $draw = max(0, (int) $this->request->getPost('draw'));
+        $params = $this->datatableParams([
+            1 => 'd.part_no', 2 => 'd.version', 3 => 'h.group_name', 4 => 'h.process_name', 5 => 'd.status',
+            6 => 'opening_quantity', 7 => 'incoming_quantity', 8 => 'outgoing_quantity', 9 => 'stock_quantity',
+        ], 'd.part_no', 'asc');
+        $draw = $params['draw'];
+        $start = $params['start'];
+        $length = $params['length'];
+        $search = $params['search'];
+        $orderBy = $params['orderBy'];
+        $direction = $params['direction'];
+
         $warehouseId = filter_var($this->request->getPost('warehouse_id'), FILTER_VALIDATE_INT);
         $period = $this->selectedPeriod();
         if ($warehouseId === false || $warehouseId < 1 || $period === null) {
@@ -196,20 +206,6 @@ class FinishingFormulationStocks extends BaseController
         $periodId = (int) $period['id'];
         $asOf = $this->validAsOf(['mode' => 'period', 'selected' => $period]);
         $db = db_connect();
-
-        $start = max(0, (int) $this->request->getPost('start'));
-        $requestedLength = (int) $this->request->getPost('length');
-        $length = $requestedLength === -1 ? -1 : min(100, max(1, $requestedLength));
-        $searchData = $this->request->getPost('search');
-        $search = is_array($searchData) ? trim((string) ($searchData['value'] ?? '')) : '';
-        $orderData = $this->request->getPost('order');
-        $order = is_array($orderData) ? ($orderData[0] ?? []) : [];
-        $columns = [
-            1 => 'd.part_no', 2 => 'd.version', 3 => 'h.group_name', 4 => 'h.process_name', 5 => 'd.status',
-            6 => 'opening_quantity', 7 => 'incoming_quantity', 8 => 'outgoing_quantity', 9 => 'stock_quantity',
-        ];
-        $orderBy = $columns[(int) ($order['column'] ?? 1)] ?? 'd.part_no';
-        $direction = strtolower((string) ($order['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC';
 
         $wid = (int) $warehouseId;
         $pid = $periodId;
@@ -291,26 +287,22 @@ class FinishingFormulationStocks extends BaseController
 
     public function movementDatatable()
     {
-        $draw = max(0, (int) $this->request->getPost('draw'));
+        $params = $this->datatableParams([
+            1 => 'm.transaction_date', 2 => 'd.part_no', 3 => 'd.version', 4 => 'm.movement_type',
+            5 => 'm.reference', 6 => 'm.quantity', 7 => 'u.full_name',
+        ], 'm.transaction_date', 'desc');
+        $draw = $params['draw'];
+        $start = $params['start'];
+        $length = $params['length'];
+        $search = $params['search'];
+        $orderBy = $params['orderBy'];
+        $direction = $params['direction'];
+
         $warehouseId = filter_var($this->request->getPost('warehouse_id'), FILTER_VALIDATE_INT);
         $period = $this->selectedPeriod();
         if ($warehouseId === false || $warehouseId < 1 || $period === null) {
             return $this->emptyDatatable($draw);
         }
-
-        $start = max(0, (int) $this->request->getPost('start'));
-        $requestedLength = (int) $this->request->getPost('length');
-        $length = $requestedLength === -1 ? -1 : min(100, max(1, $requestedLength));
-        $searchData = $this->request->getPost('search');
-        $search = is_array($searchData) ? trim((string) ($searchData['value'] ?? '')) : '';
-        $orderData = $this->request->getPost('order');
-        $order = is_array($orderData) ? ($orderData[0] ?? []) : [];
-        $columns = [
-            1 => 'm.transaction_date', 2 => 'd.part_no', 3 => 'd.version', 4 => 'm.movement_type',
-            5 => 'm.reference', 6 => 'm.quantity', 7 => 'u.full_name',
-        ];
-        $orderBy = $columns[(int) ($order['column'] ?? 1)] ?? 'm.transaction_date';
-        $direction = strtolower((string) ($order['dir'] ?? 'desc')) === 'asc' ? 'ASC' : 'DESC';
 
         $builder = db_connect()->table(self::MOVEMENTS_TABLE . ' m')
             ->join(self::DETAILS_TABLE . ' d', 'd.id = m.formulation_detail_id')
@@ -563,7 +555,6 @@ class FinishingFormulationStocks extends BaseController
         $now = date('Y-m-d H:i:s');
         $db->transBegin();
         try {
-            $this->ensurePeriodBalances((int) $warehouseId, $period);
             $balance = $db->query(
                 'SELECT opening_quantity, quantity FROM ' . self::BALANCES_TABLE
                 . ' WHERE warehouse_id = ? AND period_id = ? AND formulation_detail_id = ? FOR UPDATE',
@@ -732,6 +723,29 @@ class FinishingFormulationStocks extends BaseController
     private function isWarehouseAssigned(int $warehouseId, array $assignedIds): bool
     {
         return $assignedIds === [] || in_array($warehouseId, $assignedIds, true);
+    }
+
+    /**
+     * Parameter server-side DataTables (paging, pencarian, urutan) dengan kolom urutan yang diizinkan.
+     *
+     * @return array{draw:int,start:int,length:int,search:string,orderBy:string,direction:string}
+     */
+    private function datatableParams(array $orderableColumns, string $defaultOrderBy, string $defaultDirection): array
+    {
+        $requestedLength = (int) $this->request->getPost('length');
+        $searchData = $this->request->getPost('search');
+        $orderData = $this->request->getPost('order');
+        $order = is_array($orderData) ? ($orderData[0] ?? []) : [];
+        $direction = strtolower((string) ($order['dir'] ?? $defaultDirection)) === 'desc' ? 'DESC' : 'ASC';
+
+        return [
+            'draw'      => max(0, (int) $this->request->getPost('draw')),
+            'start'     => max(0, (int) $this->request->getPost('start')),
+            'length'    => $requestedLength === -1 ? -1 : min(100, max(1, $requestedLength)),
+            'search'    => is_array($searchData) ? trim((string) ($searchData['value'] ?? '')) : '',
+            'orderBy'   => $orderableColumns[(int) ($order['column'] ?? 1)] ?? $defaultOrderBy,
+            'direction' => $direction,
+        ];
     }
 
     /**
