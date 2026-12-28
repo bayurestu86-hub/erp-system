@@ -12,7 +12,7 @@
             <form method="POST" action="<?= site_url('warehouse/dyeing-formulations/warehouse-settings') ?>" class="d-flex align-items-center gap-2" id="warehouseSettingsForm">
                 <?= csrf_field() ?>
                 <label class="form-label mb-0 fs-10 text-body-secondary">Gudang:</label>
-                <select class="form-select form-select-sm" name="warehouse_id" style="min-width: 200px;" data-choices required id="warehouseSelect">
+                <select class="form-select form-select-sm" name="warehouse_id" class="erp-minw-200" data-choices required id="warehouseSelect">
                     <?php
                     $currentSelected = !empty($assignedWarehouses) ? $assignedWarehouses[0] : null;
                     foreach ($warehouses as $warehouse):

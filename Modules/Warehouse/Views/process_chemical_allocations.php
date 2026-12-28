@@ -128,12 +128,12 @@
                             <td><?= esc($allocation['unit']) ?></td>
                             <td>
                                 <?php if ($period !== null && $period['status'] === 'open' && (float) $allocation['quantity'] > 0): ?>
-                                    <form method="post" action="<?= site_url('warehouse/process-chemical-allocations/issue') ?>" class="d-flex gap-1 align-items-center">
+                                    <form method="post" action="<?= site_url('warehouse/process-chemical-allocations/issue') ?>" class="d-flex gap-1 align-items-center" data-confirm="Catat pengeluaran kimia dari gudang ke proses ini?" data-confirm-ok="Catat">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="allocation_id" value="<?= (int) $allocation['id'] ?>">
-                                        <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control form-control-sm" style="max-width:110px" type="text" name="quantity" data-min-value="0.001" data-max-value="<?= esc($allocation['quantity']) ?>" placeholder="Qty" required>
-                                        <input class="form-control form-control-sm" style="max-width:160px" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
-                                        <button type="submit" class="btn btn-sm btn-primary" onclick="return confirm('Catat pengeluaran chemical dari gudang ke proses ini?')">Issue</button>
+                                        <input title="Klik untuk membuka kalkulator" data-calculator-trim-trailing-zeros="true" data-calculator-locale-format="false" data-calculator-precision="3" data-calculator maxlength="24" inputmode="decimal" class="form-control form-control-sm" class="erp-maxw-120" type="text" name="quantity" data-min-value="0.001" data-max-value="<?= esc($allocation['quantity']) ?>" placeholder="Qty" required>
+                                        <input class="form-control form-control-sm" class="erp-maxw-160" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
+                                        <button type="submit" class="btn btn-sm btn-primary">Issue</button>
                                     </form>
                                 <?php else: ?>
                                     <span class="text-body-secondary">—</span>

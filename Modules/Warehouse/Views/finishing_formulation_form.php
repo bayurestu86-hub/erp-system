@@ -213,11 +213,11 @@ $formAction = $isEdit
                 <table class="table table-sm align-middle mb-0" id="finishingChemicalTable">
                     <thead>
                         <tr>
-                            <th style="width:48px">No</th>
-                            <th style="min-width:260px">Bahan Kimia</th>
-                            <th style="min-width:150px">Dosis <span class="text-danger" aria-hidden="true">*</span></th>
-                            <th style="min-width:150px">Satuan Dosis</th>
-                            <th style="width:60px"></th>
+                            <th class="erp-w-48">No</th>
+                            <th class="erp-minw-260">Bahan Kimia</th>
+                            <th class="erp-minw-150">Dosis <span class="text-danger" aria-hidden="true">*</span></th>
+                            <th class="erp-minw-150">Satuan Dosis</th>
+                            <th class="erp-w-60"></th>
                         </tr>
                     </thead>
                     <tbody id="finishingChemicalRows">

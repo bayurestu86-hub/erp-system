@@ -511,3 +511,15 @@ body.modal-open .sticky-top {
     padding-inline: 0.45rem;
   }
 }
+
+/* Lebar minimum kolom tabel (pengganti style inline) */
+.erp-minw-260 { min-width: 260px; }
+
+/* Ukuran tetap (pengganti style inline) */
+.erp-minw-150 { min-width: 150px; }
+.erp-minw-200 { min-width: 200px; }
+.erp-minw-280 { min-width: 280px; }
+.erp-maxw-190 { max-width: 190px; }
+.erp-w-48 { width: 48px; }
+.erp-w-60 { width: 60px; }
+.erp-maxw-120 { max-width: 120px; }

@@ -86,3 +86,8 @@ Warna nada yang dipakai: `primary` (jumlah/umum), `info` (saldo awal), `success`
 - [ ] Tidak ada `confirm()` / `alert()` bawaan.
 - [ ] Tidak ada catatan pengembang di tampilan.
 - [ ] Halaman diuji render (HTTP 200) dan tidak ada error di log.
+
+## 9. Pengecualian
+
+- Lebar progress bar pada halaman import (`style="width:..."`) dikendalikan JavaScript saat unggah berjalan. Ini satu-satunya inline style yang diizinkan.
+- Halaman placeholder modul yang belum siap memakai page shell yang sama, tanpa catatan pengembang.

@@ -17,11 +17,11 @@ $fmt = static function ($value): string {
     <div class="card-body">
         <div class="row align-items-center g-3">
             <div class="col-lg">
-                <h4 class="mb-1 erp-page-title">Stok Formulasi</h4>
-                <div class="d-flex flex-wrap align-items-center gap-2 fs-10 text-600 erp-page-subtitle">
+                <h5 class="mb-1 erp-page-title">Stok Formulasi</h5>
+                <p class="d-flex flex-wrap align-items-center gap-2 fs-10 erp-page-subtitle mb-0">
                     <?php if ($warehouse !== null): ?>
                         <span class="badge badge-subtle-primary"><?= esc($warehouse['code']) ?></span>
-                        <span class="fw-semi-bold text-900"><?= esc($warehouse['name']) ?></span>
+                        <span class="fw-semi-bold text-body-emphasis"><?= esc($warehouse['name']) ?></span>
                         <?php if (trim((string) ($warehouse['location'] ?? '')) !== ''): ?>
                             <span>· <?= esc($warehouse['location']) ?></span>
                         <?php endif; ?>
@@ -30,11 +30,11 @@ $fmt = static function ($value): string {
                     <?php endif; ?>
                     <?php if ($periodReady): ?>
                         <span>·</span>
-                        <span>Periode <span class="fw-semi-bold text-900"><?= esc($periodContext['selected']['name']) ?></span>
+                        <span>Periode <span class="fw-semi-bold text-body-emphasis"><?= esc($periodContext['selected']['name']) ?></span>
                             (<?= esc($periodContext['selected']['start_date']) ?> — <?= esc($periodContext['selected']['end_date']) ?>)</span>
                     <?php endif; ?>
                 </div>
-            </div>
+            </p>
             <div class="col-lg-auto d-flex flex-wrap align-items-center gap-2 erp-page-actions">
                 <?= view('Modules\\Warehouse\\Views\\partials\\warehouse_switcher', [
                     'warehouses'  => $warehouses,
@@ -83,14 +83,14 @@ $fmt = static function ($value): string {
     <div class="card mb-3">
         <div class="card-body py-3 d-flex flex-wrap align-items-center gap-3">
             <div class="d-flex align-items-center gap-2">
-                <label class="form-label fs-10 text-600 mb-0 text-nowrap" for="formulationAsOf">Saldo per tanggal</label>
+                <label class="form-label fs-10 text-body-secondary mb-0 text-nowrap" for="formulationAsOf">Saldo per tanggal</label>
                 <input class="form-control form-control-sm erp-maxw-160" type="date" id="formulationAsOf"
                        min="<?= esc($periodContext['selected']['start_date'], 'attr') ?>"
                        max="<?= esc($periodContext['selected']['end_date'], 'attr') ?>"
                        value="<?= esc((string) ($asOf ?? ''), 'attr') ?>">
                 <button class="btn btn-falcon-default btn-sm" type="button" id="formulationAsOfReset">Akhir periode</button>
             </div>
-            <p class="fs-10 text-600 mb-0 ms-md-auto" id="formulationAsOfHint">
+            <p class="fs-10 text-body-secondary mb-0 ms-md-auto" id="formulationAsOfHint">
                 <?= $asOf !== null ? 'Saldo akhir dihitung sampai ' . esc($asOf) . ' (saldo awal + masuk − keluar).' : 'Menampilkan saldo akhir periode. Pilih tanggal untuk melihat saldo pada tanggal tertentu.' ?>
             </p>
         </div>
@@ -115,15 +115,15 @@ $fmt = static function ($value): string {
             }
         ?>
             <div class="col">
-                <div class="card h-100">
-                    <div class="card-body d-flex align-items-center gap-3">
+                <div class="card erp-kpi-card">
+                    <div class="card-body">
                         <span class="icon-item icon-item-lg bg-<?= esc($card['tone'], 'attr') ?>-subtle text-<?= esc($card['tone'], 'attr') ?> flex-shrink-0">
                             <span class="fas <?= esc($card['icon'], 'attr') ?> fs-0" aria-hidden="true"></span>
                         </span>
                         <div class="min-w-0">
-                            <p class="fs-11 text-600 text-uppercase mb-1"><?= esc($card['label']) ?></p>
-                            <p class="fs-4 fw-bold mb-0 lh-1"><span data-summary="<?= esc($card['key'], 'attr') ?>"><?= esc($text) ?></span>
-                                <span class="fs-10 fw-normal text-600"><?= esc($card['unit']) ?></span></p>
+                            <p class="fs-11 text-body-secondary text-uppercase mb-1"><?= esc($card['label']) ?></p>
+                            <p class="erp-kpi-value mb-0"><span data-summary="<?= esc($card['key'], 'attr') ?>"><?= esc($text) ?></span>
+                                <span class="fs-10 fw-normal text-body-secondary"><?= esc($card['unit']) ?></span></p>
                         </div>
                     </div>
                 </div>
@@ -145,7 +145,7 @@ $fmt = static function ($value): string {
         <div class="card-body">
             <div class="tab-content">
                 <div class="tab-pane fade show active" id="tabBalance" role="tabpanel" aria-labelledby="tabBalanceBtn">
-                    <p class="fs-10 text-600 mb-3">Semua versi formulasi gudang ini tampil otomatis sesuai pengaturan di Master Formulasi. Gunakan <span class="fas fa-flask" aria-hidden="true"></span> untuk melihat resep dan <span class="fas fa-pen" aria-hidden="true"></span> untuk mengubah saldo awal.</p>
+                    <p class="fs-10 text-body-secondary mb-3">Semua versi formulasi gudang ini tampil otomatis sesuai pengaturan di Master Formulasi. Gunakan <span class="fas fa-flask" aria-hidden="true"></span> untuk melihat resep dan <span class="fas fa-pen" aria-hidden="true"></span> untuk mengubah saldo awal.</p>
                     <div class="row g-2 align-items-end mb-3" id="formulationStockFilters">
                         <div class="col-6 col-md-3 col-xl-2"><label class="form-label fs-11 mb-1" for="fsfPart">Part No</label><input class="form-control form-control-sm" id="fsfPart" type="search" name="part_no" placeholder="Cari part no"></div>
                         <div class="col-6 col-md-2 col-xl-1"><label class="form-label fs-11 mb-1" for="fsfVersion">Versi</label><input class="form-control form-control-sm" id="fsfVersion" type="number" min="1" name="version" placeholder="Semua"></div>
@@ -219,7 +219,7 @@ $fmt = static function ($value): string {
             <div class="modal-header bg-body-tertiary">
                 <div>
                     <h5 class="modal-title" id="formulationMovementLabel">Catat Stok Formulasi</h5>
-                    <p class="fs-10 text-600 mb-0">Penerimaan hasil formulasi memotong kimia yang dialokasikan sesuai resep.</p>
+                    <p class="fs-10 text-body-secondary mb-0">Penerimaan hasil formulasi memotong kimia yang dialokasikan sesuai resep.</p>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
@@ -287,14 +287,14 @@ $fmt = static function ($value): string {
                 <div class="modal-header bg-body-tertiary">
                     <div>
                         <h5 class="modal-title" id="formulationOpeningModalLabel">Input Saldo Awal Formulasi</h5>
-                        <p class="fs-10 mb-0 text-700">Isi jumlah (KG) untuk versi yang punya saldo awal; baris kosong dilewati. Untuk mengubah saldo yang sudah ada, gunakan tombol Edit di tabel.</p>
+                        <p class="fs-10 mb-0 text-body-secondary">Isi jumlah (KG) untuk versi yang punya saldo awal; baris kosong dilewati. Untuk mengubah saldo yang sudah ada, gunakan tombol Edit di tabel.</p>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <input class="form-control form-control-sm erp-maxw-320" id="formulationOpeningFilter" type="search" placeholder="Cari part no / group / process" aria-label="Cari formulasi">
-                        <span class="fs-10 text-700"><span id="formulationOpeningFilled">0</span> dari <?= count($formulations) ?> formulasi diisi</span>
+                        <span class="fs-10 text-body-secondary"><span id="formulationOpeningFilled">0</span> dari <?= count($formulations) ?> formulasi diisi</span>
                     </div>
                     <div class="table-responsive scrollbar">
                         <table class="table table-sm table-striped fs-10 mb-0 text-nowrap" id="formulationOpeningTable">
@@ -321,7 +321,7 @@ $fmt = static function ($value): string {
                                         <td class="text-end align-middle erp-num"><?= $current > 0 ? esc($fmt($current)) : '—' ?></td>
                                         <td class="align-middle erp-fixed-190">
                                             <?php if ($current > 0): ?>
-                                                <span class="fs-11 text-700">Sudah ada. Gunakan Edit.</span>
+                                                <span class="fs-11 text-body-secondary">Sudah ada. Gunakan Edit.</span>
                                             <?php else: ?>
                                                 <input class="form-control form-control-sm text-end erp-num" type="text" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="0"
                                                        name="quantities[<?= (int) $formulation['id'] ?>]"
@@ -358,7 +358,7 @@ $fmt = static function ($value): string {
                 </div>
                 <div class="modal-body">
                     <p class="fs-10 mb-2"><span class="fw-semi-bold" id="formulationEditLabel"></span></p>
-                    <p class="fs-10 text-700 mb-3">Saldo awal saat ini: <span id="formulationEditCurrent" class="fw-semi-bold"></span> KG. Perubahan dicatat sebagai koreksi di riwayat, tidak menimpa angka lama.</p>
+                    <p class="fs-10 text-body-secondary mb-3">Saldo awal saat ini: <span id="formulationEditCurrent" class="fw-semi-bold"></span> KG. Perubahan dicatat sebagai koreksi di riwayat, tidak menimpa angka lama.</p>
                     <div class="mb-2">
                         <label class="form-label" for="formulationEditQuantity">Saldo awal baru (KG)</label>
                         <input class="form-control" id="formulationEditQuantity" name="opening_quantity" type="text" inputmode="decimal" maxlength="16" required>
@@ -387,7 +387,7 @@ $fmt = static function ($value): string {
             <div class="modal-header bg-body-tertiary">
                 <div>
                     <h5 class="modal-title" id="formulationRecipeLabel">Rincian Resep</h5>
-                    <p class="fs-10 mb-0 text-700" id="formulationRecipeMeta"></p>
+                    <p class="fs-10 mb-0 text-body-secondary" id="formulationRecipeMeta"></p>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
@@ -654,7 +654,7 @@ $fmt = static function ($value): string {
             }
             if (!d.items.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-center">Resep ini belum punya komponen kimia.</td></tr>'; return; }
             tbody.innerHTML = d.items.map(function (item, i) {
-                var kg = item.kg === null ? '<span class="text-600">satuan tidak dihitung</span>' : formatQuantity(item.kg);
+                var kg = item.kg === null ? '<span class="text-body-secondary">satuan tidak dihitung</span>' : formatQuantity(item.kg);
                 var untracked = item.is_tracked === false ? ' <span class="badge badge-subtle-secondary">Tidak dilacak</span>' : '';
                 return '<tr><td class="text-center">' + (i + 1) + '</td><td>' + escapeHtml(item.part_no) + '</td><td>' + escapeHtml(item.trade_name) + untracked + '</td>'
                     + '<td class="text-end erp-num">' + formatQuantity(item.dosage) + ' ' + escapeHtml(item.dosage_unit) + '</td>'
